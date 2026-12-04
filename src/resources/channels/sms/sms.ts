@@ -572,6 +572,8 @@ export interface SuppliedCompliance {
    * documents were not fetched; empty says the market has been given none.
    */
   documents?: Array<SuppliedDocument> | null;
+
+  [k: string]: unknown;
 }
 
 /**

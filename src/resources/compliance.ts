@@ -215,6 +215,18 @@ export interface ComplianceRequirement {
   options?: Array<string> | null;
 
   /**
+   * Regular expression the value must match, where the market sets one. Matched
+   * against the trimmed value; a number is matched as written.
+   */
+  pattern?: string | null;
+
+  /**
+   * What a value that does not match pattern is refused with, where the market words
+   * it.
+   */
+  pattern_message?: string | null;
+
+  /**
    * Whether the market always demands this value.
    */
   required?: boolean;

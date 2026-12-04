@@ -273,6 +273,18 @@ export interface Template {
   auto_reply_action?: string | null;
 
   /**
+   * Where the auto-reply applies, with auto_reply_number_type and auto_reply_sender:
+   * the channel (sms, whatsapp, rcs), on sms narrowed to one number type or one of
+   * the account's own numbers. All absent: the whole account. Read-only here; set in
+   * the dashboard.
+   */
+  auto_reply_channel?: string | null;
+
+  auto_reply_number_type?: string | null;
+
+  auto_reply_sender?: string | null;
+
+  /**
    * Template category: MARKETING, UTILITY, AUTHENTICATION
    */
   category?: string;

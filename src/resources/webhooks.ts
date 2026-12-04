@@ -711,6 +711,11 @@ export interface CallEventPayload {
   channel?: string;
 
   /**
+   * The currency of price: always USD. Sent with price and omitted without it.
+   */
+  currency?: string | null;
+
+  /**
    * How long the call lasted. Only on call.completed.
    */
   duration_seconds?: number | null;
@@ -1238,6 +1243,11 @@ export interface InboundMessageEventPayload {
   channel?: string;
 
   /**
+   * The currency of price: always USD. Sent with price and omitted without it.
+   */
+  currency?: string | null;
+
+  /**
    * Attachments the contact sent, present only on channels that carry them (mms
    * today) and omitted entirely otherwise.
    *
@@ -1262,6 +1272,11 @@ export interface InboundMessageEventPayload {
   outbound_number?: string;
 
   /**
+   * What receiving this message was charged, in USD. Omitted when it cost nothing.
+   */
+  price?: number | null;
+
+  /**
    * The ad the contact tapped to start the conversation, present only on whatsapp
    * messages sent from a Click to WhatsApp ad and omitted entirely otherwise.
    *
@@ -1273,6 +1288,12 @@ export interface InboundMessageEventPayload {
    * optional.
    */
   referral?: unknown | null;
+
+  /**
+   * The segments Price was charged for: always 1 for a received message. Omitted
+   * with price.
+   */
+  segments?: number | null;
 
   /**
    * The Sent agent whose conversation this reply arrived in, when the contact is in
@@ -1582,6 +1603,19 @@ export interface MessageEventPayload {
   channel?: string;
 
   /**
+   * message.charged only: the charge this event reports, stable across a redelivery
+   * of it. A message can be charged more than once (a carrier-reported failure, then
+   * the delivery of the attempt it was rerouted to), and each charge is its own
+   * event with its own charge_id. Omitted on every other sub-type.
+   */
+  charge_id?: string | null;
+
+  /**
+   * The currency of price: always USD. Sent with price and omitted without it.
+   */
+  currency?: string | null;
+
+  /**
    * The message this event describes. Stable across every event in the message's
    * lifecycle, so use it to correlate them.
    */
@@ -1599,6 +1633,13 @@ export interface MessageEventPayload {
    * first message, however many sends lie between them.
    */
   parent_message_id?: string | null;
+
+  /**
+   * message.charged only: what the message was charged, in USD, channel cost plus
+   * markup, for every segment. Omitted on every other sub-type, message.delivered
+   * and message.failed included.
+   */
+  price?: number | null;
 
   /**
    * A human-readable sentence for ReasonCode, for example "The recipient is not
@@ -1633,6 +1674,12 @@ export interface MessageEventPayload {
    * has what it needs to un-record it from the second. Omitted on every other event.
    */
   scheduled_at?: string | null;
+
+  /**
+   * The SMS segments Price was charged for; 1 on every other channel. Sent with
+   * price and omitted with it or when not known.
+   */
+  segments?: number | null;
 
   /**
    * The Sent agent (Sent Agents) that sent this message, when one did. Not the RCS

@@ -28,6 +28,13 @@ export class Voice extends APIResource {
    * refused. Nothing registers, so the number can carry calls as soon as this
    * returns.
    *
+   * A number given to you this way carries calls only: it is not on an SMS campaign
+   * and cannot send messages. To call and text from the same US number, get it on
+   * one of your campaigns with `POST /v3/channels/sms/US/TEN_DLC/numbers`
+   * (`campaign_id`) first and, once it has a `sender_value` in
+   * `GET /v3/channels/sms/US/TEN_DLC/numbers`, send it here as `number`. Turning
+   * calls on for a number you already hold leaves its SMS as it was.
+   *
    * What happens on a call is decided by your `callback_url`: when a call arrives on
    * the number, or a caller presses a key on a menu, Sent POSTs a signed question
    * there and follows the answer. The response carries the `callback_secret` the
@@ -632,7 +639,10 @@ export interface VoiceCreateParams {
   /**
    * Body param: One of your phone numbers, in E.164 format. Leave the field out
    * entirely to be given a new one instead; sending it empty is a refused request
-   * rather than a request for a new number.
+   * rather than a request for a new number. A new number carries calls only, with no
+   * SMS campaign: to call and text from one number, get it on one of your campaigns
+   * with POST /v3/channels/sms/US/TEN_DLC/numbers first and send it here once it has
+   * a sender_value.
    */
   number?: string | null;
 
@@ -700,6 +710,13 @@ export interface VoiceUpdateParams {
    * Body param: ACTIVE turns calls on for the number again, INACTIVE turns them off.
    * Matched ignoring case. Turning the default line off is refused while other
    * active voice numbers remain.
+   *
+   * - `ACTIVE` - Turns calls on for the number again. The callback URL and the
+   *   signing secret it had are kept; send `callback_url` in the same call to
+   *   replace the URL.
+   * - `INACTIVE` - Turns calls off for the number. Refused while the number is the
+   *   default line for app calls and other active voice numbers remain; move the
+   *   default first. The callback URL and the secret stay on the number.
    */
   status?: 'ACTIVE' | 'INACTIVE' | null;
 

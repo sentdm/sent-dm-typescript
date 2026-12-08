@@ -23,29 +23,16 @@ import { path } from '../internal/utils/path';
  */
 export class Webhooks extends APIResource {
   /**
-   * Creates a new webhook endpoint for the authenticated customer. A webhook is
-   * version 2 unless the request sets webhook_version to 1: Svix delivers it, signed
-   * with the webhook-id, webhook-timestamp and webhook-signature headers, and
-   * retries it on its own schedule, so retry_count and timeout_seconds apply to
-   * version 1 only. sender_profile applies to version 1 only and is ignored on
-   * version 2; is_inheritable applies to version 2 only. A version 1 webhook's
-   * response returns its sender_profile selection, with an empty event_types when it
-   * is not cloned onto sender profiles; a version 2 webhook's response leaves
-   * sender_profile out.
+   * Creates a new webhook endpoint for the authenticated customer. Every new webhook
+   * is version 2: Svix delivers it, signed with the webhook-id, webhook-timestamp
+   * and webhook-signature headers, and retries it on its own schedule.
+   * webhook_version, sender_profile, retry_count and timeout_seconds are accepted
+   * and ignored; an organization's webhook reaches its sender profiles through
+   * is_inheritable. The response leaves sender_profile out.
    *
    * @example
    * ```ts
-   * const apiResponseWebhook = await client.webhooks.create({
-   *   display_name: 'Order Notifications',
-   *   endpoint_url: 'https://example.com/webhooks/orders',
-   *   event_filters: {
-   *     message: ['delivered', 'failed'],
-   *     templates: ['approved', 'rejected'],
-   *   },
-   *   event_types: ['contact', 'message', 'templates'],
-   *   retry_count: 3,
-   *   timeout_seconds: 30,
-   * });
+   * const apiResponseWebhook = await client.webhooks.create();
    * ```
    */
   create(params: WebhookCreateParams, options?: RequestOptions): APIPromise<APIResponseWebhook> {
@@ -91,23 +78,16 @@ export class Webhooks extends APIResource {
 
   /**
    * Updates an existing webhook for the authenticated customer. Its version does not
-   * change. sender_profile applies to a version 1 webhook and is_inheritable to a
-   * version 2 one; retry_count and timeout_seconds apply to version 1 only. A
-   * version 1 webhook's response returns its sender_profile selection as saved; a
-   * version 2 webhook's response leaves sender_profile out.
+   * change. sender_profile is accepted and ignored: a webhook reaches sender
+   * profiles through is_inheritable, which applies to a version 2 webhook.
+   * retry_count and timeout_seconds apply to version 1 only. A version 1 webhook's
+   * response returns the sender_profile selection it already has; a version 2
+   * webhook's response leaves sender_profile out.
    *
    * @example
    * ```ts
    * const apiResponseWebhook = await client.webhooks.update(
    *   'd4f5a6b7-c8d9-4e0f-a1b2-c3d4e5f6a7b8',
-   *   {
-   *     display_name: 'Updated Order Notifications',
-   *     endpoint_url: 'https://example.com/webhooks/orders-v2',
-   *     event_filters: { message: ['delivered', 'failed'] },
-   *     event_types: ['contact', 'message', 'templates'],
-   *     retry_count: 5,
-   *     timeout_seconds: 60,
-   *   },
    * );
    * ```
    */
@@ -2142,8 +2122,7 @@ export interface WebhookCreateParams {
   is_inheritable?: boolean;
 
   /**
-   * Body param: Delivery retries. Applies to version 1 only: Svix retries a version
-   * 2 webhook on its own schedule.
+   * Body param: Accepted and ignored: Svix retries a webhook on its own schedule.
    */
   retry_count?: number;
 
@@ -2161,15 +2140,15 @@ export interface WebhookCreateParams {
   sender_profile?: WebhookSenderProfileConfig | null;
 
   /**
-   * Body param: Delivery timeout. Applies to version 1 only.
+   * Body param: Accepted and ignored: the delivery timeout is Svix's.
    */
   timeout_seconds?: number;
 
   /**
-   * Body param: Who delivers the webhook: 2, the default, is delivered by Svix and
-   * signed with the webhook-id, webhook-timestamp and webhook-signature headers; 1
-   * is the older delivery, signed with the X-Webhook-\* headers, which will be
-   * retired.
+   * Body param: Accepted and ignored: every new webhook is version 2, delivered by
+   * Svix and signed with the webhook-id, webhook-timestamp and webhook-signature
+   * headers. 1 was the older delivery, signed with the X-Webhook-\* headers, which
+   * is being retired.
    */
   webhook_version?: number | null;
 

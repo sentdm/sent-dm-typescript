@@ -23,12 +23,11 @@ import { path } from '../internal/utils/path';
  */
 export class Webhooks extends APIResource {
   /**
-   * Creates a new webhook endpoint for the authenticated customer. Every new webhook
-   * is version 2: Svix delivers it, signed with the webhook-id, webhook-timestamp
-   * and webhook-signature headers, and retries it on its own schedule.
-   * webhook_version, sender_profile, retry_count and timeout_seconds are accepted
-   * and ignored; an organization's webhook reaches its sender profiles through
-   * is_inheritable. The response leaves sender_profile out.
+   * Creates a new webhook endpoint for the authenticated customer. Svix delivers it,
+   * signed with the webhook-id, webhook-timestamp and webhook-signature headers, and
+   * retries it on its own schedule. sender_profile, retry_count and timeout_seconds
+   * are accepted and ignored; an organization's webhook reaches its sender profiles
+   * through is_inheritable.
    *
    * @example
    * ```ts
@@ -51,8 +50,7 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Retrieves a single webhook by ID for the authenticated customer. A version 1
-   * webhook includes its sender_profile selection.
+   * Retrieves a single webhook by ID for the authenticated customer.
    *
    * @example
    * ```ts
@@ -77,12 +75,9 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Updates an existing webhook for the authenticated customer. Its version does not
-   * change. sender_profile is accepted and ignored: a webhook reaches sender
-   * profiles through is_inheritable, which applies to a version 2 webhook.
-   * retry_count and timeout_seconds apply to version 1 only. A version 1 webhook's
-   * response returns the sender_profile selection it already has; a version 2
-   * webhook's response leaves sender_profile out.
+   * Updates an existing webhook for the authenticated customer. sender_profile,
+   * retry_count and timeout_seconds are accepted and ignored: a webhook reaches
+   * sender profiles through is_inheritable, and Svix retries it on its own schedule.
    *
    * @example
    * ```ts
@@ -107,8 +102,7 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Retrieves a paginated list of webhooks for the authenticated customer. Each
-   * version 1 webhook includes its sender_profile selection.
+   * Retrieves a paginated list of webhooks for the authenticated customer.
    *
    * @example
    * ```ts
@@ -183,10 +177,10 @@ export class Webhooks extends APIResource {
 
   /**
    * Retrieves a paginated list of delivery events for the specified webhook, newest
-   * first. If the webhook is cloned onto your sender profiles (version 1) or
-   * inheritable by them (version 2, is_inheritable), the list includes their events;
-   * read payload.account_id to tell whose event it is. A sender profile may read its
-   * organization's inheritable webhook too, and gets the events about itself.
+   * first. If the webhook is inheritable by your sender profiles (is_inheritable),
+   * the list includes their events; read payload.account_id to tell whose event it
+   * is. A sender profile may read its organization's inheritable webhook too, and
+   * gets the events about itself.
    *
    * @example
    * ```ts
@@ -215,8 +209,7 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Generates a new signing secret for the specified webhook. A version 1 webhook's
-   * old secret stops verifying at once. A version 2 webhook's deliveries are signed
+   * Generates a new signing secret for the specified webhook. Deliveries are signed
    * with the new secret at once, and with the old one as well for the next 24 hours,
    * so a receiver can switch over without rejecting any; after that the old secret
    * no longer verifies.
@@ -1969,8 +1962,8 @@ export interface WebhookResponse {
   agent_id?: string | null;
 
   /**
-   * Failed attempts since the last success. Version 1 only: always 0 on a version 2
-   * webhook, whose deliveries are in its events (GET /v3/webhooks/{id}/events).
+   * Always 0: a webhook's deliveries are in its events (GET
+   * /v3/webhooks/{id}/events).
    */
   consecutive_failures?: number;
 
@@ -1994,33 +1987,23 @@ export interface WebhookResponse {
 
   /**
    * Whether the webhook also receives its organization's sender profiles' events,
-   * and each profile sees it and reads the events about itself. Always false on a
-   * version 1 webhook.
+   * and each profile sees it and reads the events about itself.
    */
   is_inheritable?: boolean;
 
   /**
-   * When the webhook was last attempted. Version 1 only: always null on a version 2
-   * webhook.
+   * Always null: a webhook's deliveries are in its events (GET
+   * /v3/webhooks/{id}/events).
    */
   last_delivery_attempt_at?: string | null;
 
   /**
-   * When the webhook last received an event. Version 1 only: always null on a
-   * version 2 webhook.
+   * Always null: a webhook's deliveries are in its events (GET
+   * /v3/webhooks/{id}/events).
    */
   last_successful_delivery_at?: string | null;
 
   retry_count?: number;
-
-  /**
-   * The events a version 1 webhook's sender profile clones receive, as a response
-   * reports them.
-   *
-   * Its own type, field for field the same as the request's sender_profile. A
-   * response is not a request, whatever it carries.
-   */
-  sender_profile?: WebhookSenderProfile | null;
 
   signing_secret?: string | null;
 
@@ -2029,8 +2012,7 @@ export interface WebhookResponse {
   updated_at?: string | null;
 
   /**
-   * Who delivers the webhook: 1 the older delivery, which will be retired, or 2
-   * Svix. A webhook is created as version 2 unless the request asks for 1.
+   * Always 2: Svix delivers the webhook.
    */
   webhook_version?: number;
 }
@@ -2040,22 +2022,8 @@ export interface WebhookSecret {
 }
 
 /**
- * The events a version 1 webhook's sender profile clones receive, as a response
- * reports them.
- *
- * Its own type, field for field the same as the request's sender_profile. A
- * response is not a request, whatever it carries.
- */
-export interface WebhookSenderProfile {
-  event_filters?: { [key: string]: Array<string> } | null;
-
-  event_types?: Array<string>;
-}
-
-/**
- * Request-only: the events an organization webhook's sender profile clones
- * receive, one clone per existing and future profile. A version 1 webhook's
- * responses report it as WebhookSenderProfileV3Response.
+ * Request-only, accepted and ignored: the selection sender profile copies of a
+ * webhook once received.
  */
 export interface WebhookSenderProfileConfig {
   event_filters?: { [key: string]: Array<string> } | null;
@@ -2133,9 +2101,8 @@ export interface WebhookCreateParams {
   sandbox?: boolean;
 
   /**
-   * Body param: Request-only: the events an organization webhook's sender profile
-   * clones receive, one clone per existing and future profile. A version 1 webhook's
-   * responses report it as WebhookSenderProfileV3Response.
+   * Body param: Request-only, accepted and ignored: the selection sender profile
+   * copies of a webhook once received.
    */
   sender_profile?: WebhookSenderProfileConfig | null;
 
@@ -2143,14 +2110,6 @@ export interface WebhookCreateParams {
    * Body param: Accepted and ignored: the delivery timeout is Svix's.
    */
   timeout_seconds?: number;
-
-  /**
-   * Body param: Accepted and ignored: every new webhook is version 2, delivered by
-   * Svix and signed with the webhook-id, webhook-timestamp and webhook-signature
-   * headers. 1 was the older delivery, signed with the X-Webhook-\* headers, which
-   * is being retired.
-   */
-  webhook_version?: number | null;
 
   /**
    * Header param: Unique key to ensure idempotent request processing. Must be 1-255
@@ -2215,9 +2174,8 @@ export interface WebhookUpdateParams {
   sandbox?: boolean;
 
   /**
-   * Body param: Request-only: the events an organization webhook's sender profile
-   * clones receive, one clone per existing and future profile. A version 1 webhook's
-   * responses report it as WebhookSenderProfileV3Response.
+   * Body param: Request-only, accepted and ignored: the selection sender profile
+   * copies of a webhook once received.
    */
   sender_profile?: WebhookSenderProfileConfig | null;
 
@@ -2407,7 +2365,6 @@ export declare namespace Webhooks {
     type WebhookEventsList as WebhookEventsList,
     type WebhookResponse as WebhookResponse,
     type WebhookSecret as WebhookSecret,
-    type WebhookSenderProfile as WebhookSenderProfile,
     type WebhookSenderProfileConfig as WebhookSenderProfileConfig,
     type WebhookTest as WebhookTest,
     type WebhooksList as WebhooksList,

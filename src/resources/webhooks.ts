@@ -1870,22 +1870,24 @@ export interface WebhookDelivery {
 
   /**
    * The exact event body that was delivered, or attempted, for this record. One of
-   * the six webhook envelopes:
+   * the eight webhook envelopes:
    *
    * message — an outbound message changed status. message with event:
    * message.received — someone replied to you. templates — a template was approved,
    * rejected, paused or similar. channel — one of your markets moved in provisioning
    * or compliance. contact — a consent signal: opt-in, opt-out or help. link — a
    * tracked short link was clicked or a hosted file downloaded, or one expired or
-   * was revoked.
+   * was revoked. call — a phone call changed state or a recording became available.
+   * agent — a Sent agent changed status, performed an activity, or awaits a
+   * decision.
    *
    * Read field and event to tell which, the same way your endpoint does. The two
    * message envelopes are the reason that is two fields and not one: they share a
    * field and differ by event.
    *
-   * Treat the list as open. It has grown twice — channel and then link — and a
-   * handler that rejects an envelope it does not recognise will break on the next
-   * addition rather than ignore it.
+   * Treat the list as open. New families are added over time, and a handler that
+   * rejects an envelope it does not recognise will break on the next addition rather
+   * than ignore it.
    */
   event_data?:
     | MessageEvent
@@ -2005,6 +2007,12 @@ export interface WebhookResponse {
 
   retry_count?: number;
 
+  /**
+   * @deprecated Deprecated: no longer returned. The events a version 1 webhook's
+   * sender profile copies received.
+   */
+  sender_profile?: WebhookSenderProfile | null;
+
   signing_secret?: string | null;
 
   timeout_seconds?: number;
@@ -2019,6 +2027,16 @@ export interface WebhookResponse {
 
 export interface WebhookSecret {
   signing_secret?: string;
+}
+
+/**
+ * @deprecated Deprecated: no longer returned. The events a version 1 webhook's
+ * sender profile copies received.
+ */
+export interface WebhookSenderProfile {
+  event_filters?: { [key: string]: Array<string> } | null;
+
+  event_types?: Array<string>;
 }
 
 /**
@@ -2110,6 +2128,12 @@ export interface WebhookCreateParams {
    * Body param: Accepted and ignored: the delivery timeout is Svix's.
    */
   timeout_seconds?: number;
+
+  /**
+   * @deprecated Body param: Deprecated and ignored: every webhook is version 2,
+   * delivered by Svix.
+   */
+  webhook_version?: number | null;
 
   /**
    * Header param: Unique key to ensure idempotent request processing. Must be 1-255
@@ -2365,6 +2389,7 @@ export declare namespace Webhooks {
     type WebhookEventsList as WebhookEventsList,
     type WebhookResponse as WebhookResponse,
     type WebhookSecret as WebhookSecret,
+    type WebhookSenderProfile as WebhookSenderProfile,
     type WebhookSenderProfileConfig as WebhookSenderProfileConfig,
     type WebhookTest as WebhookTest,
     type WebhooksList as WebhooksList,

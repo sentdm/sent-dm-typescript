@@ -36,6 +36,7 @@ Types:
 - <code><a href="./src/resources/webhooks.ts">WebhookEventsList</a></code>
 - <code><a href="./src/resources/webhooks.ts">WebhookResponse</a></code>
 - <code><a href="./src/resources/webhooks.ts">WebhookSecret</a></code>
+- <code><a href="./src/resources/webhooks.ts">WebhookSenderProfile</a></code>
 - <code><a href="./src/resources/webhooks.ts">WebhookSenderProfileConfig</a></code>
 - <code><a href="./src/resources/webhooks.ts">WebhookTest</a></code>
 - <code><a href="./src/resources/webhooks.ts">WebhooksList</a></code>

@@ -2128,8 +2128,7 @@ export interface WebhookCreateParams {
   timeout_seconds?: number;
 
   /**
-   * @deprecated Body param: Deprecated and ignored: every webhook is version 2,
-   * delivered by Svix.
+   * @deprecated Body param: Deprecated and ignored: every webhook is version 2.
    */
   webhook_version?: number | null;
 

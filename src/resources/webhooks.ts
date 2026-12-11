@@ -23,10 +23,10 @@ import { path } from '../internal/utils/path';
  */
 export class Webhooks extends APIResource {
   /**
-   * Creates a new webhook endpoint for the authenticated customer. Svix delivers it,
-   * signed with the webhook-id, webhook-timestamp and webhook-signature headers, and
-   * retries it on its own schedule. sender_profile, retry_count and timeout_seconds
-   * are accepted and ignored; an organization's webhook reaches its sender profiles
+   * Creates a new webhook endpoint for the authenticated customer. Deliveries are
+   * signed with the webhook-id, webhook-timestamp and webhook-signature headers and
+   * retried on a fixed schedule. sender_profile, retry_count and timeout_seconds are
+   * accepted and ignored; an organization's webhook reaches its sender profiles
    * through is_inheritable.
    *
    * @example
@@ -77,7 +77,8 @@ export class Webhooks extends APIResource {
   /**
    * Updates an existing webhook for the authenticated customer. sender_profile,
    * retry_count and timeout_seconds are accepted and ignored: a webhook reaches
-   * sender profiles through is_inheritable, and Svix retries it on its own schedule.
+   * sender profiles through is_inheritable, and deliveries are retried on a fixed
+   * schedule.
    *
    * @example
    * ```ts
@@ -244,8 +245,8 @@ export class Webhooks extends APIResource {
   /**
    * Sends a test event to the specified webhook endpoint to verify connectivity. A
    * version 1 webhook is tested at once and the answer says whether it was
-   * delivered; a version 2 webhook's test is queued with Svix, which delivers it
-   * right after, and the answer says it was queued.
+   * delivered; a version 2 webhook's test is queued and delivered right after, and
+   * the answer says it was queued.
    *
    * @example
    * ```ts
@@ -2018,7 +2019,7 @@ export interface WebhookResponse {
   updated_at?: string | null;
 
   /**
-   * Always 2: Svix delivers the webhook.
+   * Always 2.
    */
   webhook_version?: number;
 }
@@ -2106,7 +2107,7 @@ export interface WebhookCreateParams {
   is_inheritable?: boolean;
 
   /**
-   * Body param: Accepted and ignored: Svix retries a webhook on its own schedule.
+   * Body param: Accepted and ignored: a webhook is retried on a fixed schedule.
    */
   retry_count?: number;
 
@@ -2123,13 +2124,12 @@ export interface WebhookCreateParams {
   sender_profile?: WebhookSenderProfileConfig | null;
 
   /**
-   * Body param: Accepted and ignored: the delivery timeout is Svix's.
+   * Body param: Accepted and ignored: the delivery timeout is fixed.
    */
   timeout_seconds?: number;
 
   /**
-   * @deprecated Body param: Deprecated and ignored: every webhook is version 2,
-   * delivered by Svix.
+   * @deprecated Body param: Deprecated and ignored: every webhook is version 2.
    */
   webhook_version?: number | null;
 

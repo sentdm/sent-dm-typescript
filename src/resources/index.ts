@@ -211,7 +211,6 @@ export {
   type WebhookEventsList,
   type WebhookResponse,
   type WebhookSecret,
-  type WebhookSenderProfile,
   type WebhookSenderProfileConfig,
   type WebhookTest,
   type WebhooksList,

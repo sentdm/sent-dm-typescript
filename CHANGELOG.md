@@ -7,7 +7,7 @@
 
 * **api:** sync OpenAPI spec from production ([a62ad25](https://github.com/sentdm/sent-dm-typescript/commit/a62ad2527addd14b29c8292e0d1be9e136901a9c))
 * **api:** sync OpenAPI spec from production ([2dca60e](https://github.com/sentdm/sent-dm-typescript/commit/2dca60e95724dbb66e498922f66af072069cd280))
-* **webhooks:** version 1 webhooks are retired. `webhook_version` on create is deprecated and ignored, `sender_profile` is no longer returned on a webhook, and `sender_profile`, `retry_count` and `timeout_seconds` are accepted and ignored. Every webhook is delivered by Svix.
+* **webhooks:** version 1 webhooks are retired. `webhook_version` on create is deprecated and ignored, `sender_profile` is no longer returned on a webhook, and `sender_profile`, `retry_count` and `timeout_seconds` are accepted and ignored.
 
 ## [0.55.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.54.0...v0.55.0) (2026-11-24)
 

@@ -1871,22 +1871,24 @@ export interface WebhookDelivery {
 
   /**
    * The exact event body that was delivered, or attempted, for this record. One of
-   * the six webhook envelopes:
+   * the eight webhook envelopes:
    *
    * message — an outbound message changed status. message with event:
    * message.received — someone replied to you. templates — a template was approved,
    * rejected, paused or similar. channel — one of your markets moved in provisioning
    * or compliance. contact — a consent signal: opt-in, opt-out or help. link — a
    * tracked short link was clicked or a hosted file downloaded, or one expired or
-   * was revoked.
+   * was revoked. call — a phone call changed state or a recording became available.
+   * agent — a Sent agent changed status, performed an activity, or awaits a
+   * decision.
    *
    * Read field and event to tell which, the same way your endpoint does. The two
    * message envelopes are the reason that is two fields and not one: they share a
    * field and differ by event.
    *
-   * Treat the list as open. It has grown twice — channel and then link — and a
-   * handler that rejects an envelope it does not recognise will break on the next
-   * addition rather than ignore it.
+   * Treat the list as open. New families are added over time, and a handler that
+   * rejects an envelope it does not recognise will break on the next addition rather
+   * than ignore it.
    */
   event_data?:
     | MessageEvent

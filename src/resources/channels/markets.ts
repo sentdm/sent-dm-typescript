@@ -116,12 +116,13 @@ export class Markets extends APIResource {
    * { "compliance": { "brand": { "contact_phone": "+12125550123" } } }
    * ```
    *
-   * | Body                           | Effect                                                       |
-   * | ------------------------------ | ------------------------------------------------------------ |
-   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own |
-   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own              |
-   * | `"brand": null`                | the same thing, said the short way                           |
-   * | key omitted                    | left exactly as it is                                        |
+   * | Body                           | Effect                                                                                                                  |
+   * | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own                                                            |
+   * | `"brand": { "field": null }`   | clears that field of your own; a field the brand must have is `400`                                                     |
+   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own: `409` once it is in review or has campaigns, `400` for an organization |
+   * | `"brand": null`                | the same thing, said the short way                                                                                      |
+   * | key omitted                    | left exactly as it is                                                                                                   |
    *
    * The brand read on this path, its `id` and `vetting` included, can be sent back
    * unchanged: both are read-only and ignored.
@@ -560,6 +561,27 @@ export interface ChannelMarket {
    * Describes whether the market can send, not each number: a market holding several
    * numbers reads ACTIVE as soon as one of them is, whatever the others are doing.
    * Each number's own status is in numbers.
+   *
+   * - `PROVISIONING` - We are working on it and there is nothing for you to do — a
+   *   number is being procured, or a registration is being assembled. Minutes to
+   *   hours.
+   * - `ACTION_NEEDED` - **Waiting on you.** Something the market asks for has not
+   *   been supplied, a regulator rejected what was, or we have asked you to correct
+   *   and resubmit your identity data. Nothing progresses until you act. For an SMS
+   *   market, `GET /v3/channels/sms/{country}/{type}` names what it wants and
+   *   `PATCH` on the same path supplies it — compliance values, documents and
+   *   numbers alike.
+   * - `PENDING_REVIEW` - With a regulator or carrier — filed, or assembled and
+   *   queued for us to file — and their answer is what moves it, to `ACTIVE` or back
+   *   to `ACTION_NEEDED`. Nothing on your side changes it. Days for SMS, weeks for
+   *   RCS.
+   * - `ACTIVE` - Can carry traffic now. A channel a sender profile runs on its
+   *   organization's reads `ACTIVE` too — it sends, which is what the field is
+   *   about.
+   * - `INACTIVE` - **It had a working sender and no longer does** — the number was
+   *   released, or the campaign it carried lapsed. Distinct from `PROVISIONING`,
+   *   which means it has never sent yet: the same absence of a sender, opposite
+   *   news. Sends will fail until it returns to `ACTIVE`.
    */
   status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | 'INACTIVE' | null;
 }

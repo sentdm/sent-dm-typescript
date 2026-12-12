@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.56.0...v0.57.0) (2026-12-11)
+
+
+### Features
+
+* **webhooks:** version 1 webhooks are retired; webhook_version is deprecated and ignored, and sender_profile is no longer returned ([2f39ade](https://github.com/sentdm/sent-dm-typescript/commit/2f39ade180492eb43c3d635cf06ebb97079343b4))
+
 ## [0.56.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.55.0...v0.56.0) (2026-12-11)
 
 

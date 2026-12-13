@@ -598,6 +598,12 @@ export interface MarketNumber {
   campaign_id?: string | null;
 
   /**
+   * The sender row's UUID, usable in agent channels.sender_ids; null while still
+   * owed.
+   */
+  sender_id?: string | null;
+
+  /**
    * The number, or the sender id; null until it is assigned.
    */
   sender_value?: string | null;

@@ -454,6 +454,12 @@ export interface SMSNumber {
   campaign_id?: string | null;
 
   /**
+   * The sender row's UUID, usable in channels.sender_ids; null while the number is
+   * still owed.
+   */
+  sender_id?: string | null;
+
+  /**
    * The number, or null while it is still to be assigned.
    */
   sender_value?: string | null;

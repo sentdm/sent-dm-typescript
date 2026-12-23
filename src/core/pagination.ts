@@ -87,8 +87,7 @@ export class PagePromise<
     super(
       client,
       request,
-      async (client, props) =>
-        new Page(client, props.response, await defaultParseResponse(client, props), props.options),
+      async (client, props) => new Page(client, props.response, await defaultParseResponse(client, props), props.options)
     );
   }
 
@@ -142,12 +141,7 @@ export interface ContactsPageParams {
 export class ContactsPage<Item> extends AbstractPage<Item> implements ContactsPageResponse<Item> {
   data: ContactsPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: ContactsPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: ContactsPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -214,12 +208,7 @@ export interface ConversationsPageParams {
 export class ConversationsPage<Item> extends AbstractPage<Item> implements ConversationsPageResponse<Item> {
   data: ConversationsPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: ConversationsPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: ConversationsPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -286,12 +275,7 @@ export interface TemplatesPageParams {
 export class TemplatesPage<Item> extends AbstractPage<Item> implements TemplatesPageResponse<Item> {
   data: TemplatesPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: TemplatesPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: TemplatesPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -358,12 +342,7 @@ export interface WebhooksPageParams {
 export class WebhooksPage<Item> extends AbstractPage<Item> implements WebhooksPageResponse<Item> {
   data: WebhooksPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: WebhooksPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: WebhooksPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -430,12 +409,7 @@ export interface WebhookEventsPageParams {
 export class WebhookEventsPage<Item> extends AbstractPage<Item> implements WebhookEventsPageResponse<Item> {
   data: WebhookEventsPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: WebhookEventsPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: WebhookEventsPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -569,12 +543,7 @@ export interface VoiceAgentsPageParams {
 export class VoiceAgentsPage<Item> extends AbstractPage<Item> implements VoiceAgentsPageResponse<Item> {
   data: VoiceAgentsPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: VoiceAgentsPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: VoiceAgentsPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};
@@ -641,12 +610,7 @@ export interface SenderProfilesPageParams {
 export class SenderProfilesPage<Item> extends AbstractPage<Item> implements SenderProfilesPageResponse<Item> {
   data: SenderProfilesPageResponse.Data<Item>;
 
-  constructor(
-    client: Sent,
-    response: Response,
-    body: SenderProfilesPageResponse<Item>,
-    options: FinalRequestOptions,
-  ) {
+  constructor(client: Sent, response: Response, body: SenderProfilesPageResponse<Item>, options: FinalRequestOptions) {
     super(client, response, body, options);
 
     this.data = body.data || {};

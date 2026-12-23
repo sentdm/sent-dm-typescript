@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as SenderProfilesAPI from './sender-profiles';
 import * as WebhooksAPI from './webhooks';
 import * as ChannelsAPI from './channels/channels';
 import * as RcsAPI from './channels/rcs';
@@ -247,19 +248,9 @@ export class SenderProfiles extends APIResource {
    *   await client.senderProfiles.create();
    * ```
    */
-  create(
-    params: SenderProfileCreateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
-    return this._client.post('/v3/sender-profiles', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
-        options?.headers,
-      ]),
-    });
+  create(params: SenderProfileCreateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
+    const { 'Idempotency-Key': idempotencyKey, ...body } = params
+    return this._client.post('/v3/sender-profiles', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -285,10 +276,9 @@ export class SenderProfiles extends APIResource {
    * a vet that has none yet. A profile on your organization's brand reads your
    * organization's vetting.
    *
-   * **There is no `campaigns` array.** Brand, campaign, and compliance documents are
-   * reported at the profile root in `compliance`. A profile running on your
-   * organization's campaign is asked for none of the campaign fields, so
-   * `compliance.campaign` carries `{ "inherit": true }` with no campaign data.
+   * Read the brand, documents and `campaigns` array under the profile's `compliance`
+   * object. Inherited campaigns can include a description, message flow and use
+   * cases from the organization.
    *
    * `api_key` is **never** returned here. It is shown once, by create.
    *
@@ -318,14 +308,11 @@ export class SenderProfiles extends APIResource {
    * provisions a sender. Folding them in here would give those fields two writers
    * and no way to say which one wins.
    *
-   * Omitting a field leaves it alone; sending `null` clears it. Those are different
-   * requests, so `{}` changes nothing and is refused rather than silently accepted —
-   * a caller who misspelt every field would otherwise get a `200` and an unchanged
-   * profile.
-   *
-   * `name` and `short_name` cannot be cleared: `short_name` is the SMS sender id, so
-   * a supplied value must be 3–11 characters of letters, numbers and spaces with at
-   * least one letter.
+   * Supply at least one change. Omitted fields keep their values. Only `description`
+   * can be cleared with `null`. A supplied `name` must be nonblank and at most 200
+   * characters. `notifications` cannot be cleared. `short_name` is the SMS sender
+   * ID, so a supplied value must be 3–11 characters of letters, numbers and spaces
+   * with at least one letter.
    *
    * Returns the profile as `GET /v3/sender-profiles/{id}` would, so the result of
    * the change needs no second call to see.
@@ -335,23 +322,20 @@ export class SenderProfiles extends APIResource {
    * const apiResponseOfSenderProfile =
    *   await client.senderProfiles.update(
    *     '770e8400-e29b-41d4-a716-446655440002',
+   *     {
+   *       body: {
+   *         name: 'Example Retail Renamed',
+   *         short_name: 'EXMPL',
+   *         notifications: 'ORGANIZATION',
+   *         sandbox: false,
+   *       },
+   *     },
    *   );
    * ```
    */
-  update(
-    id: string,
-    params: SenderProfileUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
-    return this._client.patch(path`/v3/sender-profiles/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: SenderProfileUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
+    const { body, 'Idempotency-Key': idempotencyKey } = params
+    return this._client.patch(path`/v3/sender-profiles/${id}`, { body: body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -379,14 +363,8 @@ export class SenderProfiles extends APIResource {
    * }
    * ```
    */
-  list(
-    query: SenderProfileListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
-    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, {
-      query,
-      ...options,
-    });
+  list(query: SenderProfileListParams | null | undefined = {}, options?: RequestOptions): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
+    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, { query, ...options });
   }
 
   /**
@@ -398,12 +376,11 @@ export class SenderProfiles extends APIResource {
    *
    * ## What it releases
    *
-   * Anything the profile still held goes with it. A **phone number** returns to our
-   * inventory and can be given to whoever asks next — it does not stay reserved for
-   * you, and getting the same number back afterwards is not something we can
-   * promise. A **WhatsApp account of its own** is deregistered from Meta. Its
-   * routing rules stop being used, so nothing sends through the profile after this
-   * call.
+   * Resource cleanup is best effort. Released numbers can be reassigned. A number
+   * can stay assigned if cleanup fails. WhatsApp deregistration at Meta is attempted
+   * only for the last live account using the number and can fail independently. With
+   * `sandbox: true`, the API checks profile ownership and skips deletion and
+   * cleanup.
    *
    * A profile that only inherits from its organization holds nothing of its own and
    * releases nothing.
@@ -425,37 +402,26 @@ export class SenderProfiles extends APIResource {
    * );
    * ```
    */
-  delete(id: string, options?: RequestOptions): APIPromise<void> {
-    return this._client.delete(path`/v3/sender-profiles/${id}`, {
-      ...options,
-      headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
-    });
+  delete(id: string, body: SenderProfileDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    return this._client.delete(path`/v3/sender-profiles/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*'}, options?.headers]) });
   }
 }
 
-export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>;
+export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>
 
 /**
  * Standard API response envelope for all v3 endpoints
  */
 export interface APIResponseOfSenderProfile {
   /**
-   * A sender profile as the API reports it — the same document the create call
-   * accepts, plus the read-only facts it cannot: each market's status and what it
-   * still owes.
-   *
-   * No status at the profile, brand or campaign level. Brand and campaign are
-   * identity, and identity has no lifecycle. What has one is the registration of a
-   * sender in a market, and the approval of a channel — so status lives there, where
-   * it says which specific thing is blocked rather than flattening several answers
-   * into one.
+   * The response data (null if error)
    */
-  data?: SenderProfile | null;
+  data?: SenderProfile | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -473,14 +439,14 @@ export interface APIResponseOfSenderProfile {
  */
 export interface APIResponseOfSenderProfilesList {
   /**
-   * A paginated list of sender profiles.
+   * The response data (null if error)
    */
-  data?: SenderProfilesList | null;
+  data?: SenderProfilesList | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -536,40 +502,26 @@ export interface SenderProfile {
   api_key?: string | null;
 
   /**
-   * Who pays for a sender profile's traffic, as a read reports it.
-   *
-   * Its own type, field for field the same as BillingRequest. Same reason as the
-   * brand: a response is not a request, whatever it carries.
+   * inherit: true for organization billing. False for both profile-only billing and
+   * profile billing with organization fallback.
    */
-  billing?: SenderProfileBilling | null;
+  billing?: SenderProfileBilling | unknown | null;
 
   /**
    * The channels a profile sends on. SMS is a list because a profile can send in
    * several markets; WhatsApp and RCS are single, because a profile has one business
    * account and one agent.
    */
-  channels?: ChannelsAPI.ChannelsState | null;
+  channels?: ChannelsAPI.ChannelsState | unknown | null;
 
   /**
-   * What a market has been given: the identity it registers under, its programme,
-   * and any documents attached.
-   *
-   * What it does not carry is what the market asks for. That is the subject of GET
-   * /v3/compliance/requirements, and it is the same answer for every caller — a
-   * description of what a compliance regime wants, not a record of one customer's
-   * progress through it. It was reported here as well for a while, which put the
-   * same array in six response shapes and left a caller deciding which of two
-   * sources to believe.
-   *
-   * Present on a list read for markets that register (carrying brand and campaign),
-   * but with documents absent — documents are not fetched for a list, because a
-   * catalog lookup and a document read per market would multiply across a page.
-   * Absent documents is distinct from an empty list: absent says they were not
-   * fetched; empty says the market has been given none. The parent object is null
-   * only when the market registers with nobody and compliance was not computed —
-   * nothing to show at all.
+   * Brand, campaign, and compliance documents lifted from all SMS markets to the
+   * profile root, so a caller finds everything in one place rather than walking
+   * channels.sms[n].compliance. Per-market compliance is always null in profile
+   * responses after the lift. Profile lists can include brands and campaigns but
+   * omit documents.
    */
-  compliance?: SMSAPI.SuppliedCompliance | null;
+  compliance?: SMSAPI.SuppliedCompliance | unknown | null;
 
   created_at?: string;
 
@@ -640,36 +592,14 @@ export interface SenderProfileBillingRequest {
  * in the type, and there is no later widening to break the contract.
  */
 export interface SenderProfileChannels {
-  /**
-   * Asks for an RCS agent of the profile's own, optionally with the full order form
-   * inline.
-   *
-   * Two modes, distinguished by whether any field is populated: "rcs": {} — intent
-   * only. Records that the profile wants its own agent; the order form is submitted
-   * separately through POST /v3/channels/rcs once the fields are ready. "rcs": {
-   * ...fields... } — full form. All required fields must be present; the agent is
-   * created alongside the profile in one call. Omitting opt_in_screenshot_url is
-   * allowed.
-   */
-  rcs?: SenderProfileRcs | null;
+  rcs?: unknown | unknown | unknown | null;
 
   /**
-   * One SMS market a profile sends in — a country and a sender type.
-   *
-   * A profile may have several. It is a tenant, not a market: a business sending to
-   * two countries is one customer of yours, and forcing it into two profiles would
-   * give it two API keys, two inboxes and two contact lists for one business. The
-   * platform already assumes many — CustomerChannelProviders is unique on (customer,
-   * channel, iso, number).
-   *
-   * No mode: a sender is the profile's own or it has none. Listing a market is the
-   * request for one.
-   *
-   * Also the discriminator for everything else: the compliance catalog is keyed on
-   * (country, number type), and that pair decides which fields brand accepts and
-   * what compliance is asked for.
+   * The market this profile starts sending SMS in — one country and number_type,
+   * which is also what the compliance block is answering for. Omit for a profile
+   * with no SMS sender of its own.
    */
-  sms?: SenderProfileSMS | null;
+  sms?: SenderProfileSMS | unknown | null;
 
   /**
    * The profile's own WhatsApp Business Account, named by the two identifiers the
@@ -698,7 +628,7 @@ export interface SenderProfileChannels {
    * it would say nothing about which solution the account came from or when it is
    * revoked.
    */
-  whatsapp?: SenderProfileWhatsapp | null;
+  whatsapp?: SenderProfileWhatsapp | unknown | null;
 }
 
 /**
@@ -712,66 +642,132 @@ export interface SenderProfileChannels {
  * created alongside the profile in one call. Omitting opt_in_screenshot_url is
  * allowed.
  */
-export interface SenderProfileRcs {
-  description: string;
+export type SenderProfileRcs = SenderProfileRcs.UnionMember0 | SenderProfileRcs.UnionMember1
 
-  agent_use_case?: string | null;
+export namespace SenderProfileRcs {
+  export interface UnionMember0 {
+    agent_use_case?: 'VERIFICATION' | 'NOTIFICATIONS' | 'MARKETING' | 'MULTI_USE';
 
-  banner_url?: string | null;
+    banner_url?: string;
 
-  billing_category?: string | null;
+    billing_category?: 'CONVERSATIONAL' | 'SINGLE_MESSAGE' | 'BASIC_MESSAGE' | null;
 
-  brand_color?: string | null;
+    brand_color?: string;
 
-  brand_email?: string | null;
+    brand_email?: string;
 
-  brand_name?: string | null;
+    brand_name?: string;
 
-  brand_phone_number?: string | null;
+    brand_phone_number?: string;
 
-  brief_company_description?: string | null;
+    brief_company_description?: string;
 
-  company_ein?: string | null;
+    company_ein?: string;
 
-  contact_name_and_title?: string | null;
+    contact_name_and_title?: string;
 
-  customer_support_email?: string | null;
+    customer_support_email?: string;
 
-  customer_support_phone_number?: string | null;
+    customer_support_phone_number?: string;
 
-  display_name?: string | null;
+    description?: string;
 
-  entity_type?: string | null;
+    display_name?: string;
 
-  help_message?: string | null;
+    entity_type?: string;
 
-  hosting_region?: string | null;
+    help_message?: string;
 
-  logo_url?: string | null;
+    hosting_region?: 'us' | 'eu' | null;
 
-  /**
-   * The registered address of the company behind the agent.
-   */
-  official_address?: RcsAPI.RcsAddress | null;
+    logo_url?: string;
 
-  opt_in_process_description?: string | null;
+    /**
+     * The registered address of the company behind the agent.
+     */
+    official_address?: RcsAPI.RcsAddress;
 
-  /**
-   * Optional — uploaded separately and its URL may not be known at submission time.
-   */
-  opt_in_screenshot_url?: string | null;
+    opt_in_process_description?: string;
 
-  privacy_policy_url?: string | null;
+    /**
+     * Optional — uploaded separately and its URL may not be known at submission time.
+     */
+    opt_in_screenshot_url?: string | null;
 
-  sample_messages?: Array<string> | null;
+    privacy_policy_url?: string;
 
-  start_message?: string | null;
+    sample_messages?: Array<string>;
 
-  stop_message?: string | null;
+    start_message?: string;
 
-  terms_and_conditions_url?: string | null;
+    stop_message?: string;
 
-  website_url?: string | null;
+    terms_and_conditions_url?: string;
+
+    website_url?: string;
+  }
+
+  export interface UnionMember1 {
+    agent_use_case: 'VERIFICATION' | 'NOTIFICATIONS' | 'MARKETING' | 'MULTI_USE';
+
+    banner_url: string;
+
+    brand_color: string;
+
+    brand_email: string;
+
+    brand_name: string;
+
+    brand_phone_number: string;
+
+    brief_company_description: string;
+
+    company_ein: string;
+
+    contact_name_and_title: string;
+
+    customer_support_email: string;
+
+    customer_support_phone_number: string;
+
+    description: string;
+
+    display_name: string;
+
+    entity_type: string;
+
+    help_message: string;
+
+    logo_url: string;
+
+    /**
+     * The registered address of the company behind the agent.
+     */
+    official_address: RcsAPI.RcsAddress;
+
+    opt_in_process_description: string;
+
+    privacy_policy_url: string;
+
+    sample_messages: Array<string>;
+
+    start_message: string;
+
+    stop_message: string;
+
+    terms_and_conditions_url: string;
+
+    website_url: string;
+
+    billing_category?: 'CONVERSATIONAL' | 'SINGLE_MESSAGE' | 'BASIC_MESSAGE' | null;
+
+    hosting_region?: 'us' | 'eu' | null;
+
+    /**
+     * Optional — uploaded separately and its URL may not be known at submission time.
+     */
+    opt_in_screenshot_url?: string | null;
+  }
 }
 
 /**
@@ -792,14 +788,21 @@ export interface SenderProfileRcs {
  */
 export interface SenderProfileSMS {
   /**
-   * ISO 3166-1 alpha-2 country the sender operates in, e.g. US.
+   * Two-letter country code after trimming.
    */
   country: string;
 
   /**
+   * Provisionable types: LOCAL, TEN_DLC (alias 10DLC) and ALPHANUMERIC, subject to
+   * country availability. MOBILE, TOLL_FREE and SHORT_CODE return 422 on profile
+   * creation.
+   */
+  number_type: 'TEN_DLC' | '10DLC' | 'LOCAL' | 'ALPHANUMERIC';
+
+  /**
    * The area codes to put this sender in, in your own order of preference, e.g.
-   * ["415", "628"] for the US or ["20"] for London. Omit it and a number is claimed
-   * anywhere in the country.
+   * ["415", "628"] for the US or ["20"] for London. An empty list is treated as
+   * absent. Blank entries are dropped.
    *
    * Ordered, and the order is the request. The claim tries each code in turn and
    * stops at the first that yields a number. Nothing sorts the list and a code
@@ -826,12 +829,6 @@ export interface SenderProfileSMS {
   area_codes?: Array<string> | null;
 
   /**
-   * Sender type: LOCAL, MOBILE, TEN_DLC, TOLL_FREE, SHORT_CODE or ALPHANUMERIC.
-   * 10DLC is accepted as a synonym of TEN_DLC. Availability varies by country.
-   */
-  number_type?: string | null;
-
-  /**
    * The numbers to assign, one entry per area code, e.g. [{"area_code": "212",
    * "quantity": 2}, {"area_code": "415"}, {"quantity": 1}]: two numbers in 212, one
    * in 415 and one in any area code. quantity defaults to 1, and an entry without
@@ -841,7 +838,8 @@ export interface SenderProfileSMS {
    * validated against country the same way area_codes is and may appear once, and at
    * most one entry may leave area_code out. US TEN_DLC numbers are assigned when the
    * campaign is approved, not at request time. Not available when the profile
-   * inherits the organization's campaign.
+   * inherits the organization's campaign. The sum of all quantities must not
+   * exceed 49.
    */
   numbers?: Array<SMSAPI.SMSNumberRequest> | null;
 
@@ -882,6 +880,13 @@ export interface SenderProfileSMS {
  */
 export interface SenderProfileWhatsapp {
   /**
+   * WhatsApp Business Account id — one of the accounts shared into your
+   * organization. Required: the organization holds one per client, and nothing but
+   * the caller says which belongs to this profile.
+   */
+  waba_id: string;
+
+  /**
    * The Meta phone-number id this profile sends from. Must already be registered
    * under WabaId.
    *
@@ -891,13 +896,6 @@ export interface SenderProfileWhatsapp {
    * organization's account. Nothing picks one on your behalf.
    */
   phone_number_id?: string | null;
-
-  /**
-   * WhatsApp Business Account id — one of the accounts shared into your
-   * organization. Required: the organization holds one per client, and nothing but
-   * the caller says which belongs to this profile.
-   */
-  waba_id?: string | null;
 }
 
 /**
@@ -927,24 +925,13 @@ export interface SenderProfileCreateParams {
   agent_template_id?: string | null;
 
   /**
-   * Body param: Who pays for what a sender profile sends.
-   *
-   * Ownership reads the same way as BrandRequest and CampaignRequest: inherit: true
-   * is the organization paying; inherit: false (or an empty block) is the profile
-   * paying for itself.
-   *
-   * An absent block is the one place billing differs from brand and campaign: a
-   * profile still has to be paid for, so omitting billing stores
-   * ProfileAndOrganizationBilling — the profile pays first and its organization
-   * covers what the profile's balance cannot (see ResolveStored). { "name": "..." }
-   * stays a complete request.
-   *
-   * Billing carries no fields of its own yet, so a profile paying for itself is {
-   * "inherit": false } — or an empty block, which means the same. That is thinner
-   * than brand and campaign, where supplying data is the act of owning; it becomes
-   * ordinary the moment billing gains a contact or a payment method to carry.
+   * Body param: Who pays for what this profile sends. { "inherit": true } bills the
+   * organization; { "inherit": false } (or an empty block) bills the profile only.
+   * Omitting the block bills the profile first, with the organization covering what
+   * the profile's balance cannot. Reads report that default as { "inherit": false };
+   * GET /v3/me reports it in settings.billing_model.
    */
-  billing?: SenderProfileBillingRequest | null;
+  billing?: SenderProfileBillingRequest | unknown | null;
 
   /**
    * Body param: The channels the profile sends on. Each is independently the
@@ -957,12 +944,12 @@ export interface SenderProfileCreateParams {
    * permanently rather than being a list that accepts one entry: the constraint is
    * in the type, and there is no later widening to break the contract.
    */
-  channels?: SenderProfileChannels | null;
+  channels?: SenderProfileChannels | unknown | null;
 
   /**
    * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
   compliance?: SMSAPI.MarketCompliance;
 
@@ -981,11 +968,11 @@ export interface SenderProfileCreateParams {
    * SENDER_PROFILE, or ORGANIZATION_AND_SENDER_PROFILE. Omitting it leaves the
    * profile on the Organization default.
    */
-  notifications?: string | null;
+  notifications?: 'ORGANIZATION' | 'SENDER_PROFILE' | 'ORGANIZATION_AND_SENDER_PROFILE' | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -996,51 +983,65 @@ export interface SenderProfileCreateParams {
   short_name?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }
 
 export interface SenderProfileUpdateParams {
   /**
-   * Body param
+   * Body param: Changes a sender profile's own attributes.
+   *
+   * Only the profile's own attributes. Its identity, its markets and its compliance
+   * each get a sub-resource of their own; accepting them here as well would give
+   * every one of those fields two writers with different validation, and no way to
+   * say which won.
+   *
+   * Supply at least one change. Omitted fields keep their values. Only description
+   * can be cleared with null. Name, short_name and notifications must have a value
+   * when supplied.
    */
-  description?: string | null;
+  body: SenderProfileUpdateParams.Body;
 
   /**
-   * Body param
-   */
-  name?: string;
-
-  /**
-   * Body param: Who is notified about this profile's events: ORGANIZATION,
-   * SENDER_PROFILE, or ORGANIZATION_AND_SENDER_PROFILE. Cannot be cleared — a
-   * supplied value must be one of those.
-   */
-  notifications?: string | null;
-
-  /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
-   */
-  sandbox?: boolean;
-
-  /**
-   * Body param
-   */
-  short_name?: string | null;
-
-  /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }
 
-export interface SenderProfileListParams extends SenderProfilesPageParams {}
+export namespace SenderProfileUpdateParams {
+  /**
+   * Changes a sender profile's own attributes.
+   *
+   * Only the profile's own attributes. Its identity, its markets and its compliance
+   * each get a sub-resource of their own; accepting them here as well would give
+   * every one of those fields two writers with different validation, and no way to
+   * say which won.
+   *
+   * Supply at least one change. Omitted fields keep their values. Only description
+   * can be cleared with null. Name, short_name and notifications must have a value
+   * when supplied.
+   */
+  export interface Body extends WebhooksAPI.MutationRequest {
+  }
+}
+
+export interface SenderProfileListParams extends SenderProfilesPageParams {
+}
+
+export interface SenderProfileDeleteParams {
+  /**
+   * Set to true to simulate this change. Validation can read live data. Rate limits
+   * and replay handling still apply.
+   */
+  sandbox?: boolean;
+}
 
 export declare namespace SenderProfiles {
   export {
@@ -1058,5 +1059,6 @@ export declare namespace SenderProfiles {
     type SenderProfileCreateParams as SenderProfileCreateParams,
     type SenderProfileUpdateParams as SenderProfileUpdateParams,
     type SenderProfileListParams as SenderProfileListParams,
+    type SenderProfileDeleteParams as SenderProfileDeleteParams
   };
 }

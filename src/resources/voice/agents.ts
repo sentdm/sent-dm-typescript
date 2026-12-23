@@ -496,7 +496,7 @@ export interface AgentCreateParams {
   /**
    * Body param: Text sessions only: what the caller hears as soon as the call is
    * answered, before the agent's first turn. 1 to 4,096 characters. Omit it and the
-   * agent speaks first.
+   * agent speaks first. Up to 4096 characters after trimming.
    */
   greeting?: string | null;
 
@@ -506,7 +506,8 @@ export interface AgentCreateParams {
   limits?: VoiceAgentLimitsSpec | null;
 
   /**
-   * Body param: A name for your own reference, 1 to 100 characters.
+   * Body param: A name for your own reference, 1 to 100 characters. Up to 100
+   * characters after trimming.
    */
   name?: string | null;
 
@@ -519,7 +520,7 @@ export interface AgentCreateParams {
   /**
    * Body param: text: Sent turns the caller's speech into text and the agent's text
    * into speech, so the agent exchanges text frames. audio: the agent receives and
-   * sends the sound itself.
+   * sends the sound itself. Use text or audio. Trimmed and matched ignoring case.
    */
   session_type?: string | null;
 
@@ -553,7 +554,8 @@ export interface AgentCreateParams {
    * wss:// URL on a public host, at most 2,048 characters. The host is looked up
    * when the agent is saved and must resolve to a public address. The handshake is
    * signed with the agent's signing_secret. Leave it out and the agent dials in
-   * instead, connecting to the gateway with your API key.
+   * instead, connecting to the gateway with your API key. Up to 2048 characters
+   * after trimming.
    */
   websocket_url?: string | null;
 
@@ -592,7 +594,8 @@ export interface AgentUpdateParams {
   fallback?: VoiceAgentPartySpec | null;
 
   /**
-   * Body param: A new greeting, or null for none.
+   * Body param: A new greeting, or null for none. Up to 4096 characters after
+   * trimming.
    */
   greeting?: string | null;
 
@@ -602,7 +605,8 @@ export interface AgentUpdateParams {
   limits?: VoiceAgentLimitsSpec | null;
 
   /**
-   * Body param: A new name, 1 to 100 characters.
+   * Body param: A new name, 1 to 100 characters. Up to 100 characters after
+   * trimming.
    */
   name?: string;
 
@@ -614,7 +618,8 @@ export interface AgentUpdateParams {
 
   /**
    * Body param: text or audio. Changing it drops the settings the other type cannot
-   * have (speech, audio, greeting) unless the body sends them.
+   * have (speech, audio, greeting) unless the body sends them. Use text or audio.
+   * Trimmed and matched ignoring case.
    */
   session_type?: string;
 
@@ -640,7 +645,8 @@ export interface AgentUpdateParams {
   transfer_targets?: Array<VoiceAgentPartySpec> | null;
 
   /**
-   * Body param: A new wss:// URL, or null for an agent that dials in.
+   * Body param: A new wss:// URL, or null for an agent that dials in. Up to 2048
+   * characters after trimming.
    */
   websocket_url?: string | null;
 

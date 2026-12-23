@@ -62,43 +62,35 @@ export class TenDlc extends APIResource {
    *
    * @example
    * ```ts
-   * const apiResponseOfChannelMarket =
-   *   await client.channels.sms.tenDlc.addCampaign({
-   *     description:
-   *       'Appointment reminders for patients who opted in when booking.',
+   * const apiResponseOfChannelMarket = await client.channels.sms.tenDlc.addCampaign({
+   *   body: {
+   *     description: 'Appointment reminders for patients who opted in when booking.',
    *     help_keywords: 'HELP',
-   *     help_message:
-   *       'Example Clinic: Call +12125550100 for help. Reply STOP to opt out.',
-   *     message_flow:
-   *       'Patients opt in on the booking form by checking a consent box.',
+   *     help_message: 'Example Clinic: Call +12125550100 for help. Reply STOP to opt out.',
+   *     message_flow: 'Patients opt in on the booking form by checking a consent box.',
    *     opt_in_keywords: 'START',
    *     opt_in_message:
    *       'Example Clinic: You are subscribed to reminders. Reply STOP to opt out.',
    *     opt_out_keywords: 'STOP',
-   *     opt_out_message:
-   *       'Example Clinic: You have unsubscribed from reminders.',
+   *     opt_out_message: 'Example Clinic: You have unsubscribed from reminders.',
    *     privacy_policy_link: 'https://example.com/privacy',
    *     terms_and_conditions_link: 'https://example.com/terms',
    *     use_cases: [
-   *       {
-   *         sample_messages: [
-   *           'Reminder: your appointment is tomorrow at 10:00. Reply STOP to opt out.',
-   *         ],
-   *         use_case: 'ACCOUNT_NOTIFICATION',
-   *       },
+   *       { ... },
    *     ],
    *     volume: '1000',
-   *     'Idempotency-Key': 'req_abc123_retry1',
-   *   });
+   *   },
+   *   'Idempotency-Key': 'req_abc123_retry1',
+   * });
    * ```
    */
   addCampaign(
     params: TenDlcAddCampaignParams,
     options?: RequestOptions,
   ): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    const { body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
     return this._client.post('/v3/channels/sms/US/TEN_DLC/campaigns', {
-      body,
+      body: body,
       ...options,
       headers: buildHeaders([
         {
@@ -177,6 +169,7 @@ export class TenDlc extends APIResource {
    * const apiResponseOfChannelMarket =
    *   await client.channels.sms.tenDlc.updateCampaign(
    *     '3f2a6c1e-8b4d-4e2a-9c7f-1d5b0a9e4c21',
+   *     { body: {} },
    *   );
    * ```
    */
@@ -185,9 +178,9 @@ export class TenDlc extends APIResource {
     params: TenDlcUpdateCampaignParams,
     options?: RequestOptions,
   ): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    const { body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
     return this._client.patch(path`/v3/channels/sms/US/TEN_DLC/campaigns/${campaignID}`, {
-      body,
+      body: body,
       ...options,
       headers: buildHeaders([
         {
@@ -254,79 +247,10 @@ export interface TenDlcListCampaignsResponse {
 
 export interface TenDlcAddCampaignParams {
   /**
-   * Body param: What this programme sends. TCR description: what recipients will get
-   * and why, in a sentence. The only one of these TCR takes verbatim as a
-   * description of the programme, which is why it is asked for rather than derived
-   * from the customer's name.
+   * Body param: The campaign's fields, at the top level. Reuse an `Idempotency-Key`
+   * on identical retries to replay a stored success.
    */
-  description: string;
-
-  /**
-   * Body param: Help keywords. TCR helpKeywords, comma separated, e.g. HELP,INFO.
-   */
-  help_keywords: string;
-
-  /**
-   * Body param: Help reply. TCR helpMessage. Its presence is what sets
-   * subscriberHelp.
-   */
-  help_message: string;
-
-  /**
-   * Body param: Consent narrative. TCR messageFlow: how recipients opt in, in prose.
-   * Under 40 characters is refused, and carriers reject vague descriptions — say
-   * where opt-in happens, that the box is unchecked by default, and that consent is
-   * not a condition of purchase.
-   */
-  message_flow: string;
-
-  /**
-   * Body param: Opt-in keywords. TCR optinKeywords, comma separated, e.g. START,YES.
-   */
-  opt_in_keywords: string;
-
-  /**
-   * Body param: Opt-in confirmation. TCR optinMessage. Should state message
-   * frequency and that rates may apply. Its presence is what sets subscriberOptin.
-   */
-  opt_in_message: string;
-
-  /**
-   * Body param: Opt-out keywords. TCR optoutKeywords, comma separated. STOP, END,
-   * CANCEL, UNSUBSCRIBE and QUIT are honoured regardless of what is declared.
-   */
-  opt_out_keywords: string;
-
-  /**
-   * Body param: Opt-out confirmation. TCR optoutMessage. Its presence is what sets
-   * subscriberOptout.
-   */
-  opt_out_message: string;
-
-  /**
-   * Body param: Privacy policy URL. TCR privacyPolicyLink.
-   */
-  privacy_policy_link: string;
-
-  /**
-   * Body param: Terms and conditions URL. TCR termsAndConditionsLink.
-   */
-  terms_and_conditions_link: string;
-
-  /**
-   * Body param: Use cases. What the campaign sends, and an example of each. One to
-   * five entries; how they register is decided by volume, never declared.
-   */
-  use_cases: Array<TenDlcCampaignUseCase>;
-
-  /**
-   * Body param: Expected monthly volume. Required when submitting a campaign. Omit
-   * on a partial update to keep the stored value. A whole number of messages, e.g.
-   * 1000 or 10000. Decides how the campaign registers and which fee tier applies:
-   * below the low-volume threshold it registers as LOW_VOLUME with sub-use-cases,
-   * above it as a single use case or MIXED.
-   */
-  volume: string;
+  body: TenDlcAddCampaignParams.Body;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -337,16 +261,18 @@ export interface TenDlcAddCampaignParams {
   'Idempotency-Key': string;
 
   /**
-   * Body param: Set to true to simulate this change. Validation can read live data.
-   * Rate limits and replay handling still apply.
-   */
-  sandbox?: boolean;
-
-  /**
    * Header param: An organization can select one of its profiles. The caller's own
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
+}
+
+export namespace TenDlcAddCampaignParams {
+  /**
+   * The campaign's fields, at the top level. Reuse an `Idempotency-Key` on identical
+   * retries to replay a stored success.
+   */
+  export interface Body {}
 }
 
 export interface TenDlcListCampaignsParams {
@@ -359,85 +285,10 @@ export interface TenDlcListCampaignsParams {
 
 export interface TenDlcUpdateCampaignParams {
   /**
-   * Body param: What this programme sends. TCR description: what recipients will get
-   * and why, in a sentence. The only one of these TCR takes verbatim as a
-   * description of the programme, which is why it is asked for rather than derived
-   * from the customer's name.
+   * Body param: The fields to change, at the top level. Partial: a field left out
+   * keeps its value.
    */
-  description?: string;
-
-  /**
-   * Body param: Help keywords. TCR helpKeywords, comma separated, e.g. HELP,INFO.
-   */
-  help_keywords?: string;
-
-  /**
-   * Body param: Help reply. TCR helpMessage. Its presence is what sets
-   * subscriberHelp.
-   */
-  help_message?: string;
-
-  /**
-   * Body param: Consent narrative. TCR messageFlow: how recipients opt in, in prose.
-   * Under 40 characters is refused, and carriers reject vague descriptions — say
-   * where opt-in happens, that the box is unchecked by default, and that consent is
-   * not a condition of purchase.
-   */
-  message_flow?: string;
-
-  /**
-   * Body param: Opt-in keywords. TCR optinKeywords, comma separated, e.g. START,YES.
-   */
-  opt_in_keywords?: string;
-
-  /**
-   * Body param: Opt-in confirmation. TCR optinMessage. Should state message
-   * frequency and that rates may apply. Its presence is what sets subscriberOptin.
-   */
-  opt_in_message?: string;
-
-  /**
-   * Body param: Opt-out keywords. TCR optoutKeywords, comma separated. STOP, END,
-   * CANCEL, UNSUBSCRIBE and QUIT are honoured regardless of what is declared.
-   */
-  opt_out_keywords?: string;
-
-  /**
-   * Body param: Opt-out confirmation. TCR optoutMessage. Its presence is what sets
-   * subscriberOptout.
-   */
-  opt_out_message?: string;
-
-  /**
-   * Body param: Privacy policy URL. TCR privacyPolicyLink.
-   */
-  privacy_policy_link?: string;
-
-  /**
-   * Body param: Set to true to simulate this change. Validation can read live data.
-   * Rate limits and replay handling still apply.
-   */
-  sandbox?: boolean;
-
-  /**
-   * Body param: Terms and conditions URL. TCR termsAndConditionsLink.
-   */
-  terms_and_conditions_link?: string;
-
-  /**
-   * Body param: Use cases. What the campaign sends, and an example of each. One to
-   * five entries; how they register is decided by volume, never declared.
-   */
-  use_cases?: Array<TenDlcCampaignUseCase>;
-
-  /**
-   * Body param: Expected monthly volume. Required when submitting a campaign. Omit
-   * on a partial update to keep the stored value. A whole number of messages, e.g.
-   * 1000 or 10000. Decides how the campaign registers and which fee tier applies:
-   * below the low-volume threshold it registers as LOW_VOLUME with sub-use-cases,
-   * above it as a single use case or MIXED.
-   */
-  volume?: string;
+  body: TenDlcUpdateCampaignParams.Body;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -452,6 +303,14 @@ export interface TenDlcUpdateCampaignParams {
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
+}
+
+export namespace TenDlcUpdateCampaignParams {
+  /**
+   * The fields to change, at the top level. Partial: a field left out keeps its
+   * value.
+   */
+  export interface Body {}
 }
 
 export declare namespace TenDlc {

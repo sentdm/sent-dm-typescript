@@ -177,6 +177,7 @@ export class Markets extends APIResource {
    *   await client.channels.markets.update('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
+   *     body: {},
    *   });
    * ```
    */
@@ -185,15 +186,9 @@ export class Markets extends APIResource {
     params: MarketUpdateParams,
     options?: RequestOptions,
   ): APIPromise<APIResponseOfChannelMarket> {
-    const {
-      channel,
-      country,
-      'Idempotency-Key': idempotencyKey,
-      'x-profile-id': xProfileID,
-      ...body
-    } = params;
+    const { channel, country, body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
     return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, {
-      body,
+      body: body,
       ...options,
       headers: buildHeaders([
         {
@@ -318,7 +313,7 @@ export class Markets extends APIResource {
    * const apiResponseOfMarketNumbers =
    *   await client.channels.markets.listNumbers('type', {
    *     channel: 'channel',
-   *     country: 'se',
+   *     country: 'country',
    *   });
    * ```
    */
@@ -638,12 +633,12 @@ export interface MarketNumbers {
 
 export interface MarketRetrieveParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until they have markets
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. us
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -656,26 +651,23 @@ export interface MarketRetrieveParams {
 
 export interface MarketUpdateParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until they have markets
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. us
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
   /**
-   * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
-   * requirements for answers. Upload files separately.
+   * Body param: Base for v3 request DTOs. The API key is not bound here:
+   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
+   * customer from the CustomerId claim. An endpoint that takes no input uses
+   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
+   * its first request.
    */
-  compliance?: SMSAPI.MarketCompliance;
-
-  /**
-   * Body param
-   */
-  sandbox?: boolean;
+  body: MarketUpdateParams.Body;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -690,8 +682,17 @@ export interface MarketUpdateParams {
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
+}
 
-  [k: string]: unknown;
+export namespace MarketUpdateParams {
+  /**
+   * Base for v3 request DTOs. The API key is not bound here:
+   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
+   * customer from the CustomerId claim. An endpoint that takes no input uses
+   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
+   * its first request.
+   */
+  export interface Body {}
 }
 
 export interface MarketListParams {
@@ -704,13 +705,12 @@ export interface MarketListParams {
 
 export interface MarketAddNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -755,13 +755,12 @@ export interface MarketAddNumbersParams {
 
 export interface MarketListNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -780,13 +779,12 @@ export interface MarketListNumbersParams {
 
 export interface MarketReplaceNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 

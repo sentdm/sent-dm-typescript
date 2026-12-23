@@ -135,7 +135,8 @@ export interface APIResponseOfRcsAgent {
 }
 
 /**
- * The registered address of the company behind the agent.
+ * For a new application supply street, city, state, postal_code and country. Older
+ * records may omit address fields.
  */
 export interface RcsAddress {
   city?: string | null;
@@ -210,7 +211,8 @@ export interface RcsAgent {
   help_message?: string | null;
 
   /**
-   * The registered address of the company behind the agent.
+   * For a new application supply street, city, state, postal_code and country. Older
+   * records may omit address fields.
    */
   official_address?: RcsAddress | null;
 
@@ -381,7 +383,8 @@ export interface RcCreateParams {
   logo_url?: string;
 
   /**
-   * Body param: The registered address of the company behind the agent.
+   * Body param: For a new application supply street, city, state, postal_code and
+   * country. Older records may omit address fields.
    */
   official_address?: RcsAddress;
 

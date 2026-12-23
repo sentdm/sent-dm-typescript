@@ -414,13 +414,7 @@ export namespace Template {
  */
 export interface TemplateBody {
   /**
-   * MMS-specific content — subject, text and attachments.
-   *
-   * Like Rcs, an override that cannot stand on its own: a template still needs a
-   * MultiChannel body or the Sms + Whatsapp pair to be deliverable at all. Without
-   * this slot MMS renders the shared or SMS body, so it is only needed for
-   * MMS-specific copy, a subject or attachments. When present it replaces that body
-   * on MMS rather than adding to it.
+   * Supply nonblank template text, one media item, or both.
    */
   mms?: TemplateMmsBodyContent | null;
 
@@ -488,12 +482,16 @@ export interface TemplateBodyContent {
  */
 export interface TemplateButton {
   /**
-   * Properties specific to the button type
+   * Except for OTP, include text. QUICK_REPLY needs quickReplyType, PHONE_NUMBER
+   * needs countryCode and phoneNumber, COPY_CODE needs offerCode, VOICE_CALL needs
+   * activeFor, and URL needs urlType and url. A dynamic URL needs one trailing
+   * variable.
    */
   props: TemplateButtonProps;
 
   /**
-   * The type of button (e.g., QUICK_REPLY, URL, PHONE_NUMBER, VOICE_CALL, COPY_CODE)
+   * Use QUICK_REPLY, URL, VOICE_CALL, PHONE_NUMBER, COPY_CODE or OTP. Button types
+   * are case-sensitive.
    */
   type: string;
 
@@ -509,6 +507,12 @@ export interface TemplateButton {
   id?: number;
 }
 
+/**
+ * Except for OTP, include text. QUICK_REPLY needs quickReplyType, PHONE_NUMBER
+ * needs countryCode and phoneNumber, COPY_CODE needs offerCode, VOICE_CALL needs
+ * activeFor, and URL needs urlType and url. A dynamic URL needs one trailing
+ * variable.
+ */
 export interface TemplateButtonProps {
   activeFor: number;
 
@@ -518,6 +522,9 @@ export interface TemplateButtonProps {
 
   phoneNumber: string;
 
+  /**
+   * For QUICK_REPLY, use custom or pre-configured.
+   */
   quickReplyType: string;
 
   /**
@@ -536,11 +543,14 @@ export interface TemplateButtonProps {
   text: string;
 
   /**
-   * Static URLs have no variables. A dynamic URL ends in its single variable
-   * placeholder.
+   * An HTTP or HTTPS address. Static URLs have no variables. A dynamic URL ends in
+   * its single variable placeholder.
    */
   url: string;
 
+  /**
+   * For URL, use static or dynamic.
+   */
   urlType: string;
 
   /**
@@ -619,7 +629,7 @@ export interface TemplateFooter {
   type?: string | null;
 
   /**
-   * Omit or pass an empty list. Footers do not support variables.
+   * Footer text cannot contain variables. Omit this list or leave it empty.
    */
   variables?: Array<TemplateVariable> | null;
 }
@@ -687,7 +697,7 @@ export interface TemplateHeader {
   type?: string | null;
 
   /**
-   * List of variables used in the header template
+   * A text header accepts one variable. A location header can contain four.
    */
   variables?: Array<TemplateVariable> | null;
 }
@@ -718,26 +728,14 @@ export interface TemplateMediaItem {
   mediaType?: string | null;
 
   /**
-   * Public HTTPS URL with a DNS hostname. IP literals are refused.
+   * When supplied, use a public HTTPS URL with a DNS hostname. IP literals are
+   * refused.
    */
   url?: string;
 }
 
 /**
- * MMS-specific body content.
- *
- * Why MMS needs its own type when the other channels share one: it is the only
- * channel with a subject line and the only one with attachments. Every other
- * channel's body is text and variables, which is exactly what TemplateBodyContent
- * already is. Putting Subject and Media on the shared type instead would give sms,
- * whatsapp and rcs two members none of them can ever use.
- *
- * Derives from TemplateBodyContent so that every existing consumer of a body slot
- * — MessageUtils.ConvertVariableToReadable,
- * TemplateDefinition.GetRequiredVariables,
- * TemplateDefinitionValidator.ApplyBodyContentRules — reads it with no change. The
- * two extra members are what the MMS strategy and the provider request need on
- * top.
+ * Supply nonblank template text, one media item, or both.
  */
 export interface TemplateMmsBodyContent extends TemplateBodyContent {
   /**
@@ -780,7 +778,8 @@ export interface TemplateRef {
   parameters?: { [key: string]: string } | null;
 
   /**
-   * Up to 100 characters after normalization. A UUID must be supplied as id.
+   * Trimmed and lowercased. If nonblank, use up to 100 letters, digits and
+   * underscores, starting with a letter or digit. A UUID must be supplied as id.
    */
   slug?: string | null;
 }
@@ -793,10 +792,14 @@ export interface TemplateVariable {
    */
   name: string;
 
+  /**
+   * For variable, supply variableType and a sample (optional for authentication
+   * templates). For link, supply url. For media, supply mediaType.
+   */
   props: TemplateVariableProps;
 
   /**
-   * One of variable, link or media. Decides which Props fields are required.
+   * Use variable, link or media. Each type requires different props.
    */
   type: string;
 
@@ -812,6 +815,10 @@ export interface TemplateVariable {
   id?: number;
 }
 
+/**
+ * For variable, supply variableType and a sample (optional for authentication
+ * templates). For link, supply url. For media, supply mediaType.
+ */
 export interface TemplateVariableProps {
   /**
    * Media format. A header media slot can supply a sample without a static URL.
@@ -829,6 +836,9 @@ export interface TemplateVariableProps {
 
   url: string;
 
+  /**
+   * Variable type: text, link, image or file.
+   */
   variableType: string;
 
   alt?: string | null;
@@ -864,7 +874,8 @@ export interface TemplateCreateParams {
 
   /**
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION (optional,
-   * auto-detected if not provided)
+   * auto-detected if not provided) When nonblank, use MARKETING, UTILITY or
+   * AUTHENTICATION.
    */
   category?: string | null;
 
@@ -889,7 +900,7 @@ export interface TemplateCreateParams {
   /**
    * Body param: Template display name (optional). When omitted or blank, a name is
    * generated from the template's content. It can be changed afterwards with PUT
-   * /v3/templates/{id}.
+   * /v3/templates/{id}. Up to 255 characters after trimming.
    */
   name?: string | null;
 
@@ -930,7 +941,8 @@ export interface TemplateRetrieveParams {
 
 export interface TemplateUpdateParams {
   /**
-   * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION
+   * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION When nonblank,
+   * use MARKETING, UTILITY or AUTHENTICATION.
    */
   category?: string | null;
 

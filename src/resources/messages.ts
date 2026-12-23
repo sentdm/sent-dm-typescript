@@ -1082,7 +1082,8 @@ export interface MessageSendParams {
 
   /**
    * Body param: Recipient numbers that can be normalized to E.164. Responses can
-   * echo the input without a leading plus.
+   * echo the input without a leading plus. The deployment's recipient limit applies
+   * (default 1,000 per request).
    */
   to?: Array<string>;
 

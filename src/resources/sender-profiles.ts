@@ -641,15 +641,10 @@ export interface SenderProfileBillingRequest {
  */
 export interface SenderProfileChannels {
   /**
-   * Asks for an RCS agent of the profile's own, optionally with the full order form
-   * inline.
-   *
-   * Two modes, distinguished by whether any field is populated: "rcs": {} — intent
-   * only. Records that the profile wants its own agent; the order form is submitted
-   * separately through POST /v3/channels/rcs once the fields are ready. "rcs": {
-   * ...fields... } — full form. All required fields must be present; the agent is
-   * created alongside the profile in one call. Omitting opt_in_screenshot_url is
-   * allowed.
+   * An empty object or an object with only null values defers setup. For a full
+   * application supply every field except hosting_region, billing_category and
+   * opt_in_screenshot_url. Supply nonblank text, a complete official address, HTTP
+   * or HTTPS URLs and at least one sample message.
    */
   rcs?: SenderProfileRcs | null;
 
@@ -702,23 +697,26 @@ export interface SenderProfileChannels {
 }
 
 /**
- * Asks for an RCS agent of the profile's own, optionally with the full order form
- * inline.
- *
- * Two modes, distinguished by whether any field is populated: "rcs": {} — intent
- * only. Records that the profile wants its own agent; the order form is submitted
- * separately through POST /v3/channels/rcs once the fields are ready. "rcs": {
- * ...fields... } — full form. All required fields must be present; the agent is
- * created alongside the profile in one call. Omitting opt_in_screenshot_url is
- * allowed.
+ * An empty object or an object with only null values defers setup. For a full
+ * application supply every field except hosting_region, billing_category and
+ * opt_in_screenshot_url. Supply nonblank text, a complete official address, HTTP
+ * or HTTPS URLs and at least one sample message.
  */
 export interface SenderProfileRcs {
-  description: string;
+  description: string | null;
 
+  /**
+   * Use case after trimming, case-insensitive: VERIFICATION, NOTIFICATIONS,
+   * MARKETING, MULTI_USE.
+   */
   agent_use_case?: string | null;
 
   banner_url?: string | null;
 
+  /**
+   * Billing category after trimming, case-insensitive: CONVERSATIONAL,
+   * SINGLE_MESSAGE, BASIC_MESSAGE.
+   */
   billing_category?: string | null;
 
   brand_color?: string | null;
@@ -745,12 +743,16 @@ export interface SenderProfileRcs {
 
   help_message?: string | null;
 
+  /**
+   * Region after trimming, case-insensitive: us, eu.
+   */
   hosting_region?: string | null;
 
   logo_url?: string | null;
 
   /**
-   * The registered address of the company behind the agent.
+   * For a new application supply street, city, state, postal_code and country. Older
+   * records may omit address fields.
    */
   official_address?: RcsAPI.RcsAddress | null;
 
@@ -826,9 +828,8 @@ export interface SenderProfileSMS {
   area_codes?: Array<string> | null;
 
   /**
-   * Provisionable types: LOCAL, TEN_DLC (alias 10DLC) and ALPHANUMERIC, subject to
-   * country availability. MOBILE, TOLL_FREE and SHORT_CODE return 422 on profile
-   * creation.
+   * Sender type, case-insensitive: TEN_DLC, 10DLC, LOCAL or ALPHANUMERIC.
+   * Availability depends on the market.
    */
   number_type?: string | null;
 
@@ -992,8 +993,8 @@ export interface SenderProfileCreateParams {
   sandbox?: boolean;
 
   /**
-   * Body param: Short name, which is also the SMS sender id — required. 3–11
-   * characters of letters, numbers and spaces, with at least one letter.
+   * Body param: SMS sender ID. After trimming, use 3–11 ASCII letters, digits or
+   * spaces with at least one letter.
    */
   short_name?: string;
 
@@ -1031,7 +1032,8 @@ export interface SenderProfileUpdateParams {
   sandbox?: boolean;
 
   /**
-   * Body param
+   * Body param: SMS sender ID. After trimming, use 3–11 ASCII letters, digits or
+   * spaces with at least one letter.
    */
   short_name?: string | null;
 

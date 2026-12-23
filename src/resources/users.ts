@@ -293,7 +293,8 @@ export interface UserListParams {
 
 export interface UserInviteParams {
   /**
-   * Body param: User email address (required)
+   * Body param: One email address, up to 254 characters after trimming. No display
+   * name, internal whitespace, controls, commas or semicolons.
    */
   email?: string;
 
@@ -303,7 +304,7 @@ export interface UserInviteParams {
   name?: string;
 
   /**
-   * Body param: User role: admin, billing, or developer (required)
+   * Body param: Required: admin, billing or developer. Matched ignoring case.
    */
   role?: string;
 
@@ -344,7 +345,7 @@ export interface UserRemoveParams {
 
 export interface UserUpdateRoleParams {
   /**
-   * Body param: User role: admin, billing, or developer (required)
+   * Body param: Required: admin, billing or developer. Matched ignoring case.
    */
   role?: string;
 

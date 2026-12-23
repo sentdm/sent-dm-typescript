@@ -511,8 +511,8 @@ export interface CallListParams extends CallsPageParams {
   agent_id?: string | null;
 
   /**
-   * Query param: Optional direction filter: outbound for calls placed from your app,
-   * inbound for calls to one of your numbers
+   * Query param: Filter by direction: outbound, inbound. Trimmed and matched
+   * ignoring case.
    */
   direction?: string | null;
 
@@ -522,8 +522,7 @@ export interface CallListParams extends CallsPageParams {
   from?: string | null;
 
   /**
-   * Query param: Optional mode filter: inapp for calls routed by your number's
-   * callback URL, agent for calls one of your voice agents answered
+   * Query param: Filter by mode: inapp, agent. Trimmed and matched ignoring case.
    */
   mode?: string | null;
 
@@ -534,8 +533,8 @@ export interface CallListParams extends CallsPageParams {
   number?: string | null;
 
   /**
-   * Query param: Optional status filter: initiated, ringing, answered, completed,
-   * failed, no_answer or rejected
+   * Query param: Filter by status: INITIATED, RINGING, ANSWERED, COMPLETED, FAILED,
+   * NO_ANSWER, REJECTED. Trimmed and matched ignoring case.
    */
   status?: string | null;
 

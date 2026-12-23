@@ -31,7 +31,11 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('update: only required params', async () => {
-    const responsePromise = client.channels.markets.update('TEN_DLC', { channel: 'sms', country: 'US' });
+    const responsePromise = client.channels.markets.update('TEN_DLC', {
+      channel: 'sms',
+      country: 'US',
+      body: {},
+    });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -46,42 +50,44 @@ describe('resource markets', () => {
     const response = await client.channels.markets.update('TEN_DLC', {
       channel: 'sms',
       country: 'US',
-      compliance: {
-        brand: {
-          business_name: 'xxx',
-          city: 'city',
-          contact_email: 'dev@stainless.com',
-          contact_name: 'contact_name',
-          contact_phone: 'contact_phone',
-          country: 'country',
-          ein_issuing_country: 'ein_issuing_country',
-          entity_type: 'PRIVATE_PROFIT',
-          inherit: true,
-          legal_name: 'legal_name',
-          postal_code: 'postal_code',
-          state: 'state',
-          street: 'street',
-          tax_id: 'xx',
-          tax_id_type: 'tax_id_type',
-          website: 'website',
+      body: {
+        compliance: {
+          brand: {
+            business_name: 'xxx',
+            city: 'city',
+            contact_email: 'dev@stainless.com',
+            contact_name: 'contact_name',
+            contact_phone: 'contact_phone',
+            country: 'country',
+            ein_issuing_country: 'ein_issuing_country',
+            entity_type: 'PRIVATE_PROFIT',
+            inherit: true,
+            legal_name: 'legal_name',
+            postal_code: 'postal_code',
+            state: 'state',
+            street: 'street',
+            tax_id: 'xx',
+            tax_id_type: 'tax_id_type',
+            website: 'website',
+          },
+          campaign: {
+            description: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+            help_keywords: 'help_keywords',
+            help_message: 'xxxxxxxxxxxxxxxxxxxx',
+            inherit: true,
+            message_flow: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+            opt_in_keywords: 'opt_in_keywords',
+            opt_in_message: 'xxxxxxxxxxxxxxxxxxxx',
+            opt_out_keywords: 'opt_out_keywords',
+            opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
+            privacy_policy_link: 'privacy_policy_link',
+            terms_and_conditions_link: 'terms_and_conditions_link',
+            use_cases: [{ sample_messages: [{}], use_case: 'MARKETING' }],
+            volume: 'volume',
+          },
         },
-        campaign: {
-          description: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-          help_keywords: 'help_keywords',
-          help_message: 'xxxxxxxxxxxxxxxxxxxx',
-          inherit: true,
-          message_flow: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
-          opt_in_keywords: 'opt_in_keywords',
-          opt_in_message: 'xxxxxxxxxxxxxxxxxxxx',
-          opt_out_keywords: 'opt_out_keywords',
-          opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
-          privacy_policy_link: 'privacy_policy_link',
-          terms_and_conditions_link: 'terms_and_conditions_link',
-          use_cases: [{ sample_messages: [{}], use_case: 'MARKETING' }],
-          volume: 'volume',
-        },
+        sandbox: false,
       },
-      sandbox: false,
       'Idempotency-Key': 'req_abc123_retry1',
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });
@@ -148,7 +154,7 @@ describe('resource markets', () => {
   test.skip('listNumbers: only required params', async () => {
     const responsePromise = client.channels.markets.listNumbers('type', {
       channel: 'channel',
-      country: 'se',
+      country: 'country',
     });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
@@ -163,7 +169,7 @@ describe('resource markets', () => {
   test.skip('listNumbers: required and optional params', async () => {
     const response = await client.channels.markets.listNumbers('type', {
       channel: 'channel',
-      country: 'se',
+      country: 'country',
       campaign_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });

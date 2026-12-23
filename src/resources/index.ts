@@ -133,6 +133,7 @@ export {
   type SenderProfileCreateParams,
   type SenderProfileUpdateParams,
   type SenderProfileListParams,
+  type SenderProfileDeleteParams,
   type SenderProfilesSenderProfilesPage,
 } from './sender-profiles';
 export {

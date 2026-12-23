@@ -72,7 +72,7 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfChannelMarket =
-   *   await client.channels.markets.retrieve('ten_dlc', {
+   *   await client.channels.markets.retrieve('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
    *   });
@@ -116,12 +116,13 @@ export class Markets extends APIResource {
    * { "compliance": { "brand": { "contact_phone": "+12125550123" } } }
    * ```
    *
-   * | Body                           | Effect                                                       |
-   * | ------------------------------ | ------------------------------------------------------------ |
-   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own |
-   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own              |
-   * | `"brand": null`                | the same thing, said the short way                           |
-   * | key omitted                    | left exactly as it is                                        |
+   * | Body                           | Effect                                                                                                                  |
+   * | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own                                                            |
+   * | `"brand": { "field": null }`   | clears that field of your own; a field the brand must have is `400`                                                     |
+   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own: `409` once it is in review or has campaigns, `400` for an organization |
+   * | `"brand": null`                | the same thing, said the short way                                                                                      |
+   * | key omitted                    | left exactly as it is                                                                                                   |
    *
    * The brand read on this path, its `id` and `vetting` included, can be sent back
    * unchanged: both are read-only and ignored.
@@ -173,9 +174,10 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfChannelMarket =
-   *   await client.channels.markets.update('ten_dlc', {
+   *   await client.channels.markets.update('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
+   *     body: {},
    *   });
    * ```
    */
@@ -184,15 +186,9 @@ export class Markets extends APIResource {
     params: MarketUpdateParams,
     options?: RequestOptions,
   ): APIPromise<APIResponseOfChannelMarket> {
-    const {
-      channel,
-      country,
-      'Idempotency-Key': idempotencyKey,
-      'x-profile-id': xProfileID,
-      ...body
-    } = params;
+    const { channel, country, body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
     return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, {
-      body,
+      body: body,
       ...options,
       headers: buildHeaders([
         {
@@ -548,7 +544,7 @@ export interface ChannelMarket {
 
   /**
    * Where this market's sender stands, in terms of who is holding it up —
-   * PROVISIONING, ACTION_NEEDED, PENDING_REVIEW or ACTIVE. Read-only.
+   * PROVISIONING, ACTION_NEEDED, PENDING_REVIEW, ACTIVE or INACTIVE. Read-only.
    *
    * Resolved rather than reported raw: a live sender reads ACTIVE whatever it still
    * owes, a market with outstanding requirements or an open resubmission request
@@ -560,6 +556,27 @@ export interface ChannelMarket {
    * Describes whether the market can send, not each number: a market holding several
    * numbers reads ACTIVE as soon as one of them is, whatever the others are doing.
    * Each number's own status is in numbers.
+   *
+   * - `PROVISIONING` - We are working on it and there is nothing for you to do — a
+   *   number is being procured, or a registration is being assembled. Minutes to
+   *   hours.
+   * - `ACTION_NEEDED` - **Waiting on you.** Something the market asks for has not
+   *   been supplied, a regulator rejected what was, or we have asked you to correct
+   *   and resubmit your identity data. Nothing progresses until you act. For an SMS
+   *   market, `GET /v3/channels/sms/{country}/{type}` names what it wants and
+   *   `PATCH` on the same path supplies it — compliance values, documents and
+   *   numbers alike.
+   * - `PENDING_REVIEW` - With a regulator or carrier — filed, or assembled and
+   *   queued for us to file — and their answer is what moves it, to `ACTIVE` or back
+   *   to `ACTION_NEEDED`. Nothing on your side changes it. Days for SMS, weeks for
+   *   RCS.
+   * - `ACTIVE` - Can carry traffic now. A channel a sender profile runs on its
+   *   organization's reads `ACTIVE` too — it sends, which is what the field is
+   *   about.
+   * - `INACTIVE` - **It had a working sender and no longer does** — the number was
+   *   released, or the campaign it carried lapsed. Distinct from `PROVISIONING`,
+   *   which means it has never sent yet: the same absence of a sender, opposite
+   *   news. Sends will fail until it returns to `ACTIVE`.
    */
   status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | 'INACTIVE' | null;
 }
@@ -574,6 +591,11 @@ export interface MarketNumber {
    * The campaign the number belongs to (US TEN_DLC); null otherwise.
    */
   campaign_id?: string | null;
+
+  /**
+   * Sender UUID for agent channels.sender_ids. Omitted while assignment is pending.
+   */
+  sender_id?: string | null;
 
   /**
    * The number, or the sender id; null until it is assigned.
@@ -611,80 +633,84 @@ export interface MarketNumbers {
 
 export interface MarketRetrieveParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until they have markets
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. us
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MarketUpdateParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until they have markets
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. us
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
   /**
-   * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * Body param: Base for v3 request DTOs. The API key is not bound here:
+   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
+   * customer from the CustomerId claim. An endpoint that takes no input uses
+   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
+   * its first request.
    */
-  compliance?: SMSAPI.MarketCompliance;
+  body: MarketUpdateParams.Body;
 
   /**
-   * Body param
-   */
-  sandbox?: boolean;
-
-  /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
+}
 
-  [k: string]: unknown;
+export namespace MarketUpdateParams {
+  /**
+   * Base for v3 request DTOs. The API key is not bound here:
+   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
+   * customer from the CustomerId claim. An endpoint that takes no input uses
+   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
+   * its first request.
+   */
+  export interface Body {}
 }
 
 export interface MarketListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MarketAddNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -695,14 +721,15 @@ export interface MarketAddNumbersParams {
    *
    * POST adds them to what the market or campaign already asks for; PATCH replaces
    * that list with them, and has to cover every number already held, since none is
-   * ever released.
+   * ever released. The sum of all quantities must not exceed 49.
    */
-  numbers: Array<SMSAPI.SMSNumberRequest | null>;
+  numbers: Array<SMSAPI.SMSNumberRequest>;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key': string;
 
@@ -714,28 +741,26 @@ export interface MarketAddNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MarketListNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -746,22 +771,20 @@ export interface MarketListNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MarketReplaceNumbersParams {
   /**
-   * Path param: The channel: `sms`. Other channels are `501` until their numbers are
-   * available
+   * Path param: Use sms. Other recognized channels return 501.
    */
   channel: string;
 
   /**
-   * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`
+   * Path param: Use a two-letter ISO 3166-1 country code.
    */
   country: string;
 
@@ -772,9 +795,9 @@ export interface MarketReplaceNumbersParams {
    *
    * POST adds them to what the market or campaign already asks for; PATCH replaces
    * that list with them, and has to cover every number already held, since none is
-   * ever released.
+   * ever released. The sum of all quantities must not exceed 49.
    */
-  numbers: Array<SMSAPI.SMSNumberRequest | null>;
+  numbers: Array<SMSAPI.SMSNumberRequest>;
 
   /**
    * Body param: The campaign to add the numbers to, as campaigns[].id reports it.
@@ -784,22 +807,22 @@ export interface MarketReplaceNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

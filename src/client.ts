@@ -120,6 +120,7 @@ import {
   SenderProfileBillingRequest,
   SenderProfileChannels,
   SenderProfileCreateParams,
+  SenderProfileDeleteParams,
   SenderProfileListParams,
   SenderProfileRcs,
   SenderProfileSMS,
@@ -1059,7 +1060,7 @@ export class Sent {
    *
    * One endpoint sends on any channel: pass `channel: "sent"` and we pick between SMS, WhatsApp and RCS per recipient using your routing rules, or name a channel to pin it. A send is accepted asynchronously — `POST /v3/messages` returns an id, and delivery is reported through `GET /v3/messages/{id}`, its activities, or a webhook.
    *
-   * **A message needs a sender.** What you can send, where, and at what cost is decided by the markets under **Channels** — so a recipient in a country you hold no sender for is refused here rather than queued.
+   * **A message needs a sender.** What you can send, where, and at what cost is decided by the markets under **Channels**. A `202` can be followed by a routing failure if there is no sender for the destination. Check the individual message status.
    *
    * **A message can be resent.** `POST /v3/messages/{id}/resend` sends a finished message — typically one BLOCKED for insufficient balance — again, as a new message with its own id. It is a new send, not a free retry: every policy runs again, the new message is billed, and its status webhooks fire for its own id. A FILTERED message is never resendable.
    *
@@ -1318,6 +1319,7 @@ export declare namespace Sent {
     type SenderProfileCreateParams as SenderProfileCreateParams,
     type SenderProfileUpdateParams as SenderProfileUpdateParams,
     type SenderProfileListParams as SenderProfileListParams,
+    type SenderProfileDeleteParams as SenderProfileDeleteParams,
   };
 
   export {

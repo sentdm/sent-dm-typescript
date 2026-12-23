@@ -26,8 +26,8 @@ describe('resource conversations', () => {
     await expect(
       client.conversations.list(
         {
-          page: 0,
-          page_size: 0,
+          page: 1,
+          page_size: 1,
           'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
         },
         { path: '/_stainless_unknown_path' },
@@ -54,8 +54,8 @@ describe('resource conversations', () => {
       client.conversations.listMessages(
         '08fab313-c9e2-502c-975e-08b0356c432e',
         {
-          page: 0,
-          page_size: 0,
+          page: 1,
+          page_size: 1,
           'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
         },
         { path: '/_stainless_unknown_path' },

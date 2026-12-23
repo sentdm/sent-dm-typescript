@@ -131,14 +131,11 @@ export interface Account {
   profiles?: Array<AccountProfile>;
 
   /**
-   * The SMS sender this account sends from in the United States, in E.164 form. Null
-   * when the account has no US SMS sender.
+   * Configured US SMS sender: a phone number, short code or alphanumeric sender ID.
+   * Null when the account has no US SMS sender.
    *
-   * The same value as channels.sms.phone_number, published under both names on
-   * purpose: sending_phone_number is what this value is already called on GET
-   * /v3/profiles, so the same key answers the same question whichever of the two
-   * endpoints you ask. Neither name is preferred over the other and neither is
-   * deprecated.
+   * The same value as channels.sms.phone_number. Neither name is preferred over the
+   * other and neither is deprecated.
    *
    * The same value, not the same presence: this key is always written, including as
    * null, whereas channels.sms.phone_number is left out entirely when there is no
@@ -229,8 +226,7 @@ export interface AccountProfile {
   name?: string;
 
   /**
-   * User's role in this profile: admin, billing, developer (inherited from
-   * organization if not explicitly set)
+   * Reserved. The account summary leaves the role null.
    */
   role?: string | null;
 
@@ -245,7 +241,7 @@ export interface AccountProfile {
   short_name?: string | null;
 
   /**
-   * Profile setup status: incomplete, pending_review, approved, rejected
+   * Profile setup status: incomplete, processing, pending_review or approved.
    */
   status?: string | null;
 }
@@ -275,7 +271,7 @@ export interface AccountSMSChannel {
   configured?: boolean;
 
   /**
-   * Sending phone number in E.164 format
+   * Configured SMS number, short code or alphanumeric sender ID. Omitted when unset.
    */
   phone_number?: string | null;
 }
@@ -378,8 +374,8 @@ export interface ProfileSettings {
 
 export interface MeRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

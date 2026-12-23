@@ -1731,9 +1731,6 @@ export interface MessageEventPayload {
   updated_at?: string;
 }
 
-/**
- * Base request for mutations that support sandbox mode, including DELETE.
- */
 export interface MutationRequest {
   /**
    * Set to true to simulate this change. Validation can read live data. Rate limits

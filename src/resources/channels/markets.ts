@@ -177,7 +177,6 @@ export class Markets extends APIResource {
    *   await client.channels.markets.update('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
-   *     body: {},
    *   });
    * ```
    */
@@ -186,9 +185,15 @@ export class Markets extends APIResource {
     params: MarketUpdateParams,
     options?: RequestOptions,
   ): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
+    const {
+      channel,
+      country,
+      'Idempotency-Key': idempotencyKey,
+      'x-profile-id': xProfileID,
+      ...body
+    } = params;
     return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, {
-      body: body,
+      body,
       ...options,
       headers: buildHeaders([
         {
@@ -661,13 +666,16 @@ export interface MarketUpdateParams {
   country: string;
 
   /**
-   * Body param: Base for v3 request DTOs. The API key is not bound here:
-   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
-   * customer from the CustomerId claim. An endpoint that takes no input uses
-   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
-   * its first request.
+   * Body param: The compliance values a market registers with. `brand` and
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
-  body: MarketUpdateParams.Body;
+  compliance?: SMSAPI.MarketCompliance;
+
+  /**
+   * Body param
+   */
+  sandbox?: boolean;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -682,17 +690,8 @@ export interface MarketUpdateParams {
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
-}
 
-export namespace MarketUpdateParams {
-  /**
-   * Base for v3 request DTOs. The API key is not bound here:
-   * CustomerV3AuthenticationHandler reads it from the headers and endpoints read the
-   * customer from the CustomerId claim. An endpoint that takes no input uses
-   * FastEndpoints' EmptyRequest, because a request DTO with nothing to bind fails on
-   * its first request.
-   */
-  export interface Body {}
+  [k: string]: unknown;
 }
 
 export interface MarketListParams {

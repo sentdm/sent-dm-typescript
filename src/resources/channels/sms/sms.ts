@@ -672,7 +672,9 @@ export interface SMSCreateParams {
   compliance?: MarketCompliance;
 
   /**
-   * Body param: ISO 3166-1 alpha-2 country.
+   * Body param: ISO 3166-1 alpha-2 country the sender operates in. Required on
+   * `POST /v3/channels/sms`. On `POST /v3/channels/{channel}/{country}/{type}` the
+   * market is the path, and the path's country is used over this one.
    */
   country?: string;
 

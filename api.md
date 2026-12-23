@@ -182,7 +182,7 @@ Methods:
 - <code title="get /v3/sender-profiles/{id}">client.senderProfiles.<a href="./src/resources/sender-profiles.ts">retrieve</a>(id) -> APIResponseOfSenderProfile</code>
 - <code title="patch /v3/sender-profiles/{id}">client.senderProfiles.<a href="./src/resources/sender-profiles.ts">update</a>(id, { ...params }) -> APIResponseOfSenderProfile</code>
 - <code title="get /v3/sender-profiles">client.senderProfiles.<a href="./src/resources/sender-profiles.ts">list</a>({ ...params }) -> SenderProfilesSenderProfilesPage</code>
-- <code title="delete /v3/sender-profiles/{id}">client.senderProfiles.<a href="./src/resources/sender-profiles.ts">delete</a>(id) -> void</code>
+- <code title="delete /v3/sender-profiles/{id}">client.senderProfiles.<a href="./src/resources/sender-profiles.ts">delete</a>(id, { ...params }) -> void</code>
 
 # Numbers
 

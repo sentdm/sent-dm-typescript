@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as AgentsAPI from './agents';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { PagePromise, VoiceAgentsPage, type VoiceAgentsPageParams } from '../../core/pagination';
@@ -42,18 +43,8 @@ export class Agents extends APIResource {
    * ```
    */
   create(params: AgentCreateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/voice/agents', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/voice/agents', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -65,19 +56,9 @@ export class Agents extends APIResource {
    *   await client.voice.agents.retrieve('id');
    * ```
    */
-  retrieve(
-    id: string,
-    params: AgentRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/voice/agents/${id}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(id: string, params: AgentRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/voice/agents/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -103,23 +84,9 @@ export class Agents extends APIResource {
    *   await client.voice.agents.update('id');
    * ```
    */
-  update(
-    id: string,
-    params: AgentUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.patch(path`/v3/voice/agents/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: AgentUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/voice/agents/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -134,19 +101,9 @@ export class Agents extends APIResource {
    * }
    * ```
    */
-  list(
-    params: AgentListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<VoiceAgentsVoiceAgentsPage, VoiceAgent> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/voice/agents', VoiceAgentsPage<VoiceAgent>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: AgentListParams | null | undefined = {}, options?: RequestOptions): PagePromise<VoiceAgentsVoiceAgentsPage, VoiceAgent> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/voice/agents', VoiceAgentsPage<VoiceAgent>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -166,16 +123,9 @@ export class Agents extends APIResource {
    * await client.voice.agents.delete('id');
    * ```
    */
-  delete(id: string, params: AgentDeleteParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/voice/agents/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  delete(id: string, params: AgentDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/voice/agents/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -192,37 +142,22 @@ export class Agents extends APIResource {
    *   await client.voice.agents.rotateSecret('id');
    * ```
    */
-  rotateSecret(
-    id: string,
-    params: AgentRotateSecretParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfVoiceAgentSecret> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post(path`/v3/voice/agents/${id}/rotate-secret`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  rotateSecret(id: string, params: AgentRotateSecretParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgentSecret> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post(path`/v3/voice/agents/${id}/rotate-secret`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
-export type VoiceAgentsVoiceAgentsPage = VoiceAgentsPage<VoiceAgent>;
+export type VoiceAgentsVoiceAgentsPage = VoiceAgentsPage<VoiceAgent>
 
 /**
  * Standard API response envelope for all v3 endpoints
  */
 export interface APIResponseOfVoiceAgent {
   /**
-   * A voice agent as stored: what was written with every default filled in, plus the
-   * signing secret the one time it is shown (on create, and on rotate). The one
-   * shape every read of an agent answers with, on /v3/voice/agents and on the admin
-   * API the dashboard uses, so the two cannot drift.
+   * A voice agent with defaults filled in and its signing secret on create only.
+   * Shared by /v3/voice/agents and on the admin API the dashboard uses, so the two
+   * cannot drift.
    */
   data?: VoiceAgent | null;
 
@@ -294,10 +229,9 @@ export interface APIResponseOfVoiceAgentsList {
 }
 
 /**
- * A voice agent as stored: what was written with every default filled in, plus the
- * signing secret the one time it is shown (on create, and on rotate). The one
- * shape every read of an agent answers with, on /v3/voice/agents and on the admin
- * API the dashboard uses, so the two cannot drift.
+ * A voice agent with defaults filled in and its signing secret on create only.
+ * Shared by /v3/voice/agents and on the admin API the dashboard uses, so the two
+ * cannot drift.
  */
 export interface VoiceAgent {
   /**
@@ -328,8 +262,8 @@ export interface VoiceAgent {
 
   /**
    * The whsec\_ secret the gateway signs its handshake to websocket_url with.
-   * Present on create and after a rotate-secret; absent on every other read. Store
-   * it now.
+   * Present on create, null on reads and updates. Rotation returns the new secret in
+   * a separate response. Store it immediately.
    */
   signing_secret?: string | null;
 
@@ -385,7 +319,9 @@ export interface VoiceAgentLimitsSpec {
   max_call_seconds?: number | null;
 
   /**
-   * How many calls the agent may have going at once, from 1. Default 10.
+   * Maximum: the lower of the account and server caps, at least one. Defaults to 10
+   * or that maximum if smaller. PATCH can retain an existing value above a reduced
+   * cap.
    */
   max_concurrent_calls?: number | null;
 }
@@ -507,8 +443,8 @@ export interface AgentCreateParams {
   name?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -526,8 +462,8 @@ export interface AgentCreateParams {
 
   /**
    * Body param: What the agent may do to the call: any of transfer, hangup,
-   * send_dtmf and hold. Default ["hangup"]. transfer needs at least one
-   * transfer_targets entry.
+   * send_dtmf and hold. Defaults to hangup and send_dtmf, plus transfer when
+   * transfer_targets has entries.
    */
   tools?: Array<string> | null;
 
@@ -546,31 +482,32 @@ export interface AgentCreateParams {
 
   /**
    * Body param: Where the gateway connects to the agent for each call: an absolute
-   * wss:// URL on a public host, at most 2,048 characters. The handshake is signed
-   * with the agent's signing_secret. Leave it out and the agent dials in instead,
-   * connecting to the gateway with your API key.
+   * wss:// URL on a public host, at most 2,048 characters. The host is looked up
+   * when the agent is saved and must resolve to a public address. The handshake is
+   * signed with the agent's signing_secret. Leave it out and the agent dials in
+   * instead, connecting to the gateway with your API key.
    */
   websocket_url?: string | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface AgentRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -602,8 +539,8 @@ export interface AgentUpdateParams {
   name?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -640,62 +577,60 @@ export interface AgentUpdateParams {
   websocket_url?: string | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface AgentListParams extends VoiceAgentsPageParams {
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface AgentDeleteParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface AgentRotateSecretParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -724,6 +659,6 @@ export declare namespace Agents {
     type AgentUpdateParams as AgentUpdateParams,
     type AgentListParams as AgentListParams,
     type AgentDeleteParams as AgentDeleteParams,
-    type AgentRotateSecretParams as AgentRotateSecretParams,
+    type AgentRotateSecretParams as AgentRotateSecretParams
   };
 }

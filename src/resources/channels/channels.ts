@@ -1,60 +1,18 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as ChannelsAPI from './channels';
 import * as WebhooksAPI from '../webhooks';
 import * as MarketsAPI from './markets';
-import {
-  APIResponseOfChannelMarket,
-  APIResponseOfListOfChannelMarket,
-  APIResponseOfMarketNumbers,
-  ChannelMarket,
-  MarketAddNumbersParams,
-  MarketListNumbersParams,
-  MarketListParams,
-  MarketNumber,
-  MarketNumbers,
-  MarketReplaceNumbersParams,
-  MarketRetrieveParams,
-  MarketUpdateParams,
-  Markets,
-} from './markets';
+import { APIResponseOfChannelMarket, APIResponseOfListOfChannelMarket, APIResponseOfMarketNumbers, ChannelMarket, MarketAddNumbersParams, MarketListNumbersParams, MarketListParams, MarketNumber, MarketNumbers, MarketReplaceNumbersParams, MarketRetrieveParams, MarketUpdateParams, Markets } from './markets';
 import * as RcsAPI from './rcs';
 import { APIResponseOfRcsAgent, RcCreateParams, Rcs, RcsAddress, RcsAgent } from './rcs';
 import * as VoiceAPI from './voice';
-import {
-  APIResponseOfListOfVoiceNumber,
-  APIResponseOfVoiceCallbackTest,
-  APIResponseOfVoiceNumber,
-  APIResponseOfVoiceNumberCreated,
-  APIResponseOfVoiceSecret,
-  Voice,
-  VoiceCallbackTest,
-  VoiceCallbackTestErrorInfo,
-  VoiceCallbackTestRequestInfo,
-  VoiceCallbackTestResponseInfo,
-  VoiceCreateParams,
-  VoiceListParams,
-  VoiceNumber,
-  VoiceNumberCreated,
-  VoiceRetrieveParams,
-  VoiceRotateSecretParams,
-  VoiceSecret,
-  VoiceTestParams,
-  VoiceUpdateParams,
-} from './voice';
+import { APIResponseOfListOfVoiceNumber, APIResponseOfVoiceCallbackTest, APIResponseOfVoiceNumber, APIResponseOfVoiceNumberCreated, APIResponseOfVoiceSecret, Voice, VoiceCallbackTest, VoiceCallbackTestErrorInfo, VoiceCallbackTestRequestInfo, VoiceCallbackTestResponseInfo, VoiceCreateParams, VoiceListParams, VoiceNumber, VoiceNumberCreated, VoiceRetrieveParams, VoiceRotateSecretParams, VoiceSecret, VoiceTestParams, VoiceUpdateParams } from './voice';
 import * as WhatsappAPI from './whatsapp';
 import { APIResponseOfWhatsappChannel, Whatsapp, WhatsappChannel, WhatsappCreateParams } from './whatsapp';
 import * as SMSAPI from './sms/sms';
-import {
-  MarketCompliance,
-  SMS,
-  SMSCreateParams,
-  SMSNumber,
-  SMSNumberRequest,
-  SuppliedCampaign,
-  SuppliedCompliance,
-  SuppliedDocument,
-} from './sms/sms';
+import { MarketCompliance, SMS, SMSCreateParams, SMSNumber, SMSNumberRequest, SuppliedCampaign, SuppliedCompliance, SuppliedDocument } from './sms/sms';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
@@ -105,18 +63,9 @@ export class Channels extends APIResource {
    *   await client.channels.list();
    * ```
    */
-  list(
-    params: ChannelListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfChannelsState> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get('/v3/channels', {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: ChannelListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfChannelsState> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get('/v3/channels', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -165,8 +114,7 @@ export interface ChannelsState {
   customer_id?: string | null;
 
   /**
-   * The markets this profile can send MMS in, one entry per country, or empty when
-   * none.
+   * One entry per MMS sender. Several senders can share a country. Empty when none.
    *
    * Appears alongside sms rather than replacing an entry in it: the two are separate
    * senders on the same number and a caller needs to see both — a market can be live
@@ -203,7 +151,8 @@ export interface ChannelsState {
   voice?: Array<VoiceAPI.VoiceNumber>;
 
   /**
-   * The profile's WhatsApp account. Its status is Meta's verification state.
+   * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
+   * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
    */
   whatsapp?: WhatsappAPI.WhatsappChannel | null;
 }
@@ -241,8 +190,8 @@ export interface MmsMarket {
 
 export interface ChannelListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -258,7 +207,7 @@ export declare namespace Channels {
     type APIResponseOfChannelsState as APIResponseOfChannelsState,
     type ChannelsState as ChannelsState,
     type MmsMarket as MmsMarket,
-    type ChannelListParams as ChannelListParams,
+    type ChannelListParams as ChannelListParams
   };
 
   export {
@@ -274,7 +223,7 @@ export declare namespace Channels {
     type MarketListParams as MarketListParams,
     type MarketAddNumbersParams as MarketAddNumbersParams,
     type MarketListNumbersParams as MarketListNumbersParams,
-    type MarketReplaceNumbersParams as MarketReplaceNumbersParams,
+    type MarketReplaceNumbersParams as MarketReplaceNumbersParams
   };
 
   export {
@@ -285,7 +234,7 @@ export declare namespace Channels {
     type SuppliedCampaign as SuppliedCampaign,
     type SuppliedCompliance as SuppliedCompliance,
     type SuppliedDocument as SuppliedDocument,
-    type SMSCreateParams as SMSCreateParams,
+    type SMSCreateParams as SMSCreateParams
   };
 
   export {
@@ -293,14 +242,14 @@ export declare namespace Channels {
     type APIResponseOfRcsAgent as APIResponseOfRcsAgent,
     type RcsAddress as RcsAddress,
     type RcsAgent as RcsAgent,
-    type RcCreateParams as RcCreateParams,
+    type RcCreateParams as RcCreateParams
   };
 
   export {
     Whatsapp as Whatsapp,
     type APIResponseOfWhatsappChannel as APIResponseOfWhatsappChannel,
     type WhatsappChannel as WhatsappChannel,
-    type WhatsappCreateParams as WhatsappCreateParams,
+    type WhatsappCreateParams as WhatsappCreateParams
   };
 
   export {
@@ -322,6 +271,6 @@ export declare namespace Channels {
     type VoiceUpdateParams as VoiceUpdateParams,
     type VoiceListParams as VoiceListParams,
     type VoiceRotateSecretParams as VoiceRotateSecretParams,
-    type VoiceTestParams as VoiceTestParams,
+    type VoiceTestParams as VoiceTestParams
   };
 }

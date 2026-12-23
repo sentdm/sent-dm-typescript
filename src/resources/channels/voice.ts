@@ -568,6 +568,11 @@ export interface VoiceNumber {
   routes_to?: string;
 
   /**
+   * The voice sender's UUID, usable in agent channels.sender_ids.
+   */
+  sender_id?: string;
+
+  /**
    * ACTIVE while the number carries calls, INACTIVE once it was turned off. Nothing
    * provisions: a number the customer holds can carry calls the moment voice is
    * turned on for it.

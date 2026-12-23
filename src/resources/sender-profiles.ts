@@ -703,7 +703,7 @@ export interface SenderProfileChannels {
  * or HTTPS URLs and at least one sample message.
  */
 export interface SenderProfileRcs {
-  description: string | null;
+  description: string;
 
   /**
    * Use case after trimming, case-insensitive: VERIFICATION, NOTIFICATIONS,

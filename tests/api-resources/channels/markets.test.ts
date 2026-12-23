@@ -10,7 +10,7 @@ const client = new Sent({
 describe('resource markets', () => {
   // Mock server tests are disabled
   test.skip('retrieve: only required params', async () => {
-    const responsePromise = client.channels.markets.retrieve('ten_dlc', { channel: 'sms', country: 'US' });
+    const responsePromise = client.channels.markets.retrieve('TEN_DLC', { channel: 'sms', country: 'US' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -22,7 +22,7 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('retrieve: required and optional params', async () => {
-    const response = await client.channels.markets.retrieve('ten_dlc', {
+    const response = await client.channels.markets.retrieve('TEN_DLC', {
       channel: 'sms',
       country: 'US',
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
@@ -31,7 +31,7 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('update: only required params', async () => {
-    const responsePromise = client.channels.markets.update('ten_dlc', { channel: 'sms', country: 'US' });
+    const responsePromise = client.channels.markets.update('TEN_DLC', { channel: 'sms', country: 'US' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -43,7 +43,7 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('update: required and optional params', async () => {
-    const response = await client.channels.markets.update('ten_dlc', {
+    const response = await client.channels.markets.update('TEN_DLC', {
       channel: 'sms',
       country: 'US',
       compliance: {
@@ -148,7 +148,7 @@ describe('resource markets', () => {
   test.skip('listNumbers: only required params', async () => {
     const responsePromise = client.channels.markets.listNumbers('type', {
       channel: 'channel',
-      country: 'country',
+      country: 'se',
     });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
@@ -163,7 +163,7 @@ describe('resource markets', () => {
   test.skip('listNumbers: required and optional params', async () => {
     const response = await client.channels.markets.listNumbers('type', {
       channel: 'channel',
-      country: 'country',
+      country: 'se',
       campaign_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });

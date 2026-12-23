@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as VoiceAPI from './voice';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -73,8 +72,18 @@ export class Voice extends APIResource {
    * ```
    */
   create(params: VoiceCreateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceNumberCreated> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/channels/voice', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/channels/voice', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -94,9 +103,19 @@ export class Voice extends APIResource {
    *   await client.channels.voice.retrieve('+12125550100');
    * ```
    */
-  retrieve(number: string, params: VoiceRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfVoiceNumber> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/channels/voice/${number}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    number: string,
+    params: VoiceRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceNumber> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/channels/voice/${number}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -160,9 +179,23 @@ export class Voice extends APIResource {
    *   await client.channels.voice.update('number');
    * ```
    */
-  update(number: string, params: VoiceUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceNumber> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/channels/voice/${number}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    number: string,
+    params: VoiceUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceNumber> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/channels/voice/${number}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -182,9 +215,18 @@ export class Voice extends APIResource {
    *   await client.channels.voice.list();
    * ```
    */
-  list(params: VoiceListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfVoiceNumber> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/channels/voice', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: VoiceListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfListOfVoiceNumber> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/channels/voice', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -202,9 +244,23 @@ export class Voice extends APIResource {
    *   await client.channels.voice.rotateSecret('+12125550100');
    * ```
    */
-  rotateSecret(number: string, params: VoiceRotateSecretParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceSecret> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/channels/voice/${number}/rotate-secret`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  rotateSecret(
+    number: string,
+    params: VoiceRotateSecretParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceSecret> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/channels/voice/${number}/rotate-secret`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -227,9 +283,23 @@ export class Voice extends APIResource {
    *   await client.channels.voice.test('+12025550123');
    * ```
    */
-  test(number: string, params: VoiceTestParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceCallbackTest> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/channels/voice/${number}/test`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  test(
+    number: string,
+    params: VoiceTestParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceCallbackTest> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/channels/voice/${number}/test`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -740,6 +810,6 @@ export declare namespace Voice {
     type VoiceUpdateParams as VoiceUpdateParams,
     type VoiceListParams as VoiceListParams,
     type VoiceRotateSecretParams as VoiceRotateSecretParams,
-    type VoiceTestParams as VoiceTestParams
+    type VoiceTestParams as VoiceTestParams,
   };
 }

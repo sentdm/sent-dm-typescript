@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as MeAPI from './me';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -46,9 +45,18 @@ export class Me extends APIResource {
    * profiles. It is granted by Sent and off by default. A `profile` reports `false`,
    * having no sender profiles of its own to create anything on.
    */
-  retrieve(params: MeRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfAccount> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/me', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    params: MeRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfAccount> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/me', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -382,6 +390,6 @@ export declare namespace Me {
     type AccountWhatsappChannel as AccountWhatsappChannel,
     type APIResponseOfAccount as APIResponseOfAccount,
     type ProfileSettings as ProfileSettings,
-    type MeRetrieveParams as MeRetrieveParams
+    type MeRetrieveParams as MeRetrieveParams,
   };
 }

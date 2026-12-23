@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as RcsAPI from './rcs';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -83,8 +82,18 @@ export class Rcs extends APIResource {
    * ```
    */
   create(params: RcCreateParams, options?: RequestOptions): APIPromise<APIResponseOfRcsAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/channels/rcs', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/channels/rcs', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -443,6 +452,6 @@ export declare namespace Rcs {
     type APIResponseOfRcsAgent as APIResponseOfRcsAgent,
     type RcsAddress as RcsAddress,
     type RcsAgent as RcsAgent,
-    type RcCreateParams as RcCreateParams
+    type RcCreateParams as RcCreateParams,
   };
 }

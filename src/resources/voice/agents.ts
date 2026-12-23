@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as AgentsAPI from './agents';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { PagePromise, VoiceAgentsPage, type VoiceAgentsPageParams } from '../../core/pagination';
@@ -43,8 +42,18 @@ export class Agents extends APIResource {
    * ```
    */
   create(params: AgentCreateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/voice/agents', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/voice/agents', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -56,9 +65,19 @@ export class Agents extends APIResource {
    *   await client.voice.agents.retrieve('id');
    * ```
    */
-  retrieve(id: string, params: AgentRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/voice/agents/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    id: string,
+    params: AgentRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceAgent> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/voice/agents/${id}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -84,9 +103,23 @@ export class Agents extends APIResource {
    *   await client.voice.agents.update('id');
    * ```
    */
-  update(id: string, params: AgentUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/voice/agents/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    id: string,
+    params: AgentUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceAgent> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/voice/agents/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -101,9 +134,19 @@ export class Agents extends APIResource {
    * }
    * ```
    */
-  list(params: AgentListParams | null | undefined = {}, options?: RequestOptions): PagePromise<VoiceAgentsVoiceAgentsPage, VoiceAgent> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList('/v3/voice/agents', VoiceAgentsPage<VoiceAgent>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: AgentListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<VoiceAgentsVoiceAgentsPage, VoiceAgent> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList('/v3/voice/agents', VoiceAgentsPage<VoiceAgent>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -123,9 +166,20 @@ export class Agents extends APIResource {
    * await client.voice.agents.delete('id');
    * ```
    */
-  delete(id: string, params: AgentDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/voice/agents/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  delete(
+    id: string,
+    params: AgentDeleteParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/voice/agents/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -142,13 +196,27 @@ export class Agents extends APIResource {
    *   await client.voice.agents.rotateSecret('id');
    * ```
    */
-  rotateSecret(id: string, params: AgentRotateSecretParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceAgentSecret> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/voice/agents/${id}/rotate-secret`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  rotateSecret(
+    id: string,
+    params: AgentRotateSecretParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfVoiceAgentSecret> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/voice/agents/${id}/rotate-secret`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
-export type VoiceAgentsVoiceAgentsPage = VoiceAgentsPage<VoiceAgent>
+export type VoiceAgentsVoiceAgentsPage = VoiceAgentsPage<VoiceAgent>;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -659,6 +727,6 @@ export declare namespace Agents {
     type AgentUpdateParams as AgentUpdateParams,
     type AgentListParams as AgentListParams,
     type AgentDeleteParams as AgentDeleteParams,
-    type AgentRotateSecretParams as AgentRotateSecretParams
+    type AgentRotateSecretParams as AgentRotateSecretParams,
   };
 }

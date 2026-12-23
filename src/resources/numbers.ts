@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as NumbersAPI from './numbers';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -27,9 +26,19 @@ export class Numbers extends APIResource {
    *   await client.numbers.lookup('+12025551234');
    * ```
    */
-  lookup(phoneNumber: string, params: NumberLookupParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfNumberLookupResult> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/numbers/lookup/${phoneNumber}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  lookup(
+    phoneNumber: string,
+    params: NumberLookupParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfNumberLookupResult> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/numbers/lookup/${phoneNumber}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -90,6 +99,6 @@ export declare namespace Numbers {
   export {
     type APIResponseOfNumberLookupResult as APIResponseOfNumberLookupResult,
     type NumberLookupResult as NumberLookupResult,
-    type NumberLookupParams as NumberLookupParams
+    type NumberLookupParams as NumberLookupParams,
   };
 }

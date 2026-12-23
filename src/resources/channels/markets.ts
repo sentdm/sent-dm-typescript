@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as MarketsAPI from './markets';
 import * as WebhooksAPI from '../webhooks';
 import * as SMSAPI from './sms/sms';
 import { APIPromise } from '../../core/api-promise';
@@ -79,9 +78,19 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  retrieve(type: string, params: MarketRetrieveParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, 'x-profile-id': xProfileID } = params
-    return this._client.get(path`/v3/channels/${channel}/${country}/${type}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    type: string,
+    params: MarketRetrieveParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfChannelMarket> {
+    const { channel, country, 'x-profile-id': xProfileID } = params;
+    return this._client.get(path`/v3/channels/${channel}/${country}/${type}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -171,9 +180,29 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  update(type: string, params: MarketUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    type: string,
+    params: MarketUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfChannelMarket> {
+    const {
+      channel,
+      country,
+      'Idempotency-Key': idempotencyKey,
+      'x-profile-id': xProfileID,
+      ...body
+    } = params;
+    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -193,9 +222,19 @@ export class Markets extends APIResource {
    *   await client.channels.markets.list('channel');
    * ```
    */
-  list(channel: string, params: MarketListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfChannelMarket> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/channels/${channel}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    channel: string,
+    params: MarketListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfListOfChannelMarket> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/channels/${channel}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -240,9 +279,29 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  addNumbers(type: string, params: MarketAddNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{'Idempotency-Key': idempotencyKey, ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  addNumbers(
+    type: string,
+    params: MarketAddNumbersParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfChannelMarket> {
+    const {
+      channel,
+      country,
+      'Idempotency-Key': idempotencyKey,
+      'x-profile-id': xProfileID,
+      ...body
+    } = params;
+    return this._client.post(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          'Idempotency-Key': idempotencyKey,
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -263,9 +322,20 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  listNumbers(type: string, params: MarketListNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfMarketNumbers> {
-    const { channel, country, 'x-profile-id': xProfileID, ...query } = params
-    return this._client.get(path`/v3/channels/${channel}/${country}/${type}/numbers`, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listNumbers(
+    type: string,
+    params: MarketListNumbersParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfMarketNumbers> {
+    const { channel, country, 'x-profile-id': xProfileID, ...query } = params;
+    return this._client.get(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -307,9 +377,29 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  replaceNumbers(type: string, params: MarketReplaceNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  replaceNumbers(
+    type: string,
+    params: MarketReplaceNumbersParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfChannelMarket> {
+    const {
+      channel,
+      country,
+      'Idempotency-Key': idempotencyKey,
+      'x-profile-id': xProfileID,
+      ...body
+    } = params;
+    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -601,7 +691,7 @@ export interface MarketUpdateParams {
    */
   'x-profile-id'?: string;
 
-[k: string]: unknown
+  [k: string]: unknown;
 }
 
 export interface MarketListParams {
@@ -752,6 +842,6 @@ export declare namespace Markets {
     type MarketListParams as MarketListParams,
     type MarketAddNumbersParams as MarketAddNumbersParams,
     type MarketListNumbersParams as MarketListNumbersParams,
-    type MarketReplaceNumbersParams as MarketReplaceNumbersParams
+    type MarketReplaceNumbersParams as MarketReplaceNumbersParams,
   };
 }

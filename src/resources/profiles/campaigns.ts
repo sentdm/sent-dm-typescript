@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as CampaignsAPI from './campaigns';
 import * as WebhooksAPI from '../webhooks';
 import * as ProfilesAPI from './profiles';
 import { APIPromise } from '../../core/api-promise';
@@ -28,9 +27,23 @@ export class Campaigns extends APIResource {
    *
    * @deprecated
    */
-  create(profileID: string, params: CampaignCreateParams, options?: RequestOptions): APIPromise<APIResponseOfBrandCampaign> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/profiles/${profileID}/campaigns`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  create(
+    profileID: string,
+    params: CampaignCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfBrandCampaign> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/profiles/${profileID}/campaigns`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -45,9 +58,23 @@ export class Campaigns extends APIResource {
    *
    * @deprecated
    */
-  update(campaignID: string, params: CampaignUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfBrandCampaign> {
-    const { profileId, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.put(path`/v3/profiles/${profileId}/campaigns/${campaignID}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    campaignID: string,
+    params: CampaignUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfBrandCampaign> {
+    const { profileId, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.put(path`/v3/profiles/${profileId}/campaigns/${campaignID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -63,9 +90,19 @@ export class Campaigns extends APIResource {
    *
    * @deprecated
    */
-  list(profileID: string, params: CampaignListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfBrandCampaign> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/profiles/${profileID}/campaigns`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    profileID: string,
+    params: CampaignListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfListOfBrandCampaign> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/profiles/${profileID}/campaigns`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -83,8 +120,15 @@ export class Campaigns extends APIResource {
    * @deprecated
    */
   delete(campaignID: string, params: CampaignDeleteParams, options?: RequestOptions): APIPromise<void> {
-    const { profileId, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.delete(path`/v3/profiles/${profileId}/campaigns/${campaignID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { profileId, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.delete(path`/v3/profiles/${profileId}/campaigns/${campaignID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -356,7 +400,20 @@ export interface CampaignUseCaseData {
   sampleMessages: Array<string>;
 }
 
-export type MessagingUseCaseUs = 'MARKETING' | 'ACCOUNT_NOTIFICATION' | 'CUSTOMER_CARE' | 'FRAUD_ALERT' | 'TWO_FA' | 'DELIVERY_NOTIFICATION' | 'SECURITY_ALERT' | 'M2M' | 'MIXED' | 'HIGHER_EDUCATION' | 'POLLING_VOTING' | 'PUBLIC_SERVICE_ANNOUNCEMENT' | 'LOW_VOLUME'
+export type MessagingUseCaseUs =
+  | 'MARKETING'
+  | 'ACCOUNT_NOTIFICATION'
+  | 'CUSTOMER_CARE'
+  | 'FRAUD_ALERT'
+  | 'TWO_FA'
+  | 'DELIVERY_NOTIFICATION'
+  | 'SECURITY_ALERT'
+  | 'M2M'
+  | 'MIXED'
+  | 'HIGHER_EDUCATION'
+  | 'POLLING_VOTING'
+  | 'PUBLIC_SERVICE_ANNOUNCEMENT'
+  | 'LOW_VOLUME';
 
 export interface CampaignCreateParams {
   /**
@@ -456,6 +513,6 @@ export declare namespace Campaigns {
     type CampaignCreateParams as CampaignCreateParams,
     type CampaignUpdateParams as CampaignUpdateParams,
     type CampaignListParams as CampaignListParams,
-    type CampaignDeleteParams as CampaignDeleteParams
+    type CampaignDeleteParams as CampaignDeleteParams,
   };
 }

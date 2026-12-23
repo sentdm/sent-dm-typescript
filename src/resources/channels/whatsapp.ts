@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as WhatsappAPI from './whatsapp';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -60,8 +59,18 @@ export class Whatsapp extends APIResource {
    * ```
    */
   create(params: WhatsappCreateParams, options?: RequestOptions): APIPromise<APIResponseOfWhatsappChannel> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/channels/whatsapp', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/channels/whatsapp', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -197,6 +206,6 @@ export declare namespace Whatsapp {
   export {
     type APIResponseOfWhatsappChannel as APIResponseOfWhatsappChannel,
     type WhatsappChannel as WhatsappChannel,
-    type WhatsappCreateParams as WhatsappCreateParams
+    type WhatsappCreateParams as WhatsappCreateParams,
   };
 }

@@ -1,18 +1,60 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as ChannelsAPI from './channels';
 import * as WebhooksAPI from '../webhooks';
 import * as MarketsAPI from './markets';
-import { APIResponseOfChannelMarket, APIResponseOfListOfChannelMarket, APIResponseOfMarketNumbers, ChannelMarket, MarketAddNumbersParams, MarketListNumbersParams, MarketListParams, MarketNumber, MarketNumbers, MarketReplaceNumbersParams, MarketRetrieveParams, MarketUpdateParams, Markets } from './markets';
+import {
+  APIResponseOfChannelMarket,
+  APIResponseOfListOfChannelMarket,
+  APIResponseOfMarketNumbers,
+  ChannelMarket,
+  MarketAddNumbersParams,
+  MarketListNumbersParams,
+  MarketListParams,
+  MarketNumber,
+  MarketNumbers,
+  MarketReplaceNumbersParams,
+  MarketRetrieveParams,
+  MarketUpdateParams,
+  Markets,
+} from './markets';
 import * as RcsAPI from './rcs';
 import { APIResponseOfRcsAgent, RcCreateParams, Rcs, RcsAddress, RcsAgent } from './rcs';
 import * as VoiceAPI from './voice';
-import { APIResponseOfListOfVoiceNumber, APIResponseOfVoiceCallbackTest, APIResponseOfVoiceNumber, APIResponseOfVoiceNumberCreated, APIResponseOfVoiceSecret, Voice, VoiceCallbackTest, VoiceCallbackTestErrorInfo, VoiceCallbackTestRequestInfo, VoiceCallbackTestResponseInfo, VoiceCreateParams, VoiceListParams, VoiceNumber, VoiceNumberCreated, VoiceRetrieveParams, VoiceRotateSecretParams, VoiceSecret, VoiceTestParams, VoiceUpdateParams } from './voice';
+import {
+  APIResponseOfListOfVoiceNumber,
+  APIResponseOfVoiceCallbackTest,
+  APIResponseOfVoiceNumber,
+  APIResponseOfVoiceNumberCreated,
+  APIResponseOfVoiceSecret,
+  Voice,
+  VoiceCallbackTest,
+  VoiceCallbackTestErrorInfo,
+  VoiceCallbackTestRequestInfo,
+  VoiceCallbackTestResponseInfo,
+  VoiceCreateParams,
+  VoiceListParams,
+  VoiceNumber,
+  VoiceNumberCreated,
+  VoiceRetrieveParams,
+  VoiceRotateSecretParams,
+  VoiceSecret,
+  VoiceTestParams,
+  VoiceUpdateParams,
+} from './voice';
 import * as WhatsappAPI from './whatsapp';
 import { APIResponseOfWhatsappChannel, Whatsapp, WhatsappChannel, WhatsappCreateParams } from './whatsapp';
 import * as SMSAPI from './sms/sms';
-import { MarketCompliance, SMS, SMSCreateParams, SMSNumber, SMSNumberRequest, SuppliedCampaign, SuppliedCompliance, SuppliedDocument } from './sms/sms';
+import {
+  MarketCompliance,
+  SMS,
+  SMSCreateParams,
+  SMSNumber,
+  SMSNumberRequest,
+  SuppliedCampaign,
+  SuppliedCompliance,
+  SuppliedDocument,
+} from './sms/sms';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
@@ -63,9 +105,18 @@ export class Channels extends APIResource {
    *   await client.channels.list();
    * ```
    */
-  list(params: ChannelListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfChannelsState> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/channels', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: ChannelListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfChannelsState> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/channels', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -207,7 +258,7 @@ export declare namespace Channels {
     type APIResponseOfChannelsState as APIResponseOfChannelsState,
     type ChannelsState as ChannelsState,
     type MmsMarket as MmsMarket,
-    type ChannelListParams as ChannelListParams
+    type ChannelListParams as ChannelListParams,
   };
 
   export {
@@ -223,7 +274,7 @@ export declare namespace Channels {
     type MarketListParams as MarketListParams,
     type MarketAddNumbersParams as MarketAddNumbersParams,
     type MarketListNumbersParams as MarketListNumbersParams,
-    type MarketReplaceNumbersParams as MarketReplaceNumbersParams
+    type MarketReplaceNumbersParams as MarketReplaceNumbersParams,
   };
 
   export {
@@ -234,7 +285,7 @@ export declare namespace Channels {
     type SuppliedCampaign as SuppliedCampaign,
     type SuppliedCompliance as SuppliedCompliance,
     type SuppliedDocument as SuppliedDocument,
-    type SMSCreateParams as SMSCreateParams
+    type SMSCreateParams as SMSCreateParams,
   };
 
   export {
@@ -242,14 +293,14 @@ export declare namespace Channels {
     type APIResponseOfRcsAgent as APIResponseOfRcsAgent,
     type RcsAddress as RcsAddress,
     type RcsAgent as RcsAgent,
-    type RcCreateParams as RcCreateParams
+    type RcCreateParams as RcCreateParams,
   };
 
   export {
     Whatsapp as Whatsapp,
     type APIResponseOfWhatsappChannel as APIResponseOfWhatsappChannel,
     type WhatsappChannel as WhatsappChannel,
-    type WhatsappCreateParams as WhatsappCreateParams
+    type WhatsappCreateParams as WhatsappCreateParams,
   };
 
   export {
@@ -271,6 +322,6 @@ export declare namespace Channels {
     type VoiceUpdateParams as VoiceUpdateParams,
     type VoiceListParams as VoiceListParams,
     type VoiceRotateSecretParams as VoiceRotateSecretParams,
-    type VoiceTestParams as VoiceTestParams
+    type VoiceTestParams as VoiceTestParams,
   };
 }

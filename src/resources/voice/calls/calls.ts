@@ -1,10 +1,19 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
-import * as CallsAPI from './calls';
 import * as WebhooksAPI from '../../webhooks';
 import * as ParticipantsAPI from './participants';
-import { APIResponseOfListOfCallParticipant, CallParticipant, CallParticipantTarget, ParticipantAddParams, ParticipantListParams, ParticipantRemoveAllParams, ParticipantRemoveParams, ParticipantUpdateParams, Participants } from './participants';
+import {
+  APIResponseOfListOfCallParticipant,
+  CallParticipant,
+  CallParticipantTarget,
+  ParticipantAddParams,
+  ParticipantListParams,
+  ParticipantRemoveAllParams,
+  ParticipantRemoveParams,
+  ParticipantUpdateParams,
+  Participants,
+} from './participants';
 import { APIPromise } from '../../../core/api-promise';
 import { CallsPage, type CallsPageParams, PagePromise } from '../../../core/pagination';
 import { buildHeaders } from '../../../internal/headers';
@@ -37,9 +46,19 @@ export class Calls extends APIResource {
    * );
    * ```
    */
-  retrieve(id: string, params: CallRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfCall> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/voice/calls/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    id: string,
+    params: CallRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfCall> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/voice/calls/${id}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -59,9 +78,19 @@ export class Calls extends APIResource {
    * }
    * ```
    */
-  list(params: CallListParams | null | undefined = {}, options?: RequestOptions): PagePromise<CallsCallsPage, Call> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList('/v3/voice/calls', CallsPage<Call>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: CallListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<CallsCallsPage, Call> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList('/v3/voice/calls', CallsPage<Call>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -79,8 +108,19 @@ export class Calls extends APIResource {
    * ```
    */
   hangup(id: string, params: CallHangupParams, options?: RequestOptions): APIPromise<void> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/voice/calls/${id}/hangup`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/voice/calls/${id}/hangup`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          Accept: '*/*',
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -100,9 +140,19 @@ export class Calls extends APIResource {
    *   );
    * ```
    */
-  listRecordings(id: string, params: CallListRecordingsParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfCallRecordings> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/voice/calls/${id}/recordings`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listRecordings(
+    id: string,
+    params: CallListRecordingsParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfCallRecordings> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/voice/calls/${id}/recordings`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -120,12 +170,23 @@ export class Calls extends APIResource {
    * ```
    */
   record(id: string, params: CallRecordParams, options?: RequestOptions): APIPromise<void> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/voice/calls/${id}/recordings`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/voice/calls/${id}/recordings`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          Accept: '*/*',
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
-export type CallsCallsPage = CallsPage<Call>
+export type CallsCallsPage = CallsPage<Call>;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -566,7 +627,7 @@ export declare namespace Calls {
     type CallListParams as CallListParams,
     type CallHangupParams as CallHangupParams,
     type CallListRecordingsParams as CallListRecordingsParams,
-    type CallRecordParams as CallRecordParams
+    type CallRecordParams as CallRecordParams,
   };
 
   export {
@@ -578,6 +639,6 @@ export declare namespace Calls {
     type ParticipantListParams as ParticipantListParams,
     type ParticipantAddParams as ParticipantAddParams,
     type ParticipantRemoveParams as ParticipantRemoveParams,
-    type ParticipantRemoveAllParams as ParticipantRemoveAllParams
+    type ParticipantRemoveAllParams as ParticipantRemoveAllParams,
   };
 }

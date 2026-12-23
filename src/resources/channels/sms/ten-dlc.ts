@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
-import * as TenDlcAPI from './ten-dlc';
 import * as WebhooksAPI from '../../webhooks';
 import * as MarketsAPI from '../markets';
 import { APIPromise } from '../../../core/api-promise';
@@ -93,9 +92,22 @@ export class TenDlc extends APIResource {
    *   });
    * ```
    */
-  addCampaign(params: TenDlcAddCampaignParams, options?: RequestOptions): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/channels/sms/US/TEN_DLC/campaigns', { body, ...options, headers: buildHeaders([{'Idempotency-Key': idempotencyKey, ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  addCampaign(
+    params: TenDlcAddCampaignParams,
+    options?: RequestOptions,
+  ): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/channels/sms/US/TEN_DLC/campaigns', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          'Idempotency-Key': idempotencyKey,
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -120,9 +132,18 @@ export class TenDlc extends APIResource {
    *   await client.channels.sms.tenDlc.listCampaigns();
    * ```
    */
-  listCampaigns(params: TenDlcListCampaignsParams | null | undefined = {}, options?: RequestOptions): APIPromise<TenDlcListCampaignsResponse> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/channels/sms/US/TEN_DLC/campaigns', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listCampaigns(
+    params: TenDlcListCampaignsParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<TenDlcListCampaignsResponse> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/channels/sms/US/TEN_DLC/campaigns', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -159,9 +180,23 @@ export class TenDlc extends APIResource {
    *   );
    * ```
    */
-  updateCampaign(campaignID: string, params: TenDlcUpdateCampaignParams, options?: RequestOptions): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/channels/sms/US/TEN_DLC/campaigns/${campaignID}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  updateCampaign(
+    campaignID: string,
+    params: TenDlcUpdateCampaignParams,
+    options?: RequestOptions,
+  ): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/channels/sms/US/TEN_DLC/campaigns/${campaignID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -178,7 +213,18 @@ export interface TenDlcCampaignUseCase {
    * Use case. What this entry sends. MIXED and LOW_VOLUME are refused — volume
    * decides those.
    */
-  use_case: 'MARKETING' | 'ACCOUNT_NOTIFICATION' | 'CUSTOMER_CARE' | 'FRAUD_ALERT' | '2FA' | 'DELIVERY_NOTIFICATION' | 'SECURITY_ALERT' | 'M2M' | 'HIGHER_EDUCATION' | 'POLLING_VOTING' | 'PUBLIC_SERVICE_ANNOUNCEMENT';
+  use_case:
+    | 'MARKETING'
+    | 'ACCOUNT_NOTIFICATION'
+    | 'CUSTOMER_CARE'
+    | 'FRAUD_ALERT'
+    | '2FA'
+    | 'DELIVERY_NOTIFICATION'
+    | 'SECURITY_ALERT'
+    | 'M2M'
+    | 'HIGHER_EDUCATION'
+    | 'POLLING_VOTING'
+    | 'PUBLIC_SERVICE_ANNOUNCEMENT';
 }
 
 /**
@@ -414,6 +460,6 @@ export declare namespace TenDlc {
     type TenDlcListCampaignsResponse as TenDlcListCampaignsResponse,
     type TenDlcAddCampaignParams as TenDlcAddCampaignParams,
     type TenDlcListCampaignsParams as TenDlcListCampaignsParams,
-    type TenDlcUpdateCampaignParams as TenDlcUpdateCampaignParams
+    type TenDlcUpdateCampaignParams as TenDlcUpdateCampaignParams,
   };
 }

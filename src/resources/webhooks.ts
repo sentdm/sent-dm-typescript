@@ -1,10 +1,15 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as WebhooksAPI from './webhooks';
 import * as SMSAPI from './channels/sms/sms';
 import { APIPromise } from '../core/api-promise';
-import { PagePromise, WebhookEventsPage, type WebhookEventsPageParams, WebhooksPage, type WebhooksPageParams } from '../core/pagination';
+import {
+  PagePromise,
+  WebhookEventsPage,
+  type WebhookEventsPageParams,
+  WebhooksPage,
+  type WebhooksPageParams,
+} from '../core/pagination';
 import { buildHeaders } from '../internal/headers';
 import { RequestOptions } from '../internal/request-options';
 import { path } from '../internal/utils/path';
@@ -30,8 +35,18 @@ export class Webhooks extends APIResource {
    * ```
    */
   create(params: WebhookCreateParams, options?: RequestOptions): APIPromise<APIResponseWebhook> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/webhooks', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/webhooks', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -44,9 +59,19 @@ export class Webhooks extends APIResource {
    * );
    * ```
    */
-  retrieve(id: string, params: WebhookRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseWebhook> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/webhooks/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    id: string,
+    params: WebhookRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseWebhook> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/webhooks/${id}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -63,8 +88,18 @@ export class Webhooks extends APIResource {
    * ```
    */
   update(id: string, params: WebhookUpdateParams, options?: RequestOptions): APIPromise<APIResponseWebhook> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.put(path`/v3/webhooks/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.put(path`/v3/webhooks/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -78,9 +113,19 @@ export class Webhooks extends APIResource {
    * }
    * ```
    */
-  list(params: WebhookListParams | null | undefined = {}, options?: RequestOptions): PagePromise<WebhookResponsesWebhooksPage, WebhookResponse> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList('/v3/webhooks', WebhooksPage<WebhookResponse>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: WebhookListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<WebhookResponsesWebhooksPage, WebhookResponse> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList('/v3/webhooks', WebhooksPage<WebhookResponse>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -95,9 +140,20 @@ export class Webhooks extends APIResource {
    * );
    * ```
    */
-  delete(id: string, params: WebhookDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/webhooks/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  delete(
+    id: string,
+    params: WebhookDeleteParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/webhooks/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -109,9 +165,18 @@ export class Webhooks extends APIResource {
    *   await client.webhooks.listEventTypes();
    * ```
    */
-  listEventTypes(params: WebhookListEventTypesParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfWebhookEventTypesList> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/webhooks/event-types', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listEventTypes(
+    params: WebhookListEventTypesParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfWebhookEventTypesList> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/webhooks/event-types', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -130,9 +195,20 @@ export class Webhooks extends APIResource {
    * }
    * ```
    */
-  listEvents(id: string, params: WebhookListEventsParams | null | undefined = {}, options?: RequestOptions): PagePromise<WebhookDeliveriesWebhookEventsPage, WebhookDelivery> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList(path`/v3/webhooks/${id}/events`, WebhookEventsPage<WebhookDelivery>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listEvents(
+    id: string,
+    params: WebhookListEventsParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<WebhookDeliveriesWebhookEventsPage, WebhookDelivery> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList(path`/v3/webhooks/${id}/events`, WebhookEventsPage<WebhookDelivery>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -148,9 +224,23 @@ export class Webhooks extends APIResource {
    *   );
    * ```
    */
-  rotateSecret(id: string, params: WebhookRotateSecretParams, options?: RequestOptions): APIPromise<APIResponseOfWebhookSecret> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/webhooks/${id}/rotate-secret`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  rotateSecret(
+    id: string,
+    params: WebhookRotateSecretParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfWebhookSecret> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/webhooks/${id}/rotate-secret`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -166,9 +256,23 @@ export class Webhooks extends APIResource {
    * );
    * ```
    */
-  test(id: string, params: WebhookTestParams, options?: RequestOptions): APIPromise<APIResponseOfWebhookTest> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/webhooks/${id}/test`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  test(
+    id: string,
+    params: WebhookTestParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfWebhookTest> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/webhooks/${id}/test`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -183,15 +287,29 @@ export class Webhooks extends APIResource {
    *   );
    * ```
    */
-  toggleStatus(id: string, params: WebhookToggleStatusParams, options?: RequestOptions): APIPromise<APIResponseWebhook> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/webhooks/${id}/toggle-status`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  toggleStatus(
+    id: string,
+    params: WebhookToggleStatusParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseWebhook> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/webhooks/${id}/toggle-status`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
-export type WebhookResponsesWebhooksPage = WebhooksPage<WebhookResponse>
+export type WebhookResponsesWebhooksPage = WebhooksPage<WebhookResponse>;
 
-export type WebhookDeliveriesWebhookEventsPage = WebhookEventsPage<WebhookDelivery>
+export type WebhookDeliveriesWebhookEventsPage = WebhookEventsPage<WebhookDelivery>;
 
 /**
  * The envelope Sent POSTs to a subscribed webhook endpoint. Every event shares
@@ -1822,7 +1940,16 @@ export interface WebhookDelivery {
    * rejects an envelope it does not recognise will break on the next addition rather
    * than ignore it.
    */
-  event_data?: MessageEvent | InboundMessageEvent | TemplateEvent | ChannelEvent | ContactEvent | LinkEvent | CallEvent | AgentEvent | null;
+  event_data?:
+    | MessageEvent
+    | InboundMessageEvent
+    | TemplateEvent
+    | ChannelEvent
+    | ContactEvent
+    | LinkEvent
+    | CallEvent
+    | AgentEvent
+    | null;
 
   event_type?: string;
 
@@ -2337,6 +2464,6 @@ export declare namespace Webhooks {
     type WebhookListEventsParams as WebhookListEventsParams,
     type WebhookRotateSecretParams as WebhookRotateSecretParams,
     type WebhookTestParams as WebhookTestParams,
-    type WebhookToggleStatusParams as WebhookToggleStatusParams
+    type WebhookToggleStatusParams as WebhookToggleStatusParams,
   };
 }

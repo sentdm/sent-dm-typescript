@@ -2,13 +2,62 @@
 
 import { APIResource } from '../../core/resource';
 import * as AgentsAPI from './agents';
-import { APIResponseOfVoiceAgent, APIResponseOfVoiceAgentSecret, APIResponseOfVoiceAgentsList, AgentCreateParams, AgentDeleteParams, AgentListParams, AgentRetrieveParams, AgentRotateSecretParams, AgentUpdateParams, Agents, VoiceAgent, VoiceAgentAudio, VoiceAgentAudioSpec, VoiceAgentLimits, VoiceAgentLimitsSpec, VoiceAgentParty, VoiceAgentPartySpec, VoiceAgentSecret, VoiceAgentSpeech, VoiceAgentSpeechSpec, VoiceAgentTranscripts, VoiceAgentTranscriptsSpec, VoiceAgentsList, VoiceAgentsVoiceAgentsPage } from './agents';
+import {
+  APIResponseOfVoiceAgent,
+  APIResponseOfVoiceAgentSecret,
+  APIResponseOfVoiceAgentsList,
+  AgentCreateParams,
+  AgentDeleteParams,
+  AgentListParams,
+  AgentRetrieveParams,
+  AgentRotateSecretParams,
+  AgentUpdateParams,
+  Agents,
+  VoiceAgent,
+  VoiceAgentAudio,
+  VoiceAgentAudioSpec,
+  VoiceAgentLimits,
+  VoiceAgentLimitsSpec,
+  VoiceAgentParty,
+  VoiceAgentPartySpec,
+  VoiceAgentSecret,
+  VoiceAgentSpeech,
+  VoiceAgentSpeechSpec,
+  VoiceAgentTranscripts,
+  VoiceAgentTranscriptsSpec,
+  VoiceAgentsList,
+  VoiceAgentsVoiceAgentsPage,
+} from './agents';
 import * as CatalogueAPI from './catalogue';
-import { APIResponseOfVoiceCatalogue, Catalogue, CatalogueListParams, VoiceCatalogue, VoiceCatalogueVoice } from './catalogue';
+import {
+  APIResponseOfVoiceCatalogue,
+  Catalogue,
+  CatalogueListParams,
+  VoiceCatalogue,
+  VoiceCatalogueVoice,
+} from './catalogue';
 import * as TokensAPI from './tokens';
 import { APIResponseOfVoiceToken, TokenCreateParams, Tokens, VoiceToken } from './tokens';
 import * as CallsAPI from './calls/calls';
-import { APIResponseOfCall, APIResponseOfCallRecordings, APIResponseOfCallsList, Call, CallHangupParams, CallLeg, CallListParams, CallListRecordingsParams, CallParty, CallRecordParams, CallRecording, CallRecordings, CallRetrieveParams, CallTimelineEntry, Calls, CallsCallsPage, CallsList } from './calls/calls';
+import {
+  APIResponseOfCall,
+  APIResponseOfCallRecordings,
+  APIResponseOfCallsList,
+  Call,
+  CallHangupParams,
+  CallLeg,
+  CallListParams,
+  CallListRecordingsParams,
+  CallParty,
+  CallRecordParams,
+  CallRecording,
+  CallRecordings,
+  CallRetrieveParams,
+  CallTimelineEntry,
+  Calls,
+  CallsCallsPage,
+  CallsList,
+} from './calls/calls';
 
 export class Voice extends APIResource {
   calls: CallsAPI.Calls = new CallsAPI.Calls(this._client);
@@ -40,14 +89,14 @@ export declare namespace Voice {
     type CallListParams as CallListParams,
     type CallHangupParams as CallHangupParams,
     type CallListRecordingsParams as CallListRecordingsParams,
-    type CallRecordParams as CallRecordParams
+    type CallRecordParams as CallRecordParams,
   };
 
   export {
     Tokens as Tokens,
     type APIResponseOfVoiceToken as APIResponseOfVoiceToken,
     type VoiceToken as VoiceToken,
-    type TokenCreateParams as TokenCreateParams
+    type TokenCreateParams as TokenCreateParams,
   };
 
   export {
@@ -74,7 +123,7 @@ export declare namespace Voice {
     type AgentUpdateParams as AgentUpdateParams,
     type AgentListParams as AgentListParams,
     type AgentDeleteParams as AgentDeleteParams,
-    type AgentRotateSecretParams as AgentRotateSecretParams
+    type AgentRotateSecretParams as AgentRotateSecretParams,
   };
 
   export {
@@ -82,6 +131,6 @@ export declare namespace Voice {
     type APIResponseOfVoiceCatalogue as APIResponseOfVoiceCatalogue,
     type VoiceCatalogue as VoiceCatalogue,
     type VoiceCatalogueVoice as VoiceCatalogueVoice,
-    type CatalogueListParams as CatalogueListParams
+    type CatalogueListParams as CatalogueListParams,
   };
 }

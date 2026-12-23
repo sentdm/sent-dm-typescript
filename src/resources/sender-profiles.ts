@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as SenderProfilesAPI from './sender-profiles';
 import * as WebhooksAPI from './webhooks';
 import * as ChannelsAPI from './channels/channels';
 import * as RcsAPI from './channels/rcs';
@@ -248,9 +247,19 @@ export class SenderProfiles extends APIResource {
    *   await client.senderProfiles.create();
    * ```
    */
-  create(params: SenderProfileCreateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params
-    return this._client.post('/v3/sender-profiles', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
+  create(
+    params: SenderProfileCreateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfSenderProfile> {
+    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
+    return this._client.post('/v3/sender-profiles', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -325,9 +334,20 @@ export class SenderProfiles extends APIResource {
    *   );
    * ```
    */
-  update(id: string, params: SenderProfileUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params
-    return this._client.patch(path`/v3/sender-profiles/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
+  update(
+    id: string,
+    params: SenderProfileUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfSenderProfile> {
+    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
+    return this._client.patch(path`/v3/sender-profiles/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -355,8 +375,14 @@ export class SenderProfiles extends APIResource {
    * }
    * ```
    */
-  list(query: SenderProfileListParams | null | undefined = {}, options?: RequestOptions): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
-    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, { query, ...options });
+  list(
+    query: SenderProfileListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
+    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, {
+      query,
+      ...options,
+    });
   }
 
   /**
@@ -394,12 +420,20 @@ export class SenderProfiles extends APIResource {
    * );
    * ```
    */
-  delete(id: string, body: SenderProfileDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    return this._client.delete(path`/v3/sender-profiles/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*'}, options?.headers]) });
+  delete(
+    id: string,
+    body: SenderProfileDeleteParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    return this._client.delete(path`/v3/sender-profiles/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
+    });
   }
 }
 
-export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>
+export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -1010,8 +1044,7 @@ export interface SenderProfileUpdateParams {
   'Idempotency-Key'?: string;
 }
 
-export interface SenderProfileListParams extends SenderProfilesPageParams {
-}
+export interface SenderProfileListParams extends SenderProfilesPageParams {}
 
 export interface SenderProfileDeleteParams {
   /**
@@ -1037,6 +1070,6 @@ export declare namespace SenderProfiles {
     type SenderProfileCreateParams as SenderProfileCreateParams,
     type SenderProfileUpdateParams as SenderProfileUpdateParams,
     type SenderProfileListParams as SenderProfileListParams,
-    type SenderProfileDeleteParams as SenderProfileDeleteParams
+    type SenderProfileDeleteParams as SenderProfileDeleteParams,
   };
 }

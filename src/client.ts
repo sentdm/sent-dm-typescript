@@ -1,10 +1,9 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
-import { APIError, APIUserAbortError, APIConnectionTimeoutError, APIConnectionError } from './core/error';
 import type { RequestInit, RequestInfo, BodyInit } from './internal/builtin-types';
-import type { HTTPMethod, PromiseOrValue, KeysEnum, MergedRequestInit, FinalizedRequestInit } from './internal/types';
+import type { HTTPMethod, PromiseOrValue, MergedRequestInit, FinalizedRequestInit } from './internal/types';
 import { uuid4 } from './internal/utils/uuid';
-import { validatePositiveInteger, isAbsoluteURL, hasOwn, safeJSON } from './internal/utils/values';
+import { validatePositiveInteger, isAbsoluteURL, safeJSON } from './internal/utils/values';
 import { sleep } from './internal/utils/sleep';
 export type { Logger, LogLevel } from './internal/utils/log';
 import { castToError, isAbortError } from './internal/errors';
@@ -16,29 +15,267 @@ import { stringifyQuery } from './internal/utils/query';
 import { VERSION } from './version';
 import * as Errors from './core/error';
 import * as Pagination from './core/pagination';
-import { AbstractPage, type CallsPageParams, CallsPageResponse, type ContactsPageParams, ContactsPageResponse, type ConversationsPageParams, ConversationsPageResponse, PagePromise, type SenderProfilesPageParams, SenderProfilesPageResponse, type TemplatesPageParams, TemplatesPageResponse, type VoiceAgentsPageParams, VoiceAgentsPageResponse, type WebhookEventsPageParams, WebhookEventsPageResponse, type WebhooksPageParams, WebhooksPageResponse } from './core/pagination';
+import {
+  AbstractPage,
+  type CallsPageParams,
+  CallsPageResponse,
+  type ContactsPageParams,
+  ContactsPageResponse,
+  type ConversationsPageParams,
+  ConversationsPageResponse,
+  type SenderProfilesPageParams,
+  SenderProfilesPageResponse,
+  type TemplatesPageParams,
+  TemplatesPageResponse,
+  type VoiceAgentsPageParams,
+  VoiceAgentsPageResponse,
+  type WebhookEventsPageParams,
+  WebhookEventsPageResponse,
+  type WebhooksPageParams,
+  WebhooksPageResponse,
+} from './core/pagination';
 import * as Uploads from './core/uploads';
 import * as API from './resources/index';
 import { APIPromise } from './core/api-promise';
-import { APIResponseOfComplianceRequirements, Compliance, ComplianceAttachmentTemplate, ComplianceRequirement, ComplianceRequirements, ComplianceRetrieveRequirementsParams, ComplianceSetupStep } from './resources/compliance';
-import { APIResponseOfContact, APIResponseOfContactMessageSummary, APIResponseOfContactsList, ChannelScore, ContactCreateParams, ContactDeleteParams, ContactListParams, ContactMessageSummary, ContactResponse, ContactResponsesContactsPage, ContactRetrieveMessageSummaryParams, ContactRetrieveParams, ContactUpdateParams, Contacts, ContactsList } from './resources/contacts';
-import { APIResponseOfConversationMessagesList, ConversationListMessagesParams, ConversationListParams, ConversationMessagesList, Conversations } from './resources/conversations';
-import { APIResponseOfAccount, Account, AccountChannels, AccountProfile, AccountRcsChannel, AccountSMSChannel, AccountWhatsappChannel, Me, MeRetrieveParams, ProfileSettings } from './resources/me';
-import { APIResponseOfCancelledMessage, APIResponseOfMessage, APIResponseOfMessageActivities, CancelledMessage, Message, MessageActivities, MessageActivity, MessageBody, MessageButton, MessageCancelParams, MessageChannelOptions, MessageHeaderMedia, MessageMedia, MessageRecipient, MessageResendParams, MessageRetrieveActivitiesParams, MessageRetrieveStatusParams, MessageSendParams, MessageSendResponse, MessageSendResult, MessageStatusEvent, Messages } from './resources/messages';
-import { APIResponseOfNumberLookupResult, NumberLookupParams, NumberLookupResult, Numbers } from './resources/numbers';
-import { APIResponseOfSenderProfile, APIResponseOfSenderProfilesList, SenderProfile, SenderProfileBilling, SenderProfileBillingRequest, SenderProfileChannels, SenderProfileCreateParams, SenderProfileDeleteParams, SenderProfileListParams, SenderProfileRcs, SenderProfileSMS, SenderProfileUpdateParams, SenderProfileWhatsapp, SenderProfiles, SenderProfilesList, SenderProfilesSenderProfilesPage } from './resources/sender-profiles';
-import { APIResponseOfTemplatesList, APIResponseTemplate, AuthenticationConfig, Template, TemplateBody, TemplateBodyContent, TemplateButton, TemplateButtonProps, TemplateCreateParams, TemplateDefinition, TemplateDeleteParams, TemplateFooter, TemplateHeader, TemplateHeaderLocation, TemplateListParams, TemplateMediaItem, TemplateMmsBodyContent, TemplateRef, TemplateRetrieveParams, TemplateUpdateParams, TemplateVariable, TemplateVariableProps, Templates, TemplatesList, TemplatesTemplatesPage } from './resources/templates';
-import { APIResponseOfUser, APIResponseOfUsersList, UserInviteParams, UserListParams, UserRemoveParams, UserResponse, UserRetrieveParams, UserUpdateRoleParams, Users, UsersList } from './resources/users';
-import { APIMeta, APIResponseOfWebhookEventTypesList, APIResponseOfWebhookEventsList, APIResponseOfWebhookSecret, APIResponseOfWebhookTest, APIResponseOfWebhooksList, APIResponseWebhook, AgentEvent, AgentEventPayload, CallEvent, CallEventPayload, ChannelEvent, ChannelEventPayload, ContactEvent, ContactEventPayload, ErrorDetail, InboundMedia, InboundMessageEvent, InboundMessageEventPayload, LinkEvent, LinkEventPayload, MessageEvent, MessageEventPayload, MutationRequest, PaginationCursors, PaginationMeta, TemplateEvent, TemplateEventPayload, WebhookCreateParams, WebhookDeleteParams, WebhookDeliveriesWebhookEventsPage, WebhookDelivery, WebhookEventType, WebhookEventTypesList, WebhookEventsList, WebhookListEventTypesParams, WebhookListEventsParams, WebhookListParams, WebhookResponse, WebhookResponsesWebhooksPage, WebhookRetrieveParams, WebhookRotateSecretParams, WebhookSecret, WebhookSenderProfile, WebhookSenderProfileConfig, WebhookTest, WebhookTestParams, WebhookToggleStatusParams, WebhookUpdateParams, Webhooks, WebhooksList } from './resources/webhooks';
-import { APIResponseOfChannelsState, ChannelListParams, Channels, ChannelsState, MmsMarket } from './resources/channels/channels';
-import { APIResponseOfProfileCompletionAccepted, APIResponseOfProfileCompletionResult, APIResponseOfProfileDetail, APIResponseOfProfilesList, BillingContact, BillingContactInfo, BrandBusiness, BrandBusinessInfo, BrandCompliance, BrandComplianceInfo, BrandContact, BrandContactInfo, BrandWithKYC, BrandsBrandData, DestinationCountry, EntityType, PaymentDetails, ProfileCompleteParams, ProfileCompletionAccepted, ProfileCompletionResult, ProfileCreateParams, ProfileDeleteParams, ProfileDetail, ProfileListParams, ProfileRetrieveParams, ProfileUpdateParams, Profiles, ProfilesList, TcrBrandIdentityStatus, TcrBrandRelationship, TcrBrandStatus, TcrCampaignStatus, TcrVertical } from './resources/profiles/profiles';
+import {
+  APIResponseOfComplianceRequirements,
+  Compliance,
+  ComplianceAttachmentTemplate,
+  ComplianceRequirement,
+  ComplianceRequirements,
+  ComplianceRetrieveRequirementsParams,
+  ComplianceSetupStep,
+} from './resources/compliance';
+import {
+  APIResponseOfContact,
+  APIResponseOfContactMessageSummary,
+  APIResponseOfContactsList,
+  ChannelScore,
+  ContactCreateParams,
+  ContactDeleteParams,
+  ContactListParams,
+  ContactMessageSummary,
+  ContactResponse,
+  ContactResponsesContactsPage,
+  ContactRetrieveMessageSummaryParams,
+  ContactRetrieveParams,
+  ContactUpdateParams,
+  Contacts,
+  ContactsList,
+} from './resources/contacts';
+import {
+  APIResponseOfConversationMessagesList,
+  ConversationListMessagesParams,
+  ConversationListParams,
+  ConversationMessagesList,
+  Conversations,
+} from './resources/conversations';
+import {
+  APIResponseOfAccount,
+  Account,
+  AccountChannels,
+  AccountProfile,
+  AccountRcsChannel,
+  AccountSMSChannel,
+  AccountWhatsappChannel,
+  Me,
+  MeRetrieveParams,
+  ProfileSettings,
+} from './resources/me';
+import {
+  APIResponseOfCancelledMessage,
+  APIResponseOfMessage,
+  APIResponseOfMessageActivities,
+  CancelledMessage,
+  Message,
+  MessageActivities,
+  MessageActivity,
+  MessageBody,
+  MessageButton,
+  MessageCancelParams,
+  MessageChannelOptions,
+  MessageHeaderMedia,
+  MessageMedia,
+  MessageRecipient,
+  MessageResendParams,
+  MessageRetrieveActivitiesParams,
+  MessageRetrieveStatusParams,
+  MessageSendParams,
+  MessageSendResponse,
+  MessageSendResult,
+  MessageStatusEvent,
+  Messages,
+} from './resources/messages';
+import {
+  APIResponseOfNumberLookupResult,
+  NumberLookupParams,
+  NumberLookupResult,
+  Numbers,
+} from './resources/numbers';
+import {
+  APIResponseOfSenderProfile,
+  APIResponseOfSenderProfilesList,
+  SenderProfile,
+  SenderProfileBilling,
+  SenderProfileBillingRequest,
+  SenderProfileChannels,
+  SenderProfileCreateParams,
+  SenderProfileDeleteParams,
+  SenderProfileListParams,
+  SenderProfileRcs,
+  SenderProfileSMS,
+  SenderProfileUpdateParams,
+  SenderProfileWhatsapp,
+  SenderProfiles,
+  SenderProfilesList,
+  SenderProfilesSenderProfilesPage,
+} from './resources/sender-profiles';
+import {
+  APIResponseOfTemplatesList,
+  APIResponseTemplate,
+  AuthenticationConfig,
+  Template,
+  TemplateBody,
+  TemplateBodyContent,
+  TemplateButton,
+  TemplateButtonProps,
+  TemplateCreateParams,
+  TemplateDefinition,
+  TemplateDeleteParams,
+  TemplateFooter,
+  TemplateHeader,
+  TemplateHeaderLocation,
+  TemplateListParams,
+  TemplateMediaItem,
+  TemplateMmsBodyContent,
+  TemplateRef,
+  TemplateRetrieveParams,
+  TemplateUpdateParams,
+  TemplateVariable,
+  TemplateVariableProps,
+  Templates,
+  TemplatesList,
+  TemplatesTemplatesPage,
+} from './resources/templates';
+import {
+  APIResponseOfUser,
+  APIResponseOfUsersList,
+  UserInviteParams,
+  UserListParams,
+  UserRemoveParams,
+  UserResponse,
+  UserRetrieveParams,
+  UserUpdateRoleParams,
+  Users,
+  UsersList,
+} from './resources/users';
+import {
+  APIMeta,
+  APIResponseOfWebhookEventTypesList,
+  APIResponseOfWebhookEventsList,
+  APIResponseOfWebhookSecret,
+  APIResponseOfWebhookTest,
+  APIResponseOfWebhooksList,
+  APIResponseWebhook,
+  AgentEvent,
+  AgentEventPayload,
+  CallEvent,
+  CallEventPayload,
+  ChannelEvent,
+  ChannelEventPayload,
+  ContactEvent,
+  ContactEventPayload,
+  ErrorDetail,
+  InboundMedia,
+  InboundMessageEvent,
+  InboundMessageEventPayload,
+  LinkEvent,
+  LinkEventPayload,
+  MessageEvent,
+  MessageEventPayload,
+  MutationRequest,
+  PaginationCursors,
+  PaginationMeta,
+  TemplateEvent,
+  TemplateEventPayload,
+  WebhookCreateParams,
+  WebhookDeleteParams,
+  WebhookDeliveriesWebhookEventsPage,
+  WebhookDelivery,
+  WebhookEventType,
+  WebhookEventTypesList,
+  WebhookEventsList,
+  WebhookListEventTypesParams,
+  WebhookListEventsParams,
+  WebhookListParams,
+  WebhookResponse,
+  WebhookResponsesWebhooksPage,
+  WebhookRetrieveParams,
+  WebhookRotateSecretParams,
+  WebhookSecret,
+  WebhookSenderProfile,
+  WebhookSenderProfileConfig,
+  WebhookTest,
+  WebhookTestParams,
+  WebhookToggleStatusParams,
+  WebhookUpdateParams,
+  Webhooks,
+  WebhooksList,
+} from './resources/webhooks';
+import {
+  APIResponseOfChannelsState,
+  ChannelListParams,
+  Channels,
+  ChannelsState,
+  MmsMarket,
+} from './resources/channels/channels';
+import {
+  APIResponseOfProfileCompletionAccepted,
+  APIResponseOfProfileCompletionResult,
+  APIResponseOfProfileDetail,
+  APIResponseOfProfilesList,
+  BillingContact,
+  BillingContactInfo,
+  BrandBusiness,
+  BrandBusinessInfo,
+  BrandCompliance,
+  BrandComplianceInfo,
+  BrandContact,
+  BrandContactInfo,
+  BrandWithKYC,
+  BrandsBrandData,
+  DestinationCountry,
+  EntityType,
+  PaymentDetails,
+  ProfileCompleteParams,
+  ProfileCompletionAccepted,
+  ProfileCompletionResult,
+  ProfileCreateParams,
+  ProfileDeleteParams,
+  ProfileDetail,
+  ProfileListParams,
+  ProfileRetrieveParams,
+  ProfileUpdateParams,
+  Profiles,
+  ProfilesList,
+  TcrBrandIdentityStatus,
+  TcrBrandRelationship,
+  TcrBrandStatus,
+  TcrCampaignStatus,
+  TcrVertical,
+} from './resources/profiles/profiles';
 import { Voice } from './resources/voice/voice';
 import { type Fetch } from './internal/builtin-types';
-import { isRunningInBrowser } from './internal/detect-platform';
 import { HeadersLike, NullableHeaders, buildHeaders } from './internal/headers';
 import { FinalRequestOptions, RequestOptions } from './internal/request-options';
 import { readEnv } from './internal/utils/env';
-import { type LogLevel, type Logger, formatRequestDetails, loggerFor, parseLogLevel } from './internal/utils/log';
+import {
+  type LogLevel,
+  type Logger,
+  formatRequestDetails,
+  loggerFor,
+  parseLogLevel,
+} from './internal/utils/log';
 import { isEmptyObj } from './internal/utils/values';
 
 export interface ClientOptions {
@@ -117,7 +354,7 @@ export interface ClientOptions {
 }
 
 /**
- * API Client for interfacing with the Sent API. 
+ * API Client for interfacing with the Sent API.
  */
 export class Sent {
   apiKey: string;
@@ -153,7 +390,7 @@ export class Sent {
   }: ClientOptions = {}) {
     if (apiKey === undefined) {
       throw new Errors.SentError(
-        'The SENT_DM_API_KEY environment variable is missing or empty; either provide it, or instantiate the Sent client with an apiKey option, like new Sent({ apiKey: \'My API Key\' }).'
+        "The SENT_DM_API_KEY environment variable is missing or empty; either provide it, or instantiate the Sent client with an apiKey option, like new Sent({ apiKey: 'My API Key' }).",
       );
     }
 
@@ -169,7 +406,10 @@ export class Sent {
     const defaultLogLevel = 'warn';
     // Set default logLevel early so that we can log a warning in parseLogLevel.
     this.logLevel = defaultLogLevel;
-    this.logLevel = parseLogLevel(options.logLevel, 'ClientOptions.logLevel', this) ?? parseLogLevel(readEnv('SENT_LOG'), 'process.env[\'SENT_LOG\']', this) ?? defaultLogLevel;
+    this.logLevel =
+      parseLogLevel(options.logLevel, 'ClientOptions.logLevel', this) ??
+      parseLogLevel(readEnv('SENT_LOG'), "process.env['SENT_LOG']", this) ??
+      defaultLogLevel;
     this.fetchOptions = options.fetchOptions;
     this.maxRetries = options.maxRetries ?? 2;
     this.fetch = options.fetch ?? Shims.getDefaultFetch();
@@ -206,7 +446,7 @@ export class Sent {
       fetch: this.fetch,
       fetchOptions: this.fetchOptions,
       apiKey: this.apiKey,
-      ...options
+      ...options,
     });
     return client;
   }
@@ -219,7 +459,7 @@ export class Sent {
   }
 
   protected defaultQuery(): Record<string, string | undefined> | undefined {
-    return this._options.defaultQuery
+    return this._options.defaultQuery;
   }
 
   protected validateHeaders({ values, nulls }: NullableHeaders) {
@@ -254,7 +494,11 @@ export class Sent {
     return Errors.APIError.generate(status, error, message, headers);
   }
 
-  buildURL(path: string, query: Record<string, unknown> | null | undefined, defaultBaseURL?: string | undefined): string {
+  buildURL(
+    path: string,
+    query: Record<string, unknown> | null | undefined,
+    defaultBaseURL?: string | undefined,
+  ): string {
     const baseURL = (!this.#baseURLOverridden() && defaultBaseURL) || this.baseURL;
     const url =
       isAbsoluteURL(path) ?
@@ -342,7 +586,9 @@ export class Sent {
 
     await this.prepareOptions(options);
 
-    const { req, url, timeout } = await this.buildRequest(options, { retryCount: maxRetries - retriesRemaining });
+    const { req, url, timeout } = await this.buildRequest(options, {
+      retryCount: maxRetries - retriesRemaining,
+    });
 
     await this.prepareRequest(req, { url, options });
 
@@ -351,7 +597,16 @@ export class Sent {
     const retryLogStr = retryOfRequestLogID === undefined ? '' : `, retryOf: ${retryOfRequestLogID}`;
     const startTime = Date.now();
 
-    loggerFor(this).debug(`[${requestLogID}] sending request`, formatRequestDetails({ retryOfRequestLogID, method: options.method, url, options, headers: req.headers }));
+    loggerFor(this).debug(
+      `[${requestLogID}] sending request`,
+      formatRequestDetails({
+        retryOfRequestLogID,
+        method: options.method,
+        url,
+        options,
+        headers: req.headers,
+      }),
+    );
 
     if (options.signal?.aborted) {
       throw new Errors.APIUserAbortError();
@@ -370,21 +625,45 @@ export class Sent {
       // deno throws "TypeError: error sending request for url (https://example/): client error (Connect): tcp connect error: Operation timed out (os error 60): Operation timed out (os error 60)"
       // undici throws "TypeError: fetch failed" with cause "ConnectTimeoutError: Connect Timeout Error (attempted address: example:443, timeout: 1ms)"
       // others do not provide enough information to distinguish timeouts from other connection errors
-      const isTimeout = isAbortError(response) || /timed? ?out/i.test(String(response) + ('cause' in response ? String(response.cause) : ''))
+      const isTimeout =
+        isAbortError(response) ||
+        /timed? ?out/i.test(String(response) + ('cause' in response ? String(response.cause) : ''));
       if (retriesRemaining) {
-        loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${retryMessage}`)
-        loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${retryMessage})`, formatRequestDetails({ retryOfRequestLogID, url, durationMs: headersTime - startTime, message: response.message }));
+        loggerFor(this).info(
+          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - ${retryMessage}`,
+        );
+        loggerFor(this).debug(
+          `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (${retryMessage})`,
+          formatRequestDetails({
+            retryOfRequestLogID,
+            url,
+            durationMs: headersTime - startTime,
+            message: response.message,
+          }),
+        );
         return this.retryRequest(options, retriesRemaining, retryOfRequestLogID ?? requestLogID);
       }
-      loggerFor(this).info(`[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - error; no more retries left`)
-      loggerFor(this).debug(`[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (error; no more retries left)`, formatRequestDetails({ retryOfRequestLogID, url, durationMs: headersTime - startTime, message: response.message }));
+      loggerFor(this).info(
+        `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} - error; no more retries left`,
+      );
+      loggerFor(this).debug(
+        `[${requestLogID}] connection ${isTimeout ? 'timed out' : 'failed'} (error; no more retries left)`,
+        formatRequestDetails({
+          retryOfRequestLogID,
+          url,
+          durationMs: headersTime - startTime,
+          message: response.message,
+        }),
+      );
       if (isTimeout) {
         throw new Errors.APIConnectionTimeoutError();
       }
       throw new Errors.APIConnectionError({ cause: response });
     }
 
-    const responseInfo = `[${requestLogID}${retryLogStr}] ${req.method} ${url} ${response.ok ? 'succeeded' : 'failed'} with status ${response.status} in ${headersTime - startTime}ms`;
+    const responseInfo = `[${requestLogID}${retryLogStr}] ${req.method} ${url} ${
+      response.ok ? 'succeeded' : 'failed'
+    } with status ${response.status} in ${headersTime - startTime}ms`;
 
     if (!response.ok) {
       const shouldRetry = await this.shouldRetry(response);
@@ -393,27 +672,60 @@ export class Sent {
 
         // We don't need the body of this response.
         await Shims.CancelReadableStream(response.body);
-        loggerFor(this).info(`${responseInfo} - ${retryMessage}`)
-        loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage})`, formatRequestDetails({ retryOfRequestLogID, url: response.url, status: response.status, headers: response.headers, durationMs: headersTime - startTime }));
-        return this.retryRequest(options, retriesRemaining, retryOfRequestLogID ?? requestLogID, response.headers);
+        loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
+        loggerFor(this).debug(
+          `[${requestLogID}] response error (${retryMessage})`,
+          formatRequestDetails({
+            retryOfRequestLogID,
+            url: response.url,
+            status: response.status,
+            headers: response.headers,
+            durationMs: headersTime - startTime,
+          }),
+        );
+        return this.retryRequest(
+          options,
+          retriesRemaining,
+          retryOfRequestLogID ?? requestLogID,
+          response.headers,
+        );
       }
 
       const retryMessage = shouldRetry ? `error; no more retries left` : `error; not retryable`;
 
-      loggerFor(this).info(`${responseInfo} - ${retryMessage}`)
+      loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
 
       const errText = await response.text().catch((err: any) => castToError(err).message);
       const errJSON = safeJSON(errText) as any;
       const errMessage = errJSON ? undefined : errText;
 
-      loggerFor(this).debug(`[${requestLogID}] response error (${retryMessage})`, formatRequestDetails({ retryOfRequestLogID, url: response.url, status: response.status, headers: response.headers, message: errMessage, durationMs: Date.now() - startTime }));
+      loggerFor(this).debug(
+        `[${requestLogID}] response error (${retryMessage})`,
+        formatRequestDetails({
+          retryOfRequestLogID,
+          url: response.url,
+          status: response.status,
+          headers: response.headers,
+          message: errMessage,
+          durationMs: Date.now() - startTime,
+        }),
+      );
 
       const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers);
       throw err;
     }
 
-    loggerFor(this).info(responseInfo)
-    loggerFor(this).debug(`[${requestLogID}] response start`, formatRequestDetails({ retryOfRequestLogID, url: response.url, status: response.status, headers: response.headers, durationMs: headersTime - startTime }));
+    loggerFor(this).info(responseInfo);
+    loggerFor(this).debug(
+      `[${requestLogID}] response start`,
+      formatRequestDetails({
+        retryOfRequestLogID,
+        url: response.url,
+        status: response.status,
+        headers: response.headers,
+        durationMs: headersTime - startTime,
+      }),
+    );
 
     return { response, options, controller, requestLogID, retryOfRequestLogID, startTime };
   }
@@ -431,7 +743,10 @@ export class Sent {
     );
   }
 
-  requestAPIList<Item = unknown, PageClass extends Pagination.AbstractPage<Item> = Pagination.AbstractPage<Item>>(
+  requestAPIList<
+    Item = unknown,
+    PageClass extends Pagination.AbstractPage<Item> = Pagination.AbstractPage<Item>,
+  >(
     Page: new (...args: ConstructorParameters<typeof Pagination.AbstractPage>) => PageClass,
     options: PromiseOrValue<FinalRequestOptions>,
   ): Pagination.PagePromise<PageClass, Item> {
@@ -451,7 +766,9 @@ export class Sent {
 
     const timeout = setTimeout(abort, ms);
 
-    const isReadableBody = ((globalThis as any).ReadableStream && options.body instanceof (globalThis as any).ReadableStream) || (typeof options.body === "object" && options.body !== null && Symbol.asyncIterator in options.body);
+    const isReadableBody =
+      ((globalThis as any).ReadableStream && options.body instanceof (globalThis as any).ReadableStream) ||
+      (typeof options.body === 'object' && options.body !== null && Symbol.asyncIterator in options.body);
 
     const fetchOptions: RequestInit = {
       signal: controller.signal as any,
@@ -466,7 +783,6 @@ export class Sent {
     }
 
     try {
-
       // use undefined this binding; fetch errors if bound to something else in browser/cloudflare
       return await this.fetch.call(undefined, url, fetchOptions);
     } finally {
@@ -567,11 +883,12 @@ export class Sent {
     const req: FinalizedRequestInit = {
       method,
       headers: reqHeaders,
-      ...(options.signal && { signal: options.signal}),
-      ...((globalThis as any).ReadableStream && body instanceof (globalThis as any).ReadableStream && { duplex: "half" }),
+      ...(options.signal && { signal: options.signal }),
+      ...((globalThis as any).ReadableStream &&
+        body instanceof (globalThis as any).ReadableStream && { duplex: 'half' }),
       ...(body && { body }),
-      ...(this.fetchOptions as any ?? {}),
-      ...(options.fetchOptions as any ?? {}),
+      ...((this.fetchOptions as any) ?? {}),
+      ...((options.fetchOptions as any) ?? {}),
     };
 
     return { req, url, timeout: options.timeout };
@@ -596,15 +913,17 @@ export class Sent {
 
     const headers = buildHeaders([
       idempotencyHeaders,
-      {Accept: 'application/json',
-      'User-Agent': this.getUserAgent(),
-      'X-Stainless-Retry-Count': String(retryCount),
-      ...(options.timeout ? { 'X-Stainless-Timeout': String(Math.trunc(options.timeout / 1000)) } : {}),
-      ...getPlatformHeaders()},
+      {
+        Accept: 'application/json',
+        'User-Agent': this.getUserAgent(),
+        'X-Stainless-Retry-Count': String(retryCount),
+        ...(options.timeout ? { 'X-Stainless-Timeout': String(Math.trunc(options.timeout / 1000)) } : {}),
+        ...getPlatformHeaders(),
+      },
       await this.authHeaders(options),
       this._options.defaultHeaders,
       bodyHeaders,
-      options.headers
+      options.headers,
     ]);
 
     this.validateHeaders(headers);
@@ -639,11 +958,9 @@ export class Sent {
       ArrayBuffer.isView(body) ||
       body instanceof ArrayBuffer ||
       body instanceof DataView ||
-      (
-        typeof body === 'string' &&
+      (typeof body === 'string' &&
         // Preserve legacy string encoding behavior for now
-        headers.values.has('content-type')
-      ) ||
+        headers.values.has('content-type')) ||
       // `Blob` is superset of `File`
       ((globalThis as any).Blob && body instanceof (globalThis as any).Blob) ||
       // `FormData` -> `multipart/form-data`
@@ -674,7 +991,7 @@ export class Sent {
   }
 
   static Sent = this;
-  static DEFAULT_TIMEOUT = 60000 // 1 minute
+  static DEFAULT_TIMEOUT = 60000; // 1 minute
 
   static SentError = Errors.SentError;
   static APIError = Errors.APIError;
@@ -814,296 +1131,285 @@ Sent.Compliance = Compliance;
 Sent.Me = Me;
 
 export declare namespace Sent {
-      export type RequestOptions = Opts.RequestOptions;
+  export type RequestOptions = Opts.RequestOptions;
 
-      export import ContactsPage = Pagination.ContactsPage;
-export {
-  type ContactsPageParams as ContactsPageParams,
-  type ContactsPageResponse as ContactsPageResponse
-};
+  export import ContactsPage = Pagination.ContactsPage;
+  export { type ContactsPageParams as ContactsPageParams, type ContactsPageResponse as ContactsPageResponse };
 
-export import ConversationsPage = Pagination.ConversationsPage;
-export {
-  type ConversationsPageParams as ConversationsPageParams,
-  type ConversationsPageResponse as ConversationsPageResponse
-};
+  export import ConversationsPage = Pagination.ConversationsPage;
+  export {
+    type ConversationsPageParams as ConversationsPageParams,
+    type ConversationsPageResponse as ConversationsPageResponse,
+  };
 
-export import TemplatesPage = Pagination.TemplatesPage;
-export {
-  type TemplatesPageParams as TemplatesPageParams,
-  type TemplatesPageResponse as TemplatesPageResponse
-};
+  export import TemplatesPage = Pagination.TemplatesPage;
+  export {
+    type TemplatesPageParams as TemplatesPageParams,
+    type TemplatesPageResponse as TemplatesPageResponse,
+  };
 
-export import WebhooksPage = Pagination.WebhooksPage;
-export {
-  type WebhooksPageParams as WebhooksPageParams,
-  type WebhooksPageResponse as WebhooksPageResponse
-};
+  export import WebhooksPage = Pagination.WebhooksPage;
+  export { type WebhooksPageParams as WebhooksPageParams, type WebhooksPageResponse as WebhooksPageResponse };
 
-export import WebhookEventsPage = Pagination.WebhookEventsPage;
-export {
-  type WebhookEventsPageParams as WebhookEventsPageParams,
-  type WebhookEventsPageResponse as WebhookEventsPageResponse
-};
+  export import WebhookEventsPage = Pagination.WebhookEventsPage;
+  export {
+    type WebhookEventsPageParams as WebhookEventsPageParams,
+    type WebhookEventsPageResponse as WebhookEventsPageResponse,
+  };
 
-export import CallsPage = Pagination.CallsPage;
-export {
-  type CallsPageParams as CallsPageParams,
-  type CallsPageResponse as CallsPageResponse
-};
+  export import CallsPage = Pagination.CallsPage;
+  export { type CallsPageParams as CallsPageParams, type CallsPageResponse as CallsPageResponse };
 
-export import VoiceAgentsPage = Pagination.VoiceAgentsPage;
-export {
-  type VoiceAgentsPageParams as VoiceAgentsPageParams,
-  type VoiceAgentsPageResponse as VoiceAgentsPageResponse
-};
+  export import VoiceAgentsPage = Pagination.VoiceAgentsPage;
+  export {
+    type VoiceAgentsPageParams as VoiceAgentsPageParams,
+    type VoiceAgentsPageResponse as VoiceAgentsPageResponse,
+  };
 
-export import SenderProfilesPage = Pagination.SenderProfilesPage;
-export {
-  type SenderProfilesPageParams as SenderProfilesPageParams,
-  type SenderProfilesPageResponse as SenderProfilesPageResponse
-};
+  export import SenderProfilesPage = Pagination.SenderProfilesPage;
+  export {
+    type SenderProfilesPageParams as SenderProfilesPageParams,
+    type SenderProfilesPageResponse as SenderProfilesPageResponse,
+  };
 
-export {
-  Webhooks as Webhooks,
-  type AgentEvent as AgentEvent,
-  type AgentEventPayload as AgentEventPayload,
-  type APIMeta as APIMeta,
-  type APIResponseOfWebhookEventTypesList as APIResponseOfWebhookEventTypesList,
-  type APIResponseOfWebhookEventsList as APIResponseOfWebhookEventsList,
-  type APIResponseOfWebhookSecret as APIResponseOfWebhookSecret,
-  type APIResponseOfWebhookTest as APIResponseOfWebhookTest,
-  type APIResponseOfWebhooksList as APIResponseOfWebhooksList,
-  type APIResponseWebhook as APIResponseWebhook,
-  type CallEvent as CallEvent,
-  type CallEventPayload as CallEventPayload,
-  type ChannelEvent as ChannelEvent,
-  type ChannelEventPayload as ChannelEventPayload,
-  type ContactEvent as ContactEvent,
-  type ContactEventPayload as ContactEventPayload,
-  type ErrorDetail as ErrorDetail,
-  type InboundMedia as InboundMedia,
-  type InboundMessageEvent as InboundMessageEvent,
-  type InboundMessageEventPayload as InboundMessageEventPayload,
-  type LinkEvent as LinkEvent,
-  type LinkEventPayload as LinkEventPayload,
-  type MessageEvent as MessageEvent,
-  type MessageEventPayload as MessageEventPayload,
-  type MutationRequest as MutationRequest,
-  type PaginationCursors as PaginationCursors,
-  type PaginationMeta as PaginationMeta,
-  type TemplateEvent as TemplateEvent,
-  type TemplateEventPayload as TemplateEventPayload,
-  type WebhookDelivery as WebhookDelivery,
-  type WebhookEventType as WebhookEventType,
-  type WebhookEventTypesList as WebhookEventTypesList,
-  type WebhookEventsList as WebhookEventsList,
-  type WebhookResponse as WebhookResponse,
-  type WebhookSecret as WebhookSecret,
-  type WebhookSenderProfile as WebhookSenderProfile,
-  type WebhookSenderProfileConfig as WebhookSenderProfileConfig,
-  type WebhookTest as WebhookTest,
-  type WebhooksList as WebhooksList,
-  type WebhookResponsesWebhooksPage as WebhookResponsesWebhooksPage,
-  type WebhookDeliveriesWebhookEventsPage as WebhookDeliveriesWebhookEventsPage,
-  type WebhookCreateParams as WebhookCreateParams,
-  type WebhookRetrieveParams as WebhookRetrieveParams,
-  type WebhookUpdateParams as WebhookUpdateParams,
-  type WebhookListParams as WebhookListParams,
-  type WebhookDeleteParams as WebhookDeleteParams,
-  type WebhookListEventTypesParams as WebhookListEventTypesParams,
-  type WebhookListEventsParams as WebhookListEventsParams,
-  type WebhookRotateSecretParams as WebhookRotateSecretParams,
-  type WebhookTestParams as WebhookTestParams,
-  type WebhookToggleStatusParams as WebhookToggleStatusParams
-};
+  export {
+    Webhooks as Webhooks,
+    type AgentEvent as AgentEvent,
+    type AgentEventPayload as AgentEventPayload,
+    type APIMeta as APIMeta,
+    type APIResponseOfWebhookEventTypesList as APIResponseOfWebhookEventTypesList,
+    type APIResponseOfWebhookEventsList as APIResponseOfWebhookEventsList,
+    type APIResponseOfWebhookSecret as APIResponseOfWebhookSecret,
+    type APIResponseOfWebhookTest as APIResponseOfWebhookTest,
+    type APIResponseOfWebhooksList as APIResponseOfWebhooksList,
+    type APIResponseWebhook as APIResponseWebhook,
+    type CallEvent as CallEvent,
+    type CallEventPayload as CallEventPayload,
+    type ChannelEvent as ChannelEvent,
+    type ChannelEventPayload as ChannelEventPayload,
+    type ContactEvent as ContactEvent,
+    type ContactEventPayload as ContactEventPayload,
+    type ErrorDetail as ErrorDetail,
+    type InboundMedia as InboundMedia,
+    type InboundMessageEvent as InboundMessageEvent,
+    type InboundMessageEventPayload as InboundMessageEventPayload,
+    type LinkEvent as LinkEvent,
+    type LinkEventPayload as LinkEventPayload,
+    type MessageEvent as MessageEvent,
+    type MessageEventPayload as MessageEventPayload,
+    type MutationRequest as MutationRequest,
+    type PaginationCursors as PaginationCursors,
+    type PaginationMeta as PaginationMeta,
+    type TemplateEvent as TemplateEvent,
+    type TemplateEventPayload as TemplateEventPayload,
+    type WebhookDelivery as WebhookDelivery,
+    type WebhookEventType as WebhookEventType,
+    type WebhookEventTypesList as WebhookEventTypesList,
+    type WebhookEventsList as WebhookEventsList,
+    type WebhookResponse as WebhookResponse,
+    type WebhookSecret as WebhookSecret,
+    type WebhookSenderProfile as WebhookSenderProfile,
+    type WebhookSenderProfileConfig as WebhookSenderProfileConfig,
+    type WebhookTest as WebhookTest,
+    type WebhooksList as WebhooksList,
+    type WebhookResponsesWebhooksPage as WebhookResponsesWebhooksPage,
+    type WebhookDeliveriesWebhookEventsPage as WebhookDeliveriesWebhookEventsPage,
+    type WebhookCreateParams as WebhookCreateParams,
+    type WebhookRetrieveParams as WebhookRetrieveParams,
+    type WebhookUpdateParams as WebhookUpdateParams,
+    type WebhookListParams as WebhookListParams,
+    type WebhookDeleteParams as WebhookDeleteParams,
+    type WebhookListEventTypesParams as WebhookListEventTypesParams,
+    type WebhookListEventsParams as WebhookListEventsParams,
+    type WebhookRotateSecretParams as WebhookRotateSecretParams,
+    type WebhookTestParams as WebhookTestParams,
+    type WebhookToggleStatusParams as WebhookToggleStatusParams,
+  };
 
-export {
-  Users as Users,
-  type APIResponseOfUser as APIResponseOfUser,
-  type APIResponseOfUsersList as APIResponseOfUsersList,
-  type UserResponse as UserResponse,
-  type UsersList as UsersList,
-  type UserRetrieveParams as UserRetrieveParams,
-  type UserListParams as UserListParams,
-  type UserInviteParams as UserInviteParams,
-  type UserRemoveParams as UserRemoveParams,
-  type UserUpdateRoleParams as UserUpdateRoleParams
-};
+  export {
+    Users as Users,
+    type APIResponseOfUser as APIResponseOfUser,
+    type APIResponseOfUsersList as APIResponseOfUsersList,
+    type UserResponse as UserResponse,
+    type UsersList as UsersList,
+    type UserRetrieveParams as UserRetrieveParams,
+    type UserListParams as UserListParams,
+    type UserInviteParams as UserInviteParams,
+    type UserRemoveParams as UserRemoveParams,
+    type UserUpdateRoleParams as UserUpdateRoleParams,
+  };
 
-export {
-  Templates as Templates,
-  type APIResponseOfTemplatesList as APIResponseOfTemplatesList,
-  type APIResponseTemplate as APIResponseTemplate,
-  type AuthenticationConfig as AuthenticationConfig,
-  type Template as Template,
-  type TemplateBody as TemplateBody,
-  type TemplateBodyContent as TemplateBodyContent,
-  type TemplateButton as TemplateButton,
-  type TemplateButtonProps as TemplateButtonProps,
-  type TemplateDefinition as TemplateDefinition,
-  type TemplateFooter as TemplateFooter,
-  type TemplateHeader as TemplateHeader,
-  type TemplateHeaderLocation as TemplateHeaderLocation,
-  type TemplateMediaItem as TemplateMediaItem,
-  type TemplateMmsBodyContent as TemplateMmsBodyContent,
-  type TemplateRef as TemplateRef,
-  type TemplateVariable as TemplateVariable,
-  type TemplateVariableProps as TemplateVariableProps,
-  type TemplatesList as TemplatesList,
-  type TemplatesTemplatesPage as TemplatesTemplatesPage,
-  type TemplateCreateParams as TemplateCreateParams,
-  type TemplateRetrieveParams as TemplateRetrieveParams,
-  type TemplateUpdateParams as TemplateUpdateParams,
-  type TemplateListParams as TemplateListParams,
-  type TemplateDeleteParams as TemplateDeleteParams
-};
+  export {
+    Templates as Templates,
+    type APIResponseOfTemplatesList as APIResponseOfTemplatesList,
+    type APIResponseTemplate as APIResponseTemplate,
+    type AuthenticationConfig as AuthenticationConfig,
+    type Template as Template,
+    type TemplateBody as TemplateBody,
+    type TemplateBodyContent as TemplateBodyContent,
+    type TemplateButton as TemplateButton,
+    type TemplateButtonProps as TemplateButtonProps,
+    type TemplateDefinition as TemplateDefinition,
+    type TemplateFooter as TemplateFooter,
+    type TemplateHeader as TemplateHeader,
+    type TemplateHeaderLocation as TemplateHeaderLocation,
+    type TemplateMediaItem as TemplateMediaItem,
+    type TemplateMmsBodyContent as TemplateMmsBodyContent,
+    type TemplateRef as TemplateRef,
+    type TemplateVariable as TemplateVariable,
+    type TemplateVariableProps as TemplateVariableProps,
+    type TemplatesList as TemplatesList,
+    type TemplatesTemplatesPage as TemplatesTemplatesPage,
+    type TemplateCreateParams as TemplateCreateParams,
+    type TemplateRetrieveParams as TemplateRetrieveParams,
+    type TemplateUpdateParams as TemplateUpdateParams,
+    type TemplateListParams as TemplateListParams,
+    type TemplateDeleteParams as TemplateDeleteParams,
+  };
 
-export {
-  Profiles as Profiles,
-  type APIResponseOfProfileCompletionAccepted as APIResponseOfProfileCompletionAccepted,
-  type APIResponseOfProfileCompletionResult as APIResponseOfProfileCompletionResult,
-  type APIResponseOfProfileDetail as APIResponseOfProfileDetail,
-  type APIResponseOfProfilesList as APIResponseOfProfilesList,
-  type BillingContact as BillingContact,
-  type BillingContactInfo as BillingContactInfo,
-  type BrandBusiness as BrandBusiness,
-  type BrandBusinessInfo as BrandBusinessInfo,
-  type BrandCompliance as BrandCompliance,
-  type BrandComplianceInfo as BrandComplianceInfo,
-  type BrandContact as BrandContact,
-  type BrandContactInfo as BrandContactInfo,
-  type BrandWithKYC as BrandWithKYC,
-  type BrandsBrandData as BrandsBrandData,
-  type DestinationCountry as DestinationCountry,
-  type EntityType as EntityType,
-  type PaymentDetails as PaymentDetails,
-  type ProfileCompletionAccepted as ProfileCompletionAccepted,
-  type ProfileCompletionResult as ProfileCompletionResult,
-  type ProfileDetail as ProfileDetail,
-  type ProfilesList as ProfilesList,
-  type TcrBrandIdentityStatus as TcrBrandIdentityStatus,
-  type TcrBrandRelationship as TcrBrandRelationship,
-  type TcrBrandStatus as TcrBrandStatus,
-  type TcrCampaignStatus as TcrCampaignStatus,
-  type TcrVertical as TcrVertical,
-  type ProfileCreateParams as ProfileCreateParams,
-  type ProfileRetrieveParams as ProfileRetrieveParams,
-  type ProfileUpdateParams as ProfileUpdateParams,
-  type ProfileListParams as ProfileListParams,
-  type ProfileDeleteParams as ProfileDeleteParams,
-  type ProfileCompleteParams as ProfileCompleteParams
-};
+  export {
+    Profiles as Profiles,
+    type APIResponseOfProfileCompletionAccepted as APIResponseOfProfileCompletionAccepted,
+    type APIResponseOfProfileCompletionResult as APIResponseOfProfileCompletionResult,
+    type APIResponseOfProfileDetail as APIResponseOfProfileDetail,
+    type APIResponseOfProfilesList as APIResponseOfProfilesList,
+    type BillingContact as BillingContact,
+    type BillingContactInfo as BillingContactInfo,
+    type BrandBusiness as BrandBusiness,
+    type BrandBusinessInfo as BrandBusinessInfo,
+    type BrandCompliance as BrandCompliance,
+    type BrandComplianceInfo as BrandComplianceInfo,
+    type BrandContact as BrandContact,
+    type BrandContactInfo as BrandContactInfo,
+    type BrandWithKYC as BrandWithKYC,
+    type BrandsBrandData as BrandsBrandData,
+    type DestinationCountry as DestinationCountry,
+    type EntityType as EntityType,
+    type PaymentDetails as PaymentDetails,
+    type ProfileCompletionAccepted as ProfileCompletionAccepted,
+    type ProfileCompletionResult as ProfileCompletionResult,
+    type ProfileDetail as ProfileDetail,
+    type ProfilesList as ProfilesList,
+    type TcrBrandIdentityStatus as TcrBrandIdentityStatus,
+    type TcrBrandRelationship as TcrBrandRelationship,
+    type TcrBrandStatus as TcrBrandStatus,
+    type TcrCampaignStatus as TcrCampaignStatus,
+    type TcrVertical as TcrVertical,
+    type ProfileCreateParams as ProfileCreateParams,
+    type ProfileRetrieveParams as ProfileRetrieveParams,
+    type ProfileUpdateParams as ProfileUpdateParams,
+    type ProfileListParams as ProfileListParams,
+    type ProfileDeleteParams as ProfileDeleteParams,
+    type ProfileCompleteParams as ProfileCompleteParams,
+  };
 
-export {
-  SenderProfiles as SenderProfiles,
-  type APIResponseOfSenderProfile as APIResponseOfSenderProfile,
-  type APIResponseOfSenderProfilesList as APIResponseOfSenderProfilesList,
-  type SenderProfile as SenderProfile,
-  type SenderProfileBilling as SenderProfileBilling,
-  type SenderProfileBillingRequest as SenderProfileBillingRequest,
-  type SenderProfileChannels as SenderProfileChannels,
-  type SenderProfileRcs as SenderProfileRcs,
-  type SenderProfileSMS as SenderProfileSMS,
-  type SenderProfileWhatsapp as SenderProfileWhatsapp,
-  type SenderProfilesList as SenderProfilesList,
-  type SenderProfilesSenderProfilesPage as SenderProfilesSenderProfilesPage,
-  type SenderProfileCreateParams as SenderProfileCreateParams,
-  type SenderProfileUpdateParams as SenderProfileUpdateParams,
-  type SenderProfileListParams as SenderProfileListParams,
-  type SenderProfileDeleteParams as SenderProfileDeleteParams
-};
+  export {
+    SenderProfiles as SenderProfiles,
+    type APIResponseOfSenderProfile as APIResponseOfSenderProfile,
+    type APIResponseOfSenderProfilesList as APIResponseOfSenderProfilesList,
+    type SenderProfile as SenderProfile,
+    type SenderProfileBilling as SenderProfileBilling,
+    type SenderProfileBillingRequest as SenderProfileBillingRequest,
+    type SenderProfileChannels as SenderProfileChannels,
+    type SenderProfileRcs as SenderProfileRcs,
+    type SenderProfileSMS as SenderProfileSMS,
+    type SenderProfileWhatsapp as SenderProfileWhatsapp,
+    type SenderProfilesList as SenderProfilesList,
+    type SenderProfilesSenderProfilesPage as SenderProfilesSenderProfilesPage,
+    type SenderProfileCreateParams as SenderProfileCreateParams,
+    type SenderProfileUpdateParams as SenderProfileUpdateParams,
+    type SenderProfileListParams as SenderProfileListParams,
+    type SenderProfileDeleteParams as SenderProfileDeleteParams,
+  };
 
-export {
-  Numbers as Numbers,
-  type APIResponseOfNumberLookupResult as APIResponseOfNumberLookupResult,
-  type NumberLookupResult as NumberLookupResult,
-  type NumberLookupParams as NumberLookupParams
-};
+  export {
+    Numbers as Numbers,
+    type APIResponseOfNumberLookupResult as APIResponseOfNumberLookupResult,
+    type NumberLookupResult as NumberLookupResult,
+    type NumberLookupParams as NumberLookupParams,
+  };
 
-export {
-  Messages as Messages,
-  type APIResponseOfCancelledMessage as APIResponseOfCancelledMessage,
-  type APIResponseOfMessage as APIResponseOfMessage,
-  type APIResponseOfMessageActivities as APIResponseOfMessageActivities,
-  type CancelledMessage as CancelledMessage,
-  type Message as Message,
-  type MessageActivities as MessageActivities,
-  type MessageActivity as MessageActivity,
-  type MessageBody as MessageBody,
-  type MessageButton as MessageButton,
-  type MessageChannelOptions as MessageChannelOptions,
-  type MessageHeaderMedia as MessageHeaderMedia,
-  type MessageMedia as MessageMedia,
-  type MessageRecipient as MessageRecipient,
-  type MessageSendResponse as MessageSendResponse,
-  type MessageSendResult as MessageSendResult,
-  type MessageStatusEvent as MessageStatusEvent,
-  type MessageCancelParams as MessageCancelParams,
-  type MessageResendParams as MessageResendParams,
-  type MessageRetrieveActivitiesParams as MessageRetrieveActivitiesParams,
-  type MessageRetrieveStatusParams as MessageRetrieveStatusParams,
-  type MessageSendParams as MessageSendParams
-};
+  export {
+    Messages as Messages,
+    type APIResponseOfCancelledMessage as APIResponseOfCancelledMessage,
+    type APIResponseOfMessage as APIResponseOfMessage,
+    type APIResponseOfMessageActivities as APIResponseOfMessageActivities,
+    type CancelledMessage as CancelledMessage,
+    type Message as Message,
+    type MessageActivities as MessageActivities,
+    type MessageActivity as MessageActivity,
+    type MessageBody as MessageBody,
+    type MessageButton as MessageButton,
+    type MessageChannelOptions as MessageChannelOptions,
+    type MessageHeaderMedia as MessageHeaderMedia,
+    type MessageMedia as MessageMedia,
+    type MessageRecipient as MessageRecipient,
+    type MessageSendResponse as MessageSendResponse,
+    type MessageSendResult as MessageSendResult,
+    type MessageStatusEvent as MessageStatusEvent,
+    type MessageCancelParams as MessageCancelParams,
+    type MessageResendParams as MessageResendParams,
+    type MessageRetrieveActivitiesParams as MessageRetrieveActivitiesParams,
+    type MessageRetrieveStatusParams as MessageRetrieveStatusParams,
+    type MessageSendParams as MessageSendParams,
+  };
 
-export {
-  Contacts as Contacts,
-  type APIResponseOfContact as APIResponseOfContact,
-  type APIResponseOfContactMessageSummary as APIResponseOfContactMessageSummary,
-  type APIResponseOfContactsList as APIResponseOfContactsList,
-  type ChannelScore as ChannelScore,
-  type ContactMessageSummary as ContactMessageSummary,
-  type ContactResponse as ContactResponse,
-  type ContactsList as ContactsList,
-  type ContactResponsesContactsPage as ContactResponsesContactsPage,
-  type ContactCreateParams as ContactCreateParams,
-  type ContactRetrieveParams as ContactRetrieveParams,
-  type ContactUpdateParams as ContactUpdateParams,
-  type ContactListParams as ContactListParams,
-  type ContactDeleteParams as ContactDeleteParams,
-  type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams
-};
+  export {
+    Contacts as Contacts,
+    type APIResponseOfContact as APIResponseOfContact,
+    type APIResponseOfContactMessageSummary as APIResponseOfContactMessageSummary,
+    type APIResponseOfContactsList as APIResponseOfContactsList,
+    type ChannelScore as ChannelScore,
+    type ContactMessageSummary as ContactMessageSummary,
+    type ContactResponse as ContactResponse,
+    type ContactsList as ContactsList,
+    type ContactResponsesContactsPage as ContactResponsesContactsPage,
+    type ContactCreateParams as ContactCreateParams,
+    type ContactRetrieveParams as ContactRetrieveParams,
+    type ContactUpdateParams as ContactUpdateParams,
+    type ContactListParams as ContactListParams,
+    type ContactDeleteParams as ContactDeleteParams,
+    type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams,
+  };
 
-export {
-  Conversations as Conversations,
-  type APIResponseOfConversationMessagesList as APIResponseOfConversationMessagesList,
-  type ConversationMessagesList as ConversationMessagesList,
-  type ConversationListParams as ConversationListParams,
-  type ConversationListMessagesParams as ConversationListMessagesParams
-};
+  export {
+    Conversations as Conversations,
+    type APIResponseOfConversationMessagesList as APIResponseOfConversationMessagesList,
+    type ConversationMessagesList as ConversationMessagesList,
+    type ConversationListParams as ConversationListParams,
+    type ConversationListMessagesParams as ConversationListMessagesParams,
+  };
 
-export {
-  Voice as Voice
-};
+  export { Voice as Voice };
 
-export {
-  Channels as Channels,
-  type APIResponseOfChannelsState as APIResponseOfChannelsState,
-  type ChannelsState as ChannelsState,
-  type MmsMarket as MmsMarket,
-  type ChannelListParams as ChannelListParams
-};
+  export {
+    Channels as Channels,
+    type APIResponseOfChannelsState as APIResponseOfChannelsState,
+    type ChannelsState as ChannelsState,
+    type MmsMarket as MmsMarket,
+    type ChannelListParams as ChannelListParams,
+  };
 
-export {
-  Compliance as Compliance,
-  type APIResponseOfComplianceRequirements as APIResponseOfComplianceRequirements,
-  type ComplianceAttachmentTemplate as ComplianceAttachmentTemplate,
-  type ComplianceRequirement as ComplianceRequirement,
-  type ComplianceRequirements as ComplianceRequirements,
-  type ComplianceSetupStep as ComplianceSetupStep,
-  type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams
-};
+  export {
+    Compliance as Compliance,
+    type APIResponseOfComplianceRequirements as APIResponseOfComplianceRequirements,
+    type ComplianceAttachmentTemplate as ComplianceAttachmentTemplate,
+    type ComplianceRequirement as ComplianceRequirement,
+    type ComplianceRequirements as ComplianceRequirements,
+    type ComplianceSetupStep as ComplianceSetupStep,
+    type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams,
+  };
 
-export {
-  Me as Me,
-  type Account as Account,
-  type AccountChannels as AccountChannels,
-  type AccountProfile as AccountProfile,
-  type AccountRcsChannel as AccountRcsChannel,
-  type AccountSMSChannel as AccountSMSChannel,
-  type AccountWhatsappChannel as AccountWhatsappChannel,
-  type APIResponseOfAccount as APIResponseOfAccount,
-  type ProfileSettings as ProfileSettings,
-  type MeRetrieveParams as MeRetrieveParams
-};
-    }
+  export {
+    Me as Me,
+    type Account as Account,
+    type AccountChannels as AccountChannels,
+    type AccountProfile as AccountProfile,
+    type AccountRcsChannel as AccountRcsChannel,
+    type AccountSMSChannel as AccountSMSChannel,
+    type AccountWhatsappChannel as AccountWhatsappChannel,
+    type APIResponseOfAccount as APIResponseOfAccount,
+    type ProfileSettings as ProfileSettings,
+    type MeRetrieveParams as MeRetrieveParams,
+  };
+}

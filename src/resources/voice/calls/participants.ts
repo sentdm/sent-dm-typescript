@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
-import * as ParticipantsAPI from './participants';
 import * as WebhooksAPI from '../../webhooks';
 import * as CallsAPI from './calls';
 import { APIPromise } from '../../../core/api-promise';
@@ -36,8 +35,19 @@ export class Participants extends APIResource {
    * ```
    */
   update(participantID: string, params: ParticipantUpdateParams, options?: RequestOptions): APIPromise<void> {
-    const { id, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/voice/calls/${id}/participants/${participantID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { id, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/voice/calls/${id}/participants/${participantID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          Accept: '*/*',
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -56,9 +66,19 @@ export class Participants extends APIResource {
    *   );
    * ```
    */
-  list(id: string, params: ParticipantListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfCallParticipant> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/voice/calls/${id}/participants`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    id: string,
+    params: ParticipantListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfListOfCallParticipant> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/voice/calls/${id}/participants`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -80,9 +100,23 @@ export class Participants extends APIResource {
    *   );
    * ```
    */
-  add(id: string, params: ParticipantAddParams, options?: RequestOptions): APIPromise<CallsAPI.APIResponseOfCall> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/voice/calls/${id}/participants`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  add(
+    id: string,
+    params: ParticipantAddParams,
+    options?: RequestOptions,
+  ): APIPromise<CallsAPI.APIResponseOfCall> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/voice/calls/${id}/participants`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -101,8 +135,15 @@ export class Participants extends APIResource {
    * ```
    */
   remove(participantID: string, params: ParticipantRemoveParams, options?: RequestOptions): APIPromise<void> {
-    const { id, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.delete(path`/v3/voice/calls/${id}/participants/${participantID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { id, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.delete(path`/v3/voice/calls/${id}/participants/${participantID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -118,9 +159,20 @@ export class Participants extends APIResource {
    * );
    * ```
    */
-  removeAll(id: string, params: ParticipantRemoveAllParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/voice/calls/${id}/participants`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  removeAll(
+    id: string,
+    params: ParticipantRemoveAllParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/voice/calls/${id}/participants`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -315,6 +367,6 @@ export declare namespace Participants {
     type ParticipantListParams as ParticipantListParams,
     type ParticipantAddParams as ParticipantAddParams,
     type ParticipantRemoveParams as ParticipantRemoveParams,
-    type ParticipantRemoveAllParams as ParticipantRemoveAllParams
+    type ParticipantRemoveAllParams as ParticipantRemoveAllParams,
   };
 }

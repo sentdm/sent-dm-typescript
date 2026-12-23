@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as ConversationsAPI from './conversations';
 import * as MessagesAPI from './messages';
 import { MessagesConversationsPage } from './messages';
 import * as WebhooksAPI from './webhooks';
@@ -30,9 +29,19 @@ export class Conversations extends APIResource {
    * }
    * ```
    */
-  list(params: ConversationListParams | null | undefined = {}, options?: RequestOptions): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList('/v3/conversations', ConversationsPage<MessagesAPI.Message>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: ConversationListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList('/v3/conversations', ConversationsPage<MessagesAPI.Message>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -49,9 +58,20 @@ export class Conversations extends APIResource {
    * }
    * ```
    */
-  listMessages(id: string, params: ConversationListMessagesParams | null | undefined = {}, options?: RequestOptions): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList(path`/v3/conversations/${id}`, ConversationsPage<MessagesAPI.Message>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  listMessages(
+    id: string,
+    params: ConversationListMessagesParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList(path`/v3/conversations/${id}`, ConversationsPage<MessagesAPI.Message>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -116,8 +136,8 @@ export declare namespace Conversations {
     type APIResponseOfConversationMessagesList as APIResponseOfConversationMessagesList,
     type ConversationMessagesList as ConversationMessagesList,
     type ConversationListParams as ConversationListParams,
-    type ConversationListMessagesParams as ConversationListMessagesParams
+    type ConversationListMessagesParams as ConversationListMessagesParams,
   };
 }
 
-export { type MessagesConversationsPage }
+export { type MessagesConversationsPage };

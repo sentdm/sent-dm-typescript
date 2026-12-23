@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as MessagesAPI from './messages';
 import * as TemplatesAPI from './templates';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
@@ -62,9 +61,23 @@ export class Messages extends APIResource {
    *   );
    * ```
    */
-  cancel(id: string, params: MessageCancelParams, options?: RequestOptions): APIPromise<APIResponseOfCancelledMessage> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/messages/${id}/cancel`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  cancel(
+    id: string,
+    params: MessageCancelParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfCancelledMessage> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/messages/${id}/cancel`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -110,8 +123,18 @@ export class Messages extends APIResource {
    * ```
    */
   resend(id: string, params: MessageResendParams, options?: RequestOptions): APIPromise<MessageSendResponse> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/messages/${id}/resend`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/messages/${id}/resend`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -129,9 +152,19 @@ export class Messages extends APIResource {
    *   );
    * ```
    */
-  retrieveActivities(id: string, params: MessageRetrieveActivitiesParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfMessageActivities> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/messages/${id}/activities`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieveActivities(
+    id: string,
+    params: MessageRetrieveActivitiesParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfMessageActivities> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/messages/${id}/activities`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -151,9 +184,19 @@ export class Messages extends APIResource {
    *   );
    * ```
    */
-  retrieveStatus(id: string, params: MessageRetrieveStatusParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfMessage> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/messages/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieveStatus(
+    id: string,
+    params: MessageRetrieveStatusParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfMessage> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/messages/${id}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -215,12 +258,22 @@ export class Messages extends APIResource {
    * ```
    */
   send(params: MessageSendParams, options?: RequestOptions): APIPromise<MessageSendResponse> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/messages', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/messages', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
-export type MessagesConversationsPage = ConversationsPage<Message>
+export type MessagesConversationsPage = ConversationsPage<Message>;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -1070,6 +1123,6 @@ export declare namespace Messages {
     type MessageResendParams as MessageResendParams,
     type MessageRetrieveActivitiesParams as MessageRetrieveActivitiesParams,
     type MessageRetrieveStatusParams as MessageRetrieveStatusParams,
-    type MessageSendParams as MessageSendParams
+    type MessageSendParams as MessageSendParams,
   };
 }

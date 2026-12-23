@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as ComplianceAPI from './compliance';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -87,9 +86,19 @@ export class Compliance extends APIResource {
    *
    * @deprecated
    */
-  retrieveRequirements(params: ComplianceRetrieveRequirementsParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfComplianceRequirements> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.get('/v3/compliance/requirements', { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieveRequirements(
+    params: ComplianceRetrieveRequirementsParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfComplianceRequirements> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.get('/v3/compliance/requirements', {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -364,6 +373,6 @@ export declare namespace Compliance {
     type ComplianceRequirement as ComplianceRequirement,
     type ComplianceRequirements as ComplianceRequirements,
     type ComplianceSetupStep as ComplianceSetupStep,
-    type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams
+    type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams,
   };
 }

@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as ContactsAPI from './contacts';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { ContactsPage, type ContactsPageParams, PagePromise } from '../core/pagination';
@@ -29,8 +28,18 @@ export class Contacts extends APIResource {
    * ```
    */
   create(params: ContactCreateParams, options?: RequestOptions): APIPromise<APIResponseOfContact> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/contacts', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/contacts', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -45,9 +54,19 @@ export class Contacts extends APIResource {
    * );
    * ```
    */
-  retrieve(id: string, params: ContactRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfContact> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/contacts/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    id: string,
+    params: ContactRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfContact> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/contacts/${id}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -60,9 +79,23 @@ export class Contacts extends APIResource {
    * );
    * ```
    */
-  update(id: string, params: ContactUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfContact> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/contacts/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    id: string,
+    params: ContactUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfContact> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/contacts/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -78,9 +111,19 @@ export class Contacts extends APIResource {
    * }
    * ```
    */
-  list(params: ContactListParams | null | undefined = {}, options?: RequestOptions): PagePromise<ContactResponsesContactsPage, ContactResponse> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
-    return this._client.getAPIList('/v3/contacts', ContactsPage<ContactResponse>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: ContactListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): PagePromise<ContactResponsesContactsPage, ContactResponse> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
+    return this._client.getAPIList('/v3/contacts', ContactsPage<ContactResponse>, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -96,9 +139,20 @@ export class Contacts extends APIResource {
    *
    * @deprecated
    */
-  delete(id: string, params: ContactDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/contacts/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  delete(
+    id: string,
+    params: ContactDeleteParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/contacts/${id}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -115,13 +169,23 @@ export class Contacts extends APIResource {
    *   );
    * ```
    */
-  retrieveMessageSummary(contactID: string, params: ContactRetrieveMessageSummaryParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfContactMessageSummary> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/contacts/${contactID}/message-summary`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieveMessageSummary(
+    contactID: string,
+    params: ContactRetrieveMessageSummaryParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfContactMessageSummary> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/contacts/${contactID}/message-summary`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 }
 
-export type ContactResponsesContactsPage = ContactsPage<ContactResponse>
+export type ContactResponsesContactsPage = ContactsPage<ContactResponse>;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -458,6 +522,6 @@ export declare namespace Contacts {
     type ContactUpdateParams as ContactUpdateParams,
     type ContactListParams as ContactListParams,
     type ContactDeleteParams as ContactDeleteParams,
-    type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams
+    type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams,
   };
 }

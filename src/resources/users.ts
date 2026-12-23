@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as UsersAPI from './users';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -26,9 +25,19 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  retrieve(userID: string, params: UserRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfUser> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/users/${userID}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    userID: string,
+    params: UserRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfUser> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/users/${userID}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -41,9 +50,18 @@ export class Users extends APIResource {
    * const apiResponseOfUsersList = await client.users.list();
    * ```
    */
-  list(params: UserListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfUsersList> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/users', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: UserListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfUsersList> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/users', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -61,8 +79,18 @@ export class Users extends APIResource {
    * ```
    */
   invite(params: UserInviteParams, options?: RequestOptions): APIPromise<APIResponseOfUser> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/users', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/users', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -77,9 +105,20 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  remove(userID: string, params: UserRemoveParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/users/${userID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  remove(
+    userID: string,
+    params: UserRemoveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/users/${userID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -94,9 +133,23 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  updateRole(userID: string, params: UserUpdateRoleParams, options?: RequestOptions): APIPromise<APIResponseOfUser> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/users/${userID}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  updateRole(
+    userID: string,
+    params: UserUpdateRoleParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfUser> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/users/${userID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -326,6 +379,6 @@ export declare namespace Users {
     type UserListParams as UserListParams,
     type UserInviteParams as UserInviteParams,
     type UserRemoveParams as UserRemoveParams,
-    type UserUpdateRoleParams as UserUpdateRoleParams
+    type UserUpdateRoleParams as UserUpdateRoleParams,
   };
 }

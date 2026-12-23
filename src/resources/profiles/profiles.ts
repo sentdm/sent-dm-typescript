@@ -1,10 +1,22 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
-import * as ProfilesAPI from './profiles';
 import * as WebhooksAPI from '../webhooks';
 import * as CampaignsAPI from './campaigns';
-import { APIResponseOfBrandCampaign, APIResponseOfListOfBrandCampaign, BrandCampaign, CampaignCreateParams, CampaignData, CampaignDeleteParams, CampaignListParams, CampaignUpdateParams, CampaignUseCase, CampaignUseCaseData, Campaigns, MessagingUseCaseUs } from './campaigns';
+import {
+  APIResponseOfBrandCampaign,
+  APIResponseOfListOfBrandCampaign,
+  BrandCampaign,
+  CampaignCreateParams,
+  CampaignData,
+  CampaignDeleteParams,
+  CampaignListParams,
+  CampaignUpdateParams,
+  CampaignUseCase,
+  CampaignUseCaseData,
+  Campaigns,
+  MessagingUseCaseUs,
+} from './campaigns';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
@@ -57,8 +69,18 @@ export class Profiles extends APIResource {
    * @deprecated
    */
   create(params: ProfileCreateParams, options?: RequestOptions): APIPromise<APIResponseOfProfileDetail> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post('/v3/profiles', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post('/v3/profiles', {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -73,9 +95,19 @@ export class Profiles extends APIResource {
    *
    * @deprecated
    */
-  retrieve(profileID: string, params: ProfileRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfProfileDetail> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get(path`/v3/profiles/${profileID}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  retrieve(
+    profileID: string,
+    params: ProfileRetrieveParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfProfileDetail> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get(path`/v3/profiles/${profileID}`, {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -124,9 +156,23 @@ export class Profiles extends APIResource {
    *
    * @deprecated
    */
-  update(profileID: string, params: ProfileUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfProfileDetail> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.patch(path`/v3/profiles/${profileID}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  update(
+    profileID: string,
+    params: ProfileUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfProfileDetail> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.patch(path`/v3/profiles/${profileID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -142,9 +188,18 @@ export class Profiles extends APIResource {
    *
    * @deprecated
    */
-  list(params: ProfileListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfProfilesList> {
-    const { 'x-profile-id': xProfileID } = params ?? {}
-    return this._client.get('/v3/profiles', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  list(
+    params: ProfileListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfProfilesList> {
+    const { 'x-profile-id': xProfileID } = params ?? {};
+    return this._client.get('/v3/profiles', {
+      ...options,
+      headers: buildHeaders([
+        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -168,9 +223,20 @@ export class Profiles extends APIResource {
    *
    * @deprecated
    */
-  delete(profileID: string, params: ProfileDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
-    return this._client.delete(path`/v3/profiles/${profileID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  delete(
+    profileID: string,
+    params: ProfileDeleteParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
+    return this._client.delete(path`/v3/profiles/${profileID}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
+        options?.headers,
+      ]),
+    });
   }
 
   /**
@@ -216,9 +282,23 @@ export class Profiles extends APIResource {
    *
    * @deprecated
    */
-  complete(profileID: string, params: ProfileCompleteParams, options?: RequestOptions): APIPromise<APIResponseOfProfileCompletionResult> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
-    return this._client.post(path`/v3/profiles/${profileID}/complete`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
+  complete(
+    profileID: string,
+    params: ProfileCompleteParams,
+    options?: RequestOptions,
+  ): APIPromise<APIResponseOfProfileCompletionResult> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
+    return this._client.post(path`/v3/profiles/${profileID}/complete`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        {
+          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
+          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
+        },
+        options?.headers,
+      ]),
+    });
   }
 }
 
@@ -715,7 +795,7 @@ export interface DestinationCountry {
   isMain?: boolean;
 }
 
-export type EntityType = 'PRIVATE_PROFIT' | 'PUBLIC_PROFIT' | 'NON_PROFIT' | 'SOLE_PROPRIETOR' | 'GOVERNMENT'
+export type EntityType = 'PRIVATE_PROFIT' | 'PUBLIC_PROFIT' | 'NON_PROFIT' | 'SOLE_PROPRIETOR' | 'GOVERNMENT';
 
 export interface PaymentDetails {
   /**
@@ -939,15 +1019,43 @@ export interface ProfilesList {
   profiles?: Array<ProfileDetail>;
 }
 
-export type TcrBrandIdentityStatus = 'SELF_DECLARED' | 'UNVERIFIED' | 'VERIFIED' | 'VETTED_VERIFIED'
+export type TcrBrandIdentityStatus = 'SELF_DECLARED' | 'UNVERIFIED' | 'VERIFIED' | 'VETTED_VERIFIED';
 
-export type TcrBrandRelationship = 'BASIC_ACCOUNT' | 'MEDIUM_ACCOUNT' | 'LARGE_ACCOUNT' | 'SMALL_ACCOUNT' | 'KEY_ACCOUNT'
+export type TcrBrandRelationship =
+  | 'BASIC_ACCOUNT'
+  | 'MEDIUM_ACCOUNT'
+  | 'LARGE_ACCOUNT'
+  | 'SMALL_ACCOUNT'
+  | 'KEY_ACCOUNT';
 
-export type TcrBrandStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
+export type TcrBrandStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
 
-export type TcrCampaignStatus = 'SENT_CREATED' | 'ACTIVE' | 'EXPIRED'
+export type TcrCampaignStatus = 'SENT_CREATED' | 'ACTIVE' | 'EXPIRED';
 
-export type TcrVertical = 'PROFESSIONAL' | 'REAL_ESTATE' | 'HEALTHCARE' | 'HUMAN_RESOURCES' | 'ENERGY' | 'ENTERTAINMENT' | 'RETAIL' | 'TRANSPORTATION' | 'AGRICULTURE' | 'INSURANCE' | 'POSTAL' | 'EDUCATION' | 'HOSPITALITY' | 'FINANCIAL' | 'POLITICAL' | 'GAMBLING' | 'LEGAL' | 'CONSTRUCTION' | 'NGO' | 'MANUFACTURING' | 'GOVERNMENT' | 'TECHNOLOGY' | 'COMMUNICATION'
+export type TcrVertical =
+  | 'PROFESSIONAL'
+  | 'REAL_ESTATE'
+  | 'HEALTHCARE'
+  | 'HUMAN_RESOURCES'
+  | 'ENERGY'
+  | 'ENTERTAINMENT'
+  | 'RETAIL'
+  | 'TRANSPORTATION'
+  | 'AGRICULTURE'
+  | 'INSURANCE'
+  | 'POSTAL'
+  | 'EDUCATION'
+  | 'HOSPITALITY'
+  | 'FINANCIAL'
+  | 'POLITICAL'
+  | 'GAMBLING'
+  | 'LEGAL'
+  | 'CONSTRUCTION'
+  | 'NGO'
+  | 'MANUFACTURING'
+  | 'GOVERNMENT'
+  | 'TECHNOLOGY'
+  | 'COMMUNICATION';
 
 export interface ProfileCreateParams {
   /**
@@ -1351,7 +1459,7 @@ export declare namespace Profiles {
     type ProfileUpdateParams as ProfileUpdateParams,
     type ProfileListParams as ProfileListParams,
     type ProfileDeleteParams as ProfileDeleteParams,
-    type ProfileCompleteParams as ProfileCompleteParams
+    type ProfileCompleteParams as ProfileCompleteParams,
   };
 
   export {
@@ -1366,6 +1474,6 @@ export declare namespace Profiles {
     type CampaignCreateParams as CampaignCreateParams,
     type CampaignUpdateParams as CampaignUpdateParams,
     type CampaignListParams as CampaignListParams,
-    type CampaignDeleteParams as CampaignDeleteParams
+    type CampaignDeleteParams as CampaignDeleteParams,
   };
 }

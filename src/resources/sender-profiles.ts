@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as SenderProfilesAPI from './sender-profiles';
 import * as WebhooksAPI from './webhooks';
 import * as ChannelsAPI from './channels/channels';
 import * as RcsAPI from './channels/rcs';
@@ -247,19 +248,9 @@ export class SenderProfiles extends APIResource {
    *   await client.senderProfiles.create();
    * ```
    */
-  create(
-    params: SenderProfileCreateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
-    return this._client.post('/v3/sender-profiles', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
-        options?.headers,
-      ]),
-    });
+  create(params: SenderProfileCreateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
+    const { 'Idempotency-Key': idempotencyKey, ...body } = params
+    return this._client.post('/v3/sender-profiles', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -285,10 +276,9 @@ export class SenderProfiles extends APIResource {
    * a vet that has none yet. A profile on your organization's brand reads your
    * organization's vetting.
    *
-   * **There is no `campaigns` array.** Brand, campaign, and compliance documents are
-   * reported at the profile root in `compliance`. A profile running on your
-   * organization's campaign is asked for none of the campaign fields, so
-   * `compliance.campaign` carries `{ "inherit": true }` with no campaign data.
+   * Read the brand, documents and `campaigns` array under the profile's `compliance`
+   * object. Inherited campaigns can include a description, message flow and use
+   * cases from the organization.
    *
    * `api_key` is **never** returned here. It is shown once, by create.
    *
@@ -318,14 +308,11 @@ export class SenderProfiles extends APIResource {
    * provisions a sender. Folding them in here would give those fields two writers
    * and no way to say which one wins.
    *
-   * Omitting a field leaves it alone; sending `null` clears it. Those are different
-   * requests, so `{}` changes nothing and is refused rather than silently accepted —
-   * a caller who misspelt every field would otherwise get a `200` and an unchanged
-   * profile.
-   *
-   * `name` and `short_name` cannot be cleared: `short_name` is the SMS sender id, so
-   * a supplied value must be 3–11 characters of letters, numbers and spaces with at
-   * least one letter.
+   * Supply at least one change. Omitted fields keep their values. Only `description`
+   * can be cleared with `null`. A supplied `name` must be nonblank and at most 200
+   * characters. `notifications` cannot be cleared. `short_name` is the SMS sender
+   * ID, so a supplied value must be 3–11 characters of letters, numbers and spaces
+   * with at least one letter.
    *
    * Returns the profile as `GET /v3/sender-profiles/{id}` would, so the result of
    * the change needs no second call to see.
@@ -338,20 +325,9 @@ export class SenderProfiles extends APIResource {
    *   );
    * ```
    */
-  update(
-    id: string,
-    params: SenderProfileUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfSenderProfile> {
-    const { 'Idempotency-Key': idempotencyKey, ...body } = params;
-    return this._client.patch(path`/v3/sender-profiles/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined) },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: SenderProfileUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfSenderProfile> {
+    const { 'Idempotency-Key': idempotencyKey, ...body } = params
+    return this._client.patch(path`/v3/sender-profiles/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -379,14 +355,8 @@ export class SenderProfiles extends APIResource {
    * }
    * ```
    */
-  list(
-    query: SenderProfileListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
-    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, {
-      query,
-      ...options,
-    });
+  list(query: SenderProfileListParams | null | undefined = {}, options?: RequestOptions): PagePromise<SenderProfilesSenderProfilesPage, SenderProfile> {
+    return this._client.getAPIList('/v3/sender-profiles', SenderProfilesPage<SenderProfile>, { query, ...options });
   }
 
   /**
@@ -398,12 +368,11 @@ export class SenderProfiles extends APIResource {
    *
    * ## What it releases
    *
-   * Anything the profile still held goes with it. A **phone number** returns to our
-   * inventory and can be given to whoever asks next — it does not stay reserved for
-   * you, and getting the same number back afterwards is not something we can
-   * promise. A **WhatsApp account of its own** is deregistered from Meta. Its
-   * routing rules stop being used, so nothing sends through the profile after this
-   * call.
+   * Resource cleanup is best effort. Released numbers can be reassigned. A number
+   * can stay assigned if cleanup fails. WhatsApp deregistration at Meta is attempted
+   * only for the last live account using the number and can fail independently. With
+   * `sandbox: true`, the API checks profile ownership and skips deletion and
+   * cleanup.
    *
    * A profile that only inherits from its organization holds nothing of its own and
    * releases nothing.
@@ -425,15 +394,12 @@ export class SenderProfiles extends APIResource {
    * );
    * ```
    */
-  delete(id: string, options?: RequestOptions): APIPromise<void> {
-    return this._client.delete(path`/v3/sender-profiles/${id}`, {
-      ...options,
-      headers: buildHeaders([{ Accept: '*/*' }, options?.headers]),
-    });
+  delete(id: string, body: SenderProfileDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    return this._client.delete(path`/v3/sender-profiles/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*'}, options?.headers]) });
   }
 }
 
-export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>;
+export type SenderProfilesSenderProfilesPage = SenderProfilesPage<SenderProfile>
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -713,8 +679,6 @@ export interface SenderProfileChannels {
  * allowed.
  */
 export interface SenderProfileRcs {
-  description: string;
-
   agent_use_case?: string | null;
 
   banner_url?: string | null;
@@ -738,6 +702,8 @@ export interface SenderProfileRcs {
   customer_support_email?: string | null;
 
   customer_support_phone_number?: string | null;
+
+  description?: string;
 
   display_name?: string | null;
 
@@ -792,14 +758,14 @@ export interface SenderProfileRcs {
  */
 export interface SenderProfileSMS {
   /**
-   * ISO 3166-1 alpha-2 country the sender operates in, e.g. US.
+   * Two-letter country code after trimming.
    */
   country: string;
 
   /**
    * The area codes to put this sender in, in your own order of preference, e.g.
-   * ["415", "628"] for the US or ["20"] for London. Omit it and a number is claimed
-   * anywhere in the country.
+   * ["415", "628"] for the US or ["20"] for London. An empty list is treated as
+   * absent. Blank entries are dropped.
    *
    * Ordered, and the order is the request. The claim tries each code in turn and
    * stops at the first that yields a number. Nothing sorts the list and a code
@@ -826,8 +792,9 @@ export interface SenderProfileSMS {
   area_codes?: Array<string> | null;
 
   /**
-   * Sender type: LOCAL, MOBILE, TEN_DLC, TOLL_FREE, SHORT_CODE or ALPHANUMERIC.
-   * 10DLC is accepted as a synonym of TEN_DLC. Availability varies by country.
+   * Provisionable types: LOCAL, TEN_DLC (alias 10DLC) and ALPHANUMERIC, subject to
+   * country availability. MOBILE, TOLL_FREE and SHORT_CODE return 422 on profile
+   * creation.
    */
   number_type?: string | null;
 
@@ -841,7 +808,8 @@ export interface SenderProfileSMS {
    * validated against country the same way area_codes is and may appear once, and at
    * most one entry may leave area_code out. US TEN_DLC numbers are assigned when the
    * campaign is approved, not at request time. Not available when the profile
-   * inherits the organization's campaign.
+   * inherits the organization's campaign. The sum of all quantities must not
+   * exceed 49.
    */
   numbers?: Array<SMSAPI.SMSNumberRequest> | null;
 
@@ -961,8 +929,8 @@ export interface SenderProfileCreateParams {
 
   /**
    * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
   compliance?: SMSAPI.MarketCompliance;
 
@@ -984,8 +952,8 @@ export interface SenderProfileCreateParams {
   notifications?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -996,9 +964,10 @@ export interface SenderProfileCreateParams {
   short_name?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }
@@ -1022,8 +991,8 @@ export interface SenderProfileUpdateParams {
   notifications?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -1033,14 +1002,24 @@ export interface SenderProfileUpdateParams {
   short_name?: string | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }
 
-export interface SenderProfileListParams extends SenderProfilesPageParams {}
+export interface SenderProfileListParams extends SenderProfilesPageParams {
+}
+
+export interface SenderProfileDeleteParams {
+  /**
+   * Set to true to simulate this change. Validation can read live data. Rate limits
+   * and replay handling still apply.
+   */
+  sandbox?: boolean;
+}
 
 export declare namespace SenderProfiles {
   export {
@@ -1058,5 +1037,6 @@ export declare namespace SenderProfiles {
     type SenderProfileCreateParams as SenderProfileCreateParams,
     type SenderProfileUpdateParams as SenderProfileUpdateParams,
     type SenderProfileListParams as SenderProfileListParams,
+    type SenderProfileDeleteParams as SenderProfileDeleteParams
   };
 }

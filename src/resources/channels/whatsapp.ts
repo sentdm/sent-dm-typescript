@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as WhatsappAPI from './whatsapp';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -23,7 +24,8 @@ export class Whatsapp extends APIResource {
   /**
    * Connects a WhatsApp Business Account shared with us through a Multi-Partner
    * Solution to the calling sender profile. Send `x-profile-id` for the profile the
-   * account belongs to.
+   * account belongs to. Sandbox checks the profile and simulates the connection
+   * without contacting Meta.
    *
    * **Two fields, because everything else is derived.** `waba_id` says which of your
    * organization's shared accounts this is — you hold one per client, and nothing
@@ -58,18 +60,8 @@ export class Whatsapp extends APIResource {
    * ```
    */
   create(params: WhatsappCreateParams, options?: RequestOptions): APIPromise<APIResponseOfWhatsappChannel> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/channels/whatsapp', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/channels/whatsapp', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -78,7 +70,8 @@ export class Whatsapp extends APIResource {
  */
 export interface APIResponseOfWhatsappChannel {
   /**
-   * The profile's WhatsApp account. Its status is Meta's verification state.
+   * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
+   * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
    */
   data?: WhatsappChannel | null;
 
@@ -99,18 +92,19 @@ export interface APIResponseOfWhatsappChannel {
 }
 
 /**
- * The profile's WhatsApp account. Its status is Meta's verification state.
+ * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
+ * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
  */
 export interface WhatsappChannel {
   /**
-   * Derived from the organization's shared-account listing, like SolutionId.
+   * Owner business from the organization's shared-account listing.
    */
   owner_business_id?: string | null;
 
   /**
    * The Meta phone-number id the profile sends from, or null when the account is
-   * connected but no number has been named yet — which is what a provisioning status
-   * means here.
+   * connected but no number has been named yet. Select a number to resolve
+   * ACTION_NEEDED.
    */
   phone_number_id?: string | null;
 
@@ -129,9 +123,8 @@ export interface WhatsappChannel {
   reason_code?: string | null;
 
   /**
-   * Derived, not echoed. The request no longer accepts this — it is read off the
-   * organization's shared-account listing at connect time and reported back so a
-   * caller can see which partnership the account actually arrived through.
+   * The organization's recorded solution for a shared account. Null for its own
+   * account.
    */
   solution_id?: string | null;
 
@@ -139,6 +132,21 @@ export interface WhatsappChannel {
    * Read-only. Never carries a token — the row holds that and it is not returned.
    * ACTION_NEEDED when no account is connected or the account has no phone number:
    * both are yours to do.
+   *
+   * - `PROVISIONING` - We are working on it and there is nothing for you to do — a
+   *   number is being procured, or a registration is being assembled. Minutes to
+   *   hours.
+   * - `ACTION_NEEDED` - **Waiting on you.** Something the market asks for has not
+   *   been supplied, a regulator rejected what was, or we have asked you to correct
+   *   and resubmit your identity data. Nothing progresses until you act. For an SMS
+   *   market, `GET /v3/channels/sms/{country}/{type}` names what it wants and
+   *   `PATCH` on the same path supplies it — compliance values, documents and
+   *   numbers alike.
+   * - `PENDING_REVIEW` - Legacy value retained for compatibility.
+   * - `ACTIVE` - Can carry traffic now. A channel a sender profile runs on its
+   *   organization's reads `ACTIVE` too — it sends, which is what the field is
+   *   about.
+   * - `INACTIVE` - Legacy value retained for compatibility.
    */
   status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | 'INACTIVE' | null;
 
@@ -158,8 +166,8 @@ export interface WhatsappCreateParams {
   phone_number_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -171,16 +179,16 @@ export interface WhatsappCreateParams {
   waba_id?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -189,6 +197,6 @@ export declare namespace Whatsapp {
   export {
     type APIResponseOfWhatsappChannel as APIResponseOfWhatsappChannel,
     type WhatsappChannel as WhatsappChannel,
-    type WhatsappCreateParams as WhatsappCreateParams,
+    type WhatsappCreateParams as WhatsappCreateParams
   };
 }

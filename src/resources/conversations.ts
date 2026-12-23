@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as ConversationsAPI from './conversations';
 import * as MessagesAPI from './messages';
 import { MessagesConversationsPage } from './messages';
 import * as WebhooksAPI from './webhooks';
@@ -18,8 +19,8 @@ import { path } from '../internal/utils/path';
  */
 export class Conversations extends APIResource {
   /**
-   * Retrieves a paginated list of the authenticated customer's messages across all
-   * conversations, ordered by created date (most recent first).
+   * Lists messages across conversations, newest first. Recent messages can take a
+   * moment to appear. Excludes WhatsApp Business app echoes and imported history.
    *
    * @example
    * ```ts
@@ -29,24 +30,14 @@ export class Conversations extends APIResource {
    * }
    * ```
    */
-  list(
-    params: ConversationListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/conversations', ConversationsPage<MessagesAPI.Message>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: ConversationListParams | null | undefined = {}, options?: RequestOptions): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/conversations', ConversationsPage<MessagesAPI.Message>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Retrieves a paginated list of the messages in a single conversation (scoped to
-   * the authenticated customer), ordered by created date (most recent first).
+   * Lists the authenticated customer's messages in one conversation, newest first.
+   * Excludes WhatsApp Business app echoes and imported history.
    *
    * @example
    * ```ts
@@ -58,20 +49,9 @@ export class Conversations extends APIResource {
    * }
    * ```
    */
-  listMessages(
-    id: string,
-    params: ConversationListMessagesParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList(path`/v3/conversations/${id}`, ConversationsPage<MessagesAPI.Message>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  listMessages(id: string, params: ConversationListMessagesParams | null | undefined = {}, options?: RequestOptions): PagePromise<MessagesConversationsPage, MessagesAPI.Message> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList(path`/v3/conversations/${id}`, ConversationsPage<MessagesAPI.Message>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -117,18 +97,16 @@ export interface ConversationMessagesList {
 
 export interface ConversationListParams extends ConversationsPageParams {
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ConversationListMessagesParams extends ConversationsPageParams {
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -138,8 +116,8 @@ export declare namespace Conversations {
     type APIResponseOfConversationMessagesList as APIResponseOfConversationMessagesList,
     type ConversationMessagesList as ConversationMessagesList,
     type ConversationListParams as ConversationListParams,
-    type ConversationListMessagesParams as ConversationListMessagesParams,
+    type ConversationListMessagesParams as ConversationListMessagesParams
   };
 }
 
-export { type MessagesConversationsPage };
+export { type MessagesConversationsPage }

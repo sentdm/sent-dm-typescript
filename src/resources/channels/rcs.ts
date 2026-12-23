@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as RcsAPI from './rcs';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -68,10 +69,9 @@ export class Rcs extends APIResource {
    * Returns **the agent** — the form as stored, plus `id` and `status`. Not your
    * other channels, which this call cannot have changed.
    *
-   * `status` is `PROVISIONING` until the agent is handed to the carriers and
-   * approved. **`GET /v3/channels` reports `rcs: null` until then** — a channel row
-   * is what routing reads to decide you are sendable, and writing one for an
-   * unapproved agent would claim a channel that cannot carry traffic.
+   * The agent starts in `PROVISIONING`. It can appear in `GET /v3/channels` at
+   * carrier handoff, with `PENDING_REVIEW` during verification or launch. Wait for
+   * `ACTIVE` before sending.
    *
    * Send `x-profile-id` with an organization key to ask for one of your profiles'
    * agents.
@@ -83,18 +83,8 @@ export class Rcs extends APIResource {
    * ```
    */
   create(params: RcCreateParams, options?: RequestOptions): APIPromise<APIResponseOfRcsAgent> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/channels/rcs', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/channels/rcs', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -251,7 +241,7 @@ export interface RcsAgent {
    * status still reads, and an agent not yet handed over reads PROVISIONING rather
    * than pending a review nobody has started.
    */
-  status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | 'INACTIVE' | null;
+  status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | null;
 
   stop_message?: string | null;
 
@@ -294,9 +284,9 @@ export interface RcCreateParams {
   brand_name?: string;
 
   /**
-   * Body param: The brand's own number. Also becomes the agent's canonical sending
-   * number for routing, which is why it is normalised to E.164 rather than stored as
-   * sent.
+   * Body param: Brand number with surrounding whitespace trimmed. The routing
+   * phone_number also gets a leading plus when missing. Embedded spaces and
+   * punctuation are preserved.
    */
   brand_phone_number?: string;
 
@@ -380,8 +370,8 @@ export interface RcCreateParams {
   sample_messages?: Array<string>;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -406,16 +396,16 @@ export interface RcCreateParams {
   website_url?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -425,6 +415,6 @@ export declare namespace Rcs {
     type APIResponseOfRcsAgent as APIResponseOfRcsAgent,
     type RcsAddress as RcsAddress,
     type RcsAgent as RcsAgent,
-    type RcCreateParams as RcCreateParams,
+    type RcCreateParams as RcCreateParams
   };
 }

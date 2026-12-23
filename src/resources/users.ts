@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as UsersAPI from './users';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -15,7 +16,8 @@ import { path } from '../internal/utils/path';
 export class Users extends APIResource {
   /**
    * Retrieves detailed information about a specific user in an organization or
-   * profile. Requires developer role or higher.
+   * profile. Any account role can read a member. The owner entry in the list uses
+   * the account ID and has no membership record here.
    *
    * @example
    * ```ts
@@ -24,49 +26,34 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  retrieve(
-    userID: string,
-    params: UserRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfUser> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/users/${userID}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(userID: string, params: UserRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfUser> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/users/${userID}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Retrieves all users who have access to the organization or profile identified by
-   * the API key, including their roles and status. Shows invited users (pending
-   * acceptance) and active users. Requires developer role or higher.
+   * Lists users of the selected account, including pending invitations. Any account
+   * role can read the list. The first entry represents the owner and uses the
+   * account ID. It cannot be managed through the individual user routes.
    *
    * @example
    * ```ts
    * const apiResponseOfUsersList = await client.users.list();
    * ```
    */
-  list(
-    params: UserListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfUsersList> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get('/v3/users', {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: UserListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfUsersList> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get('/v3/users', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
    * Sends an invitation to a user to join the organization or profile with a
-   * specific role. Requires admin role. The user will receive an invitation email
-   * with a token to accept. Invitation tokens expire after 7 days.
+   * specific role. Requires an owner, an admin or an admin API key. A successful
+   * response records the invitation; email delivery is asynchronous. Tokens expire
+   * after 7 days. Reinviting a pending member replaces the token and updates the
+   * role, keeping the original ID and creation time. An email that is already an
+   * active member is refused with 409, and their role is changed with PATCH
+   * /v3/users/{userId}.
    *
    * @example
    * ```ts
@@ -74,23 +61,14 @@ export class Users extends APIResource {
    * ```
    */
   invite(params: UserInviteParams, options?: RequestOptions): APIPromise<APIResponseOfUser> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/users', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/users', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Removes a user's access to an organization or profile. Requires admin role. You
-   * cannot remove yourself or remove the last admin.
+   * Removes a user's access to an organization or profile. Requires admin role: a
+   * signed-in admin, or an API key issued with the admin role. You cannot remove
+   * yourself or remove the last admin.
    *
    * @example
    * ```ts
@@ -99,21 +77,15 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  remove(userID: string, params: UserRemoveParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/users/${userID}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  remove(userID: string, params: UserRemoveParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/users/${userID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Updates a user's role in the organization or profile. Requires admin role. You
-   * cannot change your own role or demote the last admin.
+   * Updates a user's role in the organization or profile. Requires admin role: a
+   * signed-in admin, or an API key issued with the admin role. You cannot change
+   * your own role or demote the last admin.
    *
    * @example
    * ```ts
@@ -122,23 +94,9 @@ export class Users extends APIResource {
    * );
    * ```
    */
-  updateRole(
-    userID: string,
-    params: UserUpdateRoleParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfUser> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.patch(path`/v3/users/${userID}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  updateRole(userID: string, params: UserUpdateRoleParams, options?: RequestOptions): APIPromise<APIResponseOfUser> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/users/${userID}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -233,7 +191,8 @@ export interface UserResponse {
   name?: string;
 
   /**
-   * User role in the organization: admin, billing, developer
+   * Account role: admin, billing, developer or owner. Only the user list includes
+   * the owner.
    */
   role?: string;
 
@@ -265,16 +224,16 @@ export interface UsersList {
 
 export interface UserRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface UserListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -296,37 +255,36 @@ export interface UserInviteParams {
   role?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface UserRemoveParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -338,22 +296,22 @@ export interface UserUpdateRoleParams {
   role?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -368,6 +326,6 @@ export declare namespace Users {
     type UserListParams as UserListParams,
     type UserInviteParams as UserInviteParams,
     type UserRemoveParams as UserRemoveParams,
-    type UserUpdateRoleParams as UserUpdateRoleParams,
+    type UserUpdateRoleParams as UserUpdateRoleParams
   };
 }

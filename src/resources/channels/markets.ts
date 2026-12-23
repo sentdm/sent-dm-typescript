@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as MarketsAPI from './markets';
 import * as WebhooksAPI from '../webhooks';
 import * as SMSAPI from './sms/sms';
 import { APIPromise } from '../../core/api-promise';
@@ -72,25 +73,15 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfChannelMarket =
-   *   await client.channels.markets.retrieve('ten_dlc', {
+   *   await client.channels.markets.retrieve('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
    *   });
    * ```
    */
-  retrieve(
-    type: string,
-    params: MarketRetrieveParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfChannelMarket> {
-    const { channel, country, 'x-profile-id': xProfileID } = params;
-    return this._client.get(path`/v3/channels/${channel}/${country}/${type}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(type: string, params: MarketRetrieveParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+    const { channel, country, 'x-profile-id': xProfileID } = params
+    return this._client.get(path`/v3/channels/${channel}/${country}/${type}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -116,12 +107,13 @@ export class Markets extends APIResource {
    * { "compliance": { "brand": { "contact_phone": "+12125550123" } } }
    * ```
    *
-   * | Body                           | Effect                                                       |
-   * | ------------------------------ | ------------------------------------------------------------ |
-   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own |
-   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own              |
-   * | `"brand": null`                | the same thing, said the short way                           |
-   * | key omitted                    | left exactly as it is                                        |
+   * | Body                           | Effect                                                                                                                  |
+   * | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+   * | `"brand": { … }`               | supplies or corrects the identity, and takes one of your own                                                            |
+   * | `"brand": { "field": null }`   | clears that field of your own; a field the brand must have is `400`                                                     |
+   * | `"brand": { "inherit": true }` | runs on your organization's, giving up your own: `409` once it is in review or has campaigns, `400` for an organization |
+   * | `"brand": null`                | the same thing, said the short way                                                                                      |
+   * | key omitted                    | left exactly as it is                                                                                                   |
    *
    * The brand read on this path, its `id` and `vetting` included, can be sent back
    * unchanged: both are read-only and ignored.
@@ -173,35 +165,15 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfChannelMarket =
-   *   await client.channels.markets.update('ten_dlc', {
+   *   await client.channels.markets.update('TEN_DLC', {
    *     channel: 'sms',
    *     country: 'US',
    *   });
    * ```
    */
-  update(
-    type: string,
-    params: MarketUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfChannelMarket> {
-    const {
-      channel,
-      country,
-      'Idempotency-Key': idempotencyKey,
-      'x-profile-id': xProfileID,
-      ...body
-    } = params;
-    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  update(type: string, params: MarketUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -221,19 +193,9 @@ export class Markets extends APIResource {
    *   await client.channels.markets.list('channel');
    * ```
    */
-  list(
-    channel: string,
-    params: MarketListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfListOfChannelMarket> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/channels/${channel}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(channel: string, params: MarketListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfChannelMarket> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/channels/${channel}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -278,29 +240,9 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  addNumbers(
-    type: string,
-    params: MarketAddNumbersParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfChannelMarket> {
-    const {
-      channel,
-      country,
-      'Idempotency-Key': idempotencyKey,
-      'x-profile-id': xProfileID,
-      ...body
-    } = params;
-    return this._client.post(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          'Idempotency-Key': idempotencyKey,
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  addNumbers(type: string, params: MarketAddNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{'Idempotency-Key': idempotencyKey, ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -317,24 +259,13 @@ export class Markets extends APIResource {
    * const apiResponseOfMarketNumbers =
    *   await client.channels.markets.listNumbers('type', {
    *     channel: 'channel',
-   *     country: 'country',
+   *     country: 'se',
    *   });
    * ```
    */
-  listNumbers(
-    type: string,
-    params: MarketListNumbersParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfMarketNumbers> {
-    const { channel, country, 'x-profile-id': xProfileID, ...query } = params;
-    return this._client.get(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  listNumbers(type: string, params: MarketListNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfMarketNumbers> {
+    const { channel, country, 'x-profile-id': xProfileID, ...query } = params
+    return this._client.get(path`/v3/channels/${channel}/${country}/${type}/numbers`, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -376,29 +307,9 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  replaceNumbers(
-    type: string,
-    params: MarketReplaceNumbersParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfChannelMarket> {
-    const {
-      channel,
-      country,
-      'Idempotency-Key': idempotencyKey,
-      'x-profile-id': xProfileID,
-      ...body
-    } = params;
-    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}/numbers`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  replaceNumbers(type: string, params: MarketReplaceNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+    const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -548,7 +459,7 @@ export interface ChannelMarket {
 
   /**
    * Where this market's sender stands, in terms of who is holding it up —
-   * PROVISIONING, ACTION_NEEDED, PENDING_REVIEW or ACTIVE. Read-only.
+   * PROVISIONING, ACTION_NEEDED, PENDING_REVIEW, ACTIVE or INACTIVE. Read-only.
    *
    * Resolved rather than reported raw: a live sender reads ACTIVE whatever it still
    * owes, a market with outstanding requirements or an open resubmission request
@@ -574,6 +485,11 @@ export interface MarketNumber {
    * The campaign the number belongs to (US TEN_DLC); null otherwise.
    */
   campaign_id?: string | null;
+
+  /**
+   * Sender UUID for agent channels.sender_ids. Omitted while assignment is pending.
+   */
+  sender_id?: string | null;
 
   /**
    * The number, or the sender id; null until it is assigned.
@@ -621,9 +537,8 @@ export interface MarketRetrieveParams {
   country: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -641,8 +556,8 @@ export interface MarketUpdateParams {
 
   /**
    * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
   compliance?: SMSAPI.MarketCompliance;
 
@@ -652,26 +567,26 @@ export interface MarketUpdateParams {
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 
-  [k: string]: unknown;
+[k: string]: unknown
 }
 
 export interface MarketListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -695,14 +610,15 @@ export interface MarketAddNumbersParams {
    *
    * POST adds them to what the market or campaign already asks for; PATCH replaces
    * that list with them, and has to cover every number already held, since none is
-   * ever released.
+   * ever released. The sum of all quantities must not exceed 49.
    */
-  numbers: Array<SMSAPI.SMSNumberRequest | null>;
+  numbers: Array<SMSAPI.SMSNumberRequest>;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key': string;
 
@@ -714,15 +630,14 @@ export interface MarketAddNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -746,9 +661,8 @@ export interface MarketListNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -772,9 +686,9 @@ export interface MarketReplaceNumbersParams {
    *
    * POST adds them to what the market or campaign already asks for; PATCH replaces
    * that list with them, and has to cover every number already held, since none is
-   * ever released.
+   * ever released. The sum of all quantities must not exceed 49.
    */
-  numbers: Array<SMSAPI.SMSNumberRequest | null>;
+  numbers: Array<SMSAPI.SMSNumberRequest>;
 
   /**
    * Body param: The campaign to add the numbers to, as campaigns[].id reports it.
@@ -784,22 +698,22 @@ export interface MarketReplaceNumbersParams {
   campaign_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -817,6 +731,6 @@ export declare namespace Markets {
     type MarketListParams as MarketListParams,
     type MarketAddNumbersParams as MarketAddNumbersParams,
     type MarketListNumbersParams as MarketListNumbersParams,
-    type MarketReplaceNumbersParams as MarketReplaceNumbersParams,
+    type MarketReplaceNumbersParams as MarketReplaceNumbersParams
   };
 }

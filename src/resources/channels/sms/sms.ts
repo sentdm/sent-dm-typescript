@@ -1,16 +1,10 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
+import * as SMSAPI from './sms';
 import * as MarketsAPI from '../markets';
 import * as TenDlcAPI from './ten-dlc';
-import {
-  TenDlc,
-  TenDlcAddCampaignParams,
-  TenDlcCampaignUseCase,
-  TenDlcListCampaignsParams,
-  TenDlcListCampaignsResponse,
-  TenDlcUpdateCampaignParams,
-} from './ten-dlc';
+import { TenDlc, TenDlcAddCampaignParams, TenDlcCampaignUseCase, TenDlcListCampaignsParams, TenDlcListCampaignsResponse, TenDlcUpdateCampaignParams } from './ten-dlc';
 import { APIPromise } from '../../../core/api-promise';
 import { buildHeaders } from '../../../internal/headers';
 import { RequestOptions } from '../../../internal/request-options';
@@ -120,9 +114,15 @@ export class SMS extends APIResource {
    * sender type in a country you already send in is fine** — `US TOLL_FREE`
    * alongside `US TEN_DLC` is the ordinary case. Two of the same type is not.
    *
-   * One exception: while a market's sender type is still unassigned, adding any type
-   * to that country is `409`, because the market you have may be about to become the
-   * one you asked for.
+   * An unassigned market normally blocks a second request in that country with
+   * `409`. US `TEN_DLC` can take over an unassigned US market. Supplying an
+   * inherited identity can return `400`. Otherwise this call opens the market in its
+   * place as for a customer with no US market. Only when the brand is already
+   * submitted for review and no campaign is held or inherited is the market recorded
+   * as `TEN_DLC` and answered `409` instead, naming the routes that complete it —
+   * `PATCH /v3/channels/sms/US/TEN_DLC` for the brand and
+   * `POST /v3/channels/sms/US/TEN_DLC/campaigns` for the campaign; a campaign in the
+   * request is not read then.
    *
    * Returns **the market**, in the shape `GET` and `PATCH` on
    * `/v3/channels/sms/{country}/{type}` use — so what this answers can be read back
@@ -142,29 +142,16 @@ export class SMS extends APIResource {
    *   });
    * ```
    */
-  create(
-    params: SMSCreateParams,
-    options?: RequestOptions,
-  ): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/channels/sms', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  create(params: SMSCreateParams, options?: RequestOptions): APIPromise<MarketsAPI.APIResponseOfChannelMarket> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/channels/sms', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
 /**
  * The compliance values a market registers with. `brand` and `campaign` apply to
- * US `TEN_DLC`; other markets fill this map with the document keys their own
- * requirements name.
+ * US `TEN_DLC`; other markets use keys from their own requirements for answers.
+ * Upload files separately.
  */
 export interface MarketCompliance {
   /**
@@ -388,12 +375,12 @@ export namespace MarketCompliance {
     use_cases?: Array<Campaign.UseCase>;
 
     /**
-     * Expected monthly volume. Required whenever the campaign's fields are written. A
-     * whole number of messages, e.g. 1000 or 10000. Decides how the campaign registers
-     * and which fee tier applies: below the low-volume threshold it registers as
-     * LOW_VOLUME with sub-use-cases, above it as a single use case or MIXED. Omitting
-     * it registers the campaign at the higher-fee standard tier. Required when
-     * `compliance.campaign.inherit != true`, whenever its block is written.
+     * Expected monthly volume. Required when submitting a campaign. Omit on a partial
+     * update to keep the stored value. A whole number of messages, e.g. 1000 or 10000.
+     * Decides how the campaign registers and which fee tier applies: below the
+     * low-volume threshold it registers as LOW_VOLUME with sub-use-cases, above it as
+     * a single use case or MIXED. Required when `compliance.campaign.inherit != true`,
+     * whenever its block is written.
      */
     volume?: string;
   }
@@ -412,18 +399,7 @@ export namespace MarketCompliance {
        * Use case. What this entry sends. MIXED and LOW_VOLUME are refused — volume
        * decides those.
        */
-      use_case:
-        | 'MARKETING'
-        | 'ACCOUNT_NOTIFICATION'
-        | 'CUSTOMER_CARE'
-        | 'FRAUD_ALERT'
-        | '2FA'
-        | 'DELIVERY_NOTIFICATION'
-        | 'SECURITY_ALERT'
-        | 'M2M'
-        | 'HIGHER_EDUCATION'
-        | 'POLLING_VOTING'
-        | 'PUBLIC_SERVICE_ANNOUNCEMENT';
+      use_case: 'MARKETING' | 'ACCOUNT_NOTIFICATION' | 'CUSTOMER_CARE' | 'FRAUD_ALERT' | '2FA' | 'DELIVERY_NOTIFICATION' | 'SECURITY_ALERT' | 'M2M' | 'HIGHER_EDUCATION' | 'POLLING_VOTING' | 'PUBLIC_SERVICE_ANNOUNCEMENT';
     }
   }
 }
@@ -445,6 +421,12 @@ export interface SMSNumber {
    * a campaign inherited from the organization.
    */
   campaign_id?: string | null;
+
+  /**
+   * The sender row's UUID, usable in channels.sender_ids; null while the number is
+   * still owed.
+   */
+  sender_id?: string | null;
 
   /**
    * The number, or null while it is still to be assigned.
@@ -479,7 +461,7 @@ export interface SMSNumberRequest {
  * One campaign a market registers, as the customer supplied it, with `inherit`
  * saying whose it is.
  */
-export type SuppliedCampaign = { [key: string]: unknown };
+export type SuppliedCampaign = { [key: string]: unknown }
 
 /**
  * What a market has been given: the identity it registers under, its programme,
@@ -573,7 +555,7 @@ export interface SuppliedCompliance {
    */
   documents?: Array<SuppliedDocument> | null;
 
-  [k: string]: unknown;
+[k: string]: unknown
 }
 
 /**
@@ -637,10 +619,15 @@ export interface SMSCreateParams {
 
   /**
    * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
   compliance?: MarketCompliance;
+
+  /**
+   * Body param: ISO 3166-1 alpha-2 country.
+   */
+  country?: string;
 
   /**
    * Body param: The numbers to assign, one entry per area code, e.g. [{"area_code":
@@ -650,16 +637,16 @@ export interface SMSCreateParams {
    *
    * Only with LOCAL or TEN_DLC, and not together with area_codes. Each area code is
    * validated against country the same way area_codes is and may appear once, and at
-   * most one entry may leave area_code out. On a LOCAL market you already hold, this
-   * adds the numbers to it. US TEN_DLC numbers are assigned when the campaign is
-   * approved, not at request time. Not available when the profile inherits the
-   * organization's campaign.
+   * most one entry may leave area_code out. For an existing LOCAL market this call
+   * returns 409; add numbers at the market's /numbers route. US TEN_DLC numbers are
+   * assigned when the campaign is approved. Not available when the profile inherits
+   * the organization's campaign. The sum of all quantities must not exceed 49.
    */
   numbers?: Array<SMSNumberRequest> | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -671,16 +658,16 @@ export interface SMSCreateParams {
   sender_value?: string | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -695,7 +682,7 @@ export declare namespace SMS {
     type SuppliedCampaign as SuppliedCampaign,
     type SuppliedCompliance as SuppliedCompliance,
     type SuppliedDocument as SuppliedDocument,
-    type SMSCreateParams as SMSCreateParams,
+    type SMSCreateParams as SMSCreateParams
   };
 
   export {
@@ -704,6 +691,6 @@ export declare namespace SMS {
     type TenDlcListCampaignsResponse as TenDlcListCampaignsResponse,
     type TenDlcAddCampaignParams as TenDlcAddCampaignParams,
     type TenDlcListCampaignsParams as TenDlcListCampaignsParams,
-    type TenDlcUpdateCampaignParams as TenDlcUpdateCampaignParams,
+    type TenDlcUpdateCampaignParams as TenDlcUpdateCampaignParams
   };
 }

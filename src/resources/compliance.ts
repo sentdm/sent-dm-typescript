@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as ComplianceAPI from './compliance';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -28,15 +29,10 @@ export class Compliance extends APIResource {
    *
    * ## Channel
    *
-   * `channel` is `sms`, `whatsapp` or `rcs`, and **defaults to `sms`** — so a caller
-   * that omits it gets exactly what this endpoint has always returned.
-   *
-   * `sms` is the only one answered today; the other two are `501` until their
-   * requirements are declared. They are refused rather than answered with an empty
-   * requirement set, because empty would say the channel demands nothing, and both
-   * demand plenty — WhatsApp a business verification and a display name review, RCS
-   * a carrier approval. Saying "not yet" is the true answer and the same one
-   * `POST /v3/sender-profiles` gives for `channels.whatsapp`.
+   * Only `sms` (the default) has published requirements here. Recognized
+   * alternatives including `mms`, `whatsapp` and `rcs` return 501. An unknown
+   * nonblank country can return 200 with an empty list and `required: false`. That
+   * result does not establish market availability.
    *
    * `type` is an SMS sender type, and SMS is the only channel whose senders have
    * one.
@@ -64,7 +60,8 @@ export class Compliance extends APIResource {
    * body is meant to be sent: a null value counts as not supplied, so posting a step
    * verbatim comes back naming every blank you left. `attachments[]` lists files to
    * send as multipart on the channel call, each under the field name given — a file
-   * cannot be a JSON value, so documents are never listed in `compliance[]`.
+   * cannot be a JSON value, so documents are never listed in the `compliance`
+   * object.
    *
    * Every step is a call for whoever holds the key. To set a **sender profile** up
    * instead, send the same requests with the `x-profile-id` header naming it; there
@@ -72,7 +69,7 @@ export class Compliance extends APIResource {
    *
    * ## `requirements[]` — what each value means
    *
-   * Each entry names a key for the `compliance` array, its value type, and whether
+   * Each entry names a key for the `compliance` object, its value type, and whether
    * it is required. `required_when` marks values needed only in certain cases —
    * evaluate it against your own payload, e.g. `brand.entity_type == PUBLIC_PROFIT`.
    * `options` lists accepted values where the market constrains them, and `label` is
@@ -90,19 +87,9 @@ export class Compliance extends APIResource {
    *
    * @deprecated
    */
-  retrieveRequirements(
-    params: ComplianceRetrieveRequirementsParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfComplianceRequirements> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.get('/v3/compliance/requirements', {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieveRequirements(params: ComplianceRetrieveRequirementsParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfComplianceRequirements> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.get('/v3/compliance/requirements', { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -111,15 +98,14 @@ export class Compliance extends APIResource {
  */
 export interface APIResponseOfComplianceRequirements {
   /**
-   * Everything a market expects of a sender, for one channel, country and sender
-   * type.
+   * The response data (null if error)
    */
-  data?: ComplianceRequirements | null;
+  data?: ComplianceRequirements | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -265,9 +251,8 @@ export interface ComplianceRequirements {
   country?: string;
 
   /**
-   * Whether this market demands anything before a sender can be registered. When
-   * false, the compliance array may be omitted entirely and the profile is ready
-   * once provisioned.
+   * True when the requirements list is nonempty, even if every entry is optional.
+   * Supply answers in a compliance object keyed by requirement name.
    */
   required?: boolean;
 
@@ -286,18 +271,8 @@ export interface ComplianceRequirements {
   sender_id_pattern?: string | null;
 
   /**
-   * The calls that set this market up, in the order they have to be made, each
-   * carrying a body that can be sent as it stands.
-   *
-   * This is the answer to "what do I actually do". Requirements describes each value
-   * the market wants; this assembles those descriptions into the requests that
-   * supply them, so a caller — or an agent acting for one — copies a body out and
-   * sends it rather than building one from a table.
-   *
-   * The last step is always the channel itself, and it is where the regime's own
-   * values are supplied. The one before it, where there is one, is the brand a
-   * registering market files against — so it is a step of its own and the channel
-   * call refuses until it exists. A market that registers with nobody has one step.
+   * One channel step. Fill in the required values and POST to /v3/channels/sms.
+   * Include brand identity under compliance.brand in the same request when needed.
    */
   setup?: Array<ComplianceSetupStep>;
 
@@ -314,12 +289,7 @@ export interface ComplianceRequirements {
 }
 
 /**
- * One call to make, with a body that can be sent as it stands.
- *
- * The steps are ordered and the order is load-bearing: a channel that registers
- * with a regime is filed against a brand, so the brand call comes first and the
- * channel call refuses until it has been made. Doing them in order is the whole of
- * setting a market up.
+ * A channel setup request with blanks for the caller's answers.
  */
 export interface ComplianceSetupStep {
   /**
@@ -343,7 +313,8 @@ export interface ComplianceSetupStep {
   path?: string;
 
   /**
-   * What this call sets up: brand or channel.
+   * Always channel. Supply any required brand in compliance.brand on the same
+   * request.
    */
   resource?: string;
 
@@ -360,9 +331,8 @@ export interface ComplianceSetupStep {
 
 export interface ComplianceRetrieveRequirementsParams {
   /**
-   * Query param: Channel the sender is for: sms, whatsapp or rcs. Defaults to sms,
-   * which is the only one answered today — the other two are 501 until their
-   * requirements are declared.
+   * Query param: Defaults to sms. Other recognized channels, including mms, whatsapp
+   * and rcs, return 501.
    */
   channel?: string | null;
 
@@ -380,9 +350,8 @@ export interface ComplianceRetrieveRequirementsParams {
   type?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -394,6 +363,6 @@ export declare namespace Compliance {
     type ComplianceRequirement as ComplianceRequirement,
     type ComplianceRequirements as ComplianceRequirements,
     type ComplianceSetupStep as ComplianceSetupStep,
-    type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams,
+    type ComplianceRetrieveRequirementsParams as ComplianceRetrieveRequirementsParams
   };
 }

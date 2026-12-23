@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as TemplatesAPI from './templates';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { PagePromise, TemplatesPage, type TemplatesPageParams } from '../core/pagination';
@@ -27,18 +28,8 @@ export class Templates extends APIResource {
    * ```
    */
   create(params: TemplateCreateParams, options?: RequestOptions): APIPromise<APIResponseTemplate> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/templates', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/templates', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -52,19 +43,9 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  retrieve(
-    id: string,
-    params: TemplateRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseTemplate> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/templates/${id}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(id: string, params: TemplateRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseTemplate> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/templates/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -82,18 +63,16 @@ export class Templates extends APIResource {
    * PAUSED, DISABLED or REVOKED template is accepted and answers 200, but opens no
    * review and does not move the status — only the reviewer can reinstate it.
    *
-   * Editing an APPROVED template is a live edit: the new content is stored
-   * immediately, and sending `submit_for_review: true` re-opens review, which
-   * returns the affected channels to PENDING so they stop sending until they are
-   * approved again. The previously approved content is never sent during re-review.
-   * Watch the per-channel `templates` webhook events rather than assuming the
-   * template-level status.
+   * For legacy templates, save edits first and request review separately.
+   * `submit_for_review: true` submits the stored version and can return 200 without
+   * applying other edits. Changes to approved content take effect immediately.
+   * Channels in re-review stop sending until approved again. A requested
+   * AUTHENTICATION category becomes UTILITY when the new or retained definition has
+   * a header.
    *
-   * Templates provisioned by Sent (light-onboarding templates, whose names carry the
-   * reserved `sent_` prefix) are read-only: every field is refused with 400
-   * VALIDATION*001 and the detail "This template is read-only. Only 'submit for
-   * review' is allowed.", and only `submit_for_review` is accepted. A `name`
-   * starting with `sent*` is refused for the same reason — the prefix is reserved.
+   * On content-format templates, `definition` or `submit_for_review` can return 409
+   * CONFLICT*026. Protected onboarding templates can return 400 BUSINESS_030. Legacy
+   * display names reserve the `sent*` prefix.
    *
    * @example
    * ```ts
@@ -102,23 +81,9 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  update(
-    id: string,
-    params: TemplateUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseTemplate> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.put(path`/v3/templates/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: TemplateUpdateParams, options?: RequestOptions): APIPromise<APIResponseTemplate> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.put(path`/v3/templates/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -133,24 +98,17 @@ export class Templates extends APIResource {
    * }
    * ```
    */
-  list(
-    params: TemplateListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<TemplatesTemplatesPage, Template> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/templates', TemplatesPage<Template>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: TemplateListParams | null | undefined = {}, options?: RequestOptions): PagePromise<TemplatesTemplatesPage, Template> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/templates', TemplatesPage<Template>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Deletes a template by ID. Optionally, you can also delete the template from
-   * WhatsApp/Meta by setting delete_from_meta=true.
+   * Soft-deletes a template and can remove its automatic profile copies. Protected
+   * onboarding and required auto-reply templates return 400 BUSINESS_030.
+   * `delete_from_meta: true` requests best-effort Meta cleanup, skipped for
+   * non-imported drafts and previously deleted templates. A 204 confirms local
+   * deletion only.
    *
    * @example
    * ```ts
@@ -159,34 +117,27 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  delete(id: string, params: TemplateDeleteParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/templates/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  delete(id: string, params: TemplateDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/templates/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
-export type TemplatesTemplatesPage = TemplatesPage<Template>;
+export type TemplatesTemplatesPage = TemplatesPage<Template>
 
 /**
  * Standard API response envelope for all v3 endpoints
  */
 export interface APIResponseOfTemplatesList {
   /**
-   * A paginated list of templates.
+   * The response data (null if error)
    */
-  data?: TemplatesList | null;
+  data?: TemplatesList | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -204,14 +155,14 @@ export interface APIResponseOfTemplatesList {
  */
 export interface APIResponseTemplate {
   /**
-   * Template response for v3 API
+   * The response data (null if error)
    */
-  data?: Template | null;
+  data?: Template | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -307,15 +258,21 @@ export interface Template {
   channels?: Array<string> | null;
 
   /**
+   * legacy for a template with a definition, or content for one written as content
+   * (STL)
+   */
+  content_format?: string;
+
+  /**
    * When the template was created
    */
   created_at?: string;
 
   /**
-   * Complete definition of a message template including header, body, footer, and
-   * buttons
+   * The template's content per channel, in the shape a create or an update takes, so
+   * a caller can read what the template says before it sends it.
    */
-  definition?: TemplateDefinition | null;
+  definition?: TemplateDefinition | unknown | null;
 
   /**
    * Whether the template is published and active
@@ -333,6 +290,12 @@ export interface Template {
   name?: string;
 
   /**
+   * List and detail reads can return a newer version awaiting review (PENDING) or
+   * rejected (REJECTED). Null otherwise, including on creation and update.
+   */
+  pending?: Template.SentDmServicesEndpointsCustomerApIv3TemplatesResponsesTemplatePendingVersionResponse | unknown | null;
+
+  /**
    * The template's slug: a stable, URL-safe name a send can use in place of the id
    * (template.slug on POST /v3/messages). Given at creation from the name and never
    * changed.
@@ -340,8 +303,14 @@ export interface Template {
   slug?: string | null;
 
   /**
-   * Template status: DRAFT, PENDING, APPROVED, REJECTED. A template created with
-   * submit_for_review: false starts as DRAFT and stays there until it is submitted.
+   * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
+   * REVOKED. A template created with submit_for_review: false starts as DRAFT and
+   * stays there until it is submitted.
+   *
+   * Describes what the template sends, as do channels and variables: while an edit
+   * of an approved template is in review, or after it was rejected, the template
+   * stays APPROVED and keeps sending its approved content, and the edit is described
+   * by pending.
    */
   status?: string;
 
@@ -354,6 +323,28 @@ export interface Template {
    * Template variables for personalization
    */
   variables?: Array<string> | null;
+}
+
+export namespace Template {
+  /**
+   * An edit of a template that is not what the template sends yet.
+   */
+  export interface SentDmServicesEndpointsCustomerApIv3TemplatesResponsesTemplatePendingVersionResponse {
+    /**
+     * Why it was rejected
+     */
+    reason?: string | null;
+
+    /**
+     * PENDING while it is in review, REJECTED once it was rejected
+     */
+    status?: string;
+
+    /**
+     * The edit's version number
+     */
+    version?: number;
+  }
 }
 
 /**
@@ -378,42 +369,79 @@ export interface TemplateBody {
    * MMS-specific copy, a subject or attachments. When present it replaces that body
    * on MMS rather than adding to it.
    */
-  mms?: TemplateMmsBodyContent | null;
+  mms?: TemplateBody.Template | TemplateBody.Media | unknown | null;
 
   /**
    * The shared body, used for every channel. One half of the choice described above.
    */
-  multiChannel?: TemplateBodyContent | null;
+  multiChannel?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
 
   /**
    * RCS-specific copy that overrides the chosen strategy for RCS only. The one true
    * override: optional on top of either strategy, but it cannot be the only body
    * present. Its length cap is the higher one described on Template.
    */
-  rcs?: TemplateBodyContent | null;
+  rcs?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
 
   /**
    * The SMS body. It does not override multiChannel, it replaces it.
    */
-  sms?: TemplateBodyContent | null;
+  sms?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
 
   /**
    * The WhatsApp body. It does not override multiChannel, it replaces it.
    */
-  whatsapp?: TemplateBodyContent | null;
+  whatsapp?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
+}
+
+export namespace TemplateBody {
+  export interface Template {
+    template: string;
+  }
+
+  export interface Media {
+    media: Array<unknown>;
+  }
+
+  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
+    template: string;
+  }
+
+  export interface Template {
+    template: string;
+  }
+
+  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
+    template: string;
+  }
+
+  export interface Template {
+    template: string;
+  }
+
+  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
+    template: string;
+  }
+
+  export interface Template {
+    template: string;
+  }
+
+  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
+    template: string;
+  }
+
+  export interface Template {
+    template: string;
+  }
 }
 
 export interface TemplateBodyContent {
   /**
    * The body copy, with variables written as {{index:variable}}.
    *
-   * Length cap depends on which channel this body belongs to:
-   * TemplateContentLimits.MaxBodyLength (1024) for multiChannel, sms and whatsapp —
-   * Meta's BODY limit, which a multiChannel body may be delivered under — and
-   * TemplateContentLimits.MaxRcsBodyLength (3072) for an rcs body, which never
-   * reaches Meta. The maxLength advertised on this schema is the 1024 one, because
-   * all four channel bodies share this single schema — an rcs body between the two
-   * is accepted.
+   * Up to 1,024 characters for multiChannel, sms and whatsapp, 1,600 for mms and
+   * 3,072 for rcs. MMS may omit text when it supplies an attachment.
    *
    * Meta requires every variable to carry surrounding context, so a body is refused
    * unless it also satisfies all of the following (enforced by
@@ -428,7 +456,7 @@ export interface TemplateBodyContent {
    * you on board." — two variables, so at least five words are required, and the
    * copy after the final variable contains letters.
    */
-  template: string;
+  template?: string;
 
   /**
    * The type of body content. Defaults to "text" when omitted, which also fills it
@@ -447,39 +475,144 @@ export interface TemplateBodyContent {
 /**
  * Interactive button in a message template
  */
-export interface TemplateButton {
-  /**
-   * Properties specific to the button type
-   */
-  props: TemplateButtonProps;
+export type TemplateButton = TemplateButton.UnionMember0 | TemplateButton.UnionMember1 | TemplateButton.UnionMember2 | TemplateButton.UnionMember3 | TemplateButton.UnionMember4 | TemplateButton.UnionMember5
 
-  /**
-   * The type of button (e.g., QUICK_REPLY, URL, PHONE_NUMBER, VOICE_CALL, COPY_CODE)
-   */
-  type: string;
+export namespace TemplateButton {
+  export interface UnionMember0 {
+    props: unknown;
 
-  /**
-   * The button's identifier (1-based index), unique within the template.
-   *
-   * Omitting it is only safe for a template holding a single button. The field is a
-   * non-nullable int, so every button that leaves it out defaults to 0, and two such
-   * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-   * them from 1 in the order they should appear — order matters on RCS, where only
-   * the first four buttons render.
-   */
-  id?: number;
+    type: 'QUICK_REPLY';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export interface UnionMember1 {
+    props: unknown;
+
+    type: 'PHONE_NUMBER';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export interface UnionMember2 {
+    props: unknown;
+
+    type: 'COPY_CODE';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export interface UnionMember3 {
+    props: unknown;
+
+    type: 'VOICE_CALL';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export interface UnionMember4 {
+    props: unknown;
+
+    type: 'OTP';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export interface UnionMember5 {
+    props: UnionMember5.URLType | UnionMember5.UnionMember1;
+
+    type: 'URL';
+
+    /**
+     * The button's identifier (1-based index), unique within the template.
+     *
+     * Omitting it is only safe for a template holding a single button. The field is a
+     * non-nullable int, so every button that leaves it out defaults to 0, and two such
+     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+     * them from 1 in the order they should appear — order matters on RCS, where only
+     * the first four buttons render.
+     */
+    id?: number;
+  }
+
+  export namespace UnionMember5 {
+    export interface URLType {
+      urlType: 'static';
+    }
+
+    export interface UnionMember1 {
+      variables: Array<unknown>;
+
+      url?: string;
+
+      urlType?: 'dynamic';
+    }
+  }
 }
 
 export interface TemplateButtonProps {
-  activeFor: number;
+  activeFor?: number;
 
-  countryCode: string;
+  autofillText?: string | null;
 
-  offerCode: string;
+  countryCode?: string;
 
-  phoneNumber: string;
+  offerCode?: string;
 
-  quickReplyType: string;
+  otpType?: string | null;
+
+  packageName?: string | null;
+
+  phoneNumber?: string;
+
+  quickReplyType?: 'custom' | 'pre-configured';
+
+  signatureHash?: string | null;
 
   /**
    * The button's label. Required for every button type, and capped at
@@ -494,26 +627,22 @@ export interface TemplateButtonProps {
    * AUTHENTICATION OTP buttons are the exception: Meta auto-localizes their label
    * from the template language, and the converter drops whatever text was sent.
    */
-  text: string;
+  text?: string;
 
-  url: string;
+  /**
+   * Static URLs have no variables. A dynamic URL ends in its single variable
+   * placeholder.
+   */
+  url?: string;
 
-  urlType: string;
+  urlType?: 'static' | 'dynamic';
 
   /**
    * Variables embedded in a dynamic URL button (only when UrlType = dynamic). Count
    * is capped by TemplateContentLimits.MaxUrlButtonVariables; the placeholder must
    * appear at the end of Url (validated in TemplateDefinitionValidator).
    */
-  variables: Array<TemplateVariable>;
-
-  autofillText?: string | null;
-
-  otpType?: string | null;
-
-  packageName?: string | null;
-
-  signatureHash?: string | null;
+  variables?: Array<TemplateVariable>;
 }
 
 /**
@@ -536,9 +665,9 @@ export interface TemplateDefinition {
   body: TemplateBody;
 
   /**
-   * Configuration for AUTHENTICATION category templates
+   * Configuration specific to AUTHENTICATION category templates (optional)
    */
-  authenticationConfig?: AuthenticationConfig | null;
+  authenticationConfig?: AuthenticationConfig | unknown | null;
 
   /**
    * Optional list of interactive buttons (e.g., quick replies, URLs, phone numbers)
@@ -551,14 +680,14 @@ export interface TemplateDefinition {
   definitionVersion?: string | null;
 
   /**
-   * Footer section of a message template
+   * Optional template footer with optional variables
    */
-  footer?: TemplateFooter | null;
+  footer?: TemplateFooter | unknown | null;
 
   /**
-   * Header section of a message template
+   * Optional template header with optional variables
    */
-  header?: TemplateHeader | null;
+  header?: TemplateHeader | unknown | null;
 }
 
 /**
@@ -566,7 +695,7 @@ export interface TemplateDefinition {
  */
 export interface TemplateFooter {
   /**
-   * The footer template text with optional variable placeholders
+   * Nonblank literal footer text. Placeholders are rejected.
    */
   template: string;
 
@@ -576,7 +705,7 @@ export interface TemplateFooter {
   type?: string | null;
 
   /**
-   * List of variables used in the footer template
+   * Omit or pass an empty list. Footers do not support variables.
    */
   variables?: Array<TemplateVariable> | null;
 }
@@ -585,12 +714,6 @@ export interface TemplateFooter {
  * Header section of a message template
  */
 export interface TemplateHeader {
-  /**
-   * The header template text with optional variable placeholders (e.g., "Welcome to
-   * {{0:variable}}")
-   */
-  template: string;
-
   /**
    * Request-only. The s.dm URL of the asset Meta's reviewers see —
    * https://s.dm/s/{ID}, eight uppercase characters, uploaded to s.dm out of band.
@@ -607,12 +730,10 @@ export interface TemplateHeader {
   example_url?: string | null;
 
   /**
-   * The map pin a location header drops. Meta wants none of this at creation — the
-   * component is just {"type":"header","format":"location"} — so these values exist
-   * for Sent: a preview, and the default a StaticResource header falls back to at
-   * send.
+   * Request-only, location headers only. Normalized into the four reserved
+   * LocationVariableNames variables and cleared, for the same reason as ExampleUrl.
    */
-  location?: TemplateHeaderLocation | null;
+  location?: TemplateHeaderLocation | unknown | null;
 
   /**
    * Whether the asset registered at creation is reused when a caller omits the
@@ -628,13 +749,21 @@ export interface TemplateHeader {
   static_resource?: boolean;
 
   /**
-   * The kind of header. One of:
+   * The header template text with optional variable placeholders (e.g., "Welcome to
+   * {{0:variable}}")
+   */
+  template?: string;
+
+  /**
+   * Header kinds supported for Meta submission. Saving a draft can apply text rules
+   * to an unknown kind; submission rejects unsupported kinds. On creation, media
+   * headers require an s.dm sample in example_url or the media variable's sample. On
+   * update it is optional.
    *
    * text — up to 60 characters, at most one variable. image — png, jpg or jpeg.
-   * Needs ExampleUrl. video — mp4. Needs ExampleUrl. gif — mp4, max 3.5MB. WhatsApp
-   * renders larger files as an ordinary video. Needs ExampleUrl. document — pdf or
-   * docx; only the first page is shown as a thumbnail, so pdf is the practical
-   * choice. Needs ExampleUrl. location — a map pin, supplied through Location.
+   * video — mp4. gif — mp4, max 3.5MB. WhatsApp renders larger files as an ordinary
+   * video. document — pdf or docx; only the first page is shown as a thumbnail, so
+   * pdf is the practical choice. location — a map pin, supplied through Location.
    *
    * Kept lowercase because MetaToTemplateConverter writes Meta's format through
    * ToLowerInvariant() into this field on import, and the two are compared directly.
@@ -668,54 +797,17 @@ export interface TemplateHeaderLocation {
  */
 export interface TemplateMediaItem {
   /**
-   * One of MmsMediaTypes. Advisory: the carrier reads the Content-Type off the
-   * fetched object, not this field. It exists so an authoring UI can render the
-   * right preview and so a reviewer can see what was intended.
+   * Public HTTPS URL with a DNS hostname. IP literals are refused.
    */
-  mediaType?: string | null;
+  url: string;
 
   /**
-   * Publicly fetchable https URL. The carrier's MMSC fetches this at send time, so
-   * it has to stay reachable and unauthenticated for the life of the send —
-   * including retries and a DLQ replay — which is why a presigned URL is not a valid
-   * value here.
+   * Optional, case-insensitive: image, video, document or contact.
    */
-  url?: string;
+  mediaType?: 'image' | 'video' | 'document' | 'contact' | null;
 }
 
-/**
- * MMS-specific body content.
- *
- * Why MMS needs its own type when the other channels share one: it is the only
- * channel with a subject line and the only one with attachments. Every other
- * channel's body is text and variables, which is exactly what TemplateBodyContent
- * already is. Putting Subject and Media on the shared type instead would give sms,
- * whatsapp and rcs two members none of them can ever use.
- *
- * Derives from TemplateBodyContent so that every existing consumer of a body slot
- * — MessageUtils.ConvertVariableToReadable,
- * TemplateDefinition.GetRequiredVariables,
- * TemplateDefinitionValidator.ApplyBodyContentRules — reads it with no change. The
- * two extra members are what the MMS strategy and the provider request need on
- * top.
- */
 export interface TemplateMmsBodyContent extends TemplateBodyContent {
-  /**
-   * Attachments carried by every send on this template, in order. A per-send
-   * media_urls on the request replaces this list rather than adding to it, so a
-   * template can hold a default creative and a caller can still send something
-   * recipient-specific.
-   */
-  media?: Array<TemplateMediaItem> | null;
-
-  /**
-   * MMS subject line. Optional — most handsets render it above the body, some ignore
-   * it entirely. Deliberately its own field rather than riding TemplateHeader: the
-   * header is authored once and shared across every channel, and carries Meta's
-   * 60-character cap plus its no-newline, no-emoji text rules, none of which
-   * describe an MMS subject.
-   */
-  subject?: string | null;
 }
 
 /**
@@ -734,60 +826,102 @@ export interface TemplateRef {
   name?: string | null;
 
   /**
-   * Template variable parameters for personalization, keyed by variable name.
-   *
-   * Every variable the template declares is required; GET /v3/templates/{id} lists
-   * them. Supplying a key the template does not declare is ignored.
-   *
-   * Media headers. A template whose header is an image (designed in WhatsApp Manager
-   * and imported into Sent) declares a reserved header_image key. Its value is a
-   * publicly reachable https URL that Meta fetches at send time — Sent does not host
-   * the asset, and the sample approved with the template is not reused. The key is
-   * derived from the header's media type, so header_video and header_document follow
-   * the same shape when those formats ship.
-   *
-   * "parameters": { "header_image": "https://cdn.example.com/banner.jpg", "name":
-   * "John Doe" }
+   * Values by variable name. Omit or leave blank to use a configured default.
+   * Missing media slots are required only when all resolved channels are WhatsApp.
    */
   parameters?: { [key: string]: string } | null;
 
   /**
-   * Template slug (mutually exclusive with id and name): the stable name every
-   * template on this account carries (GET /v3/templates lists them). Compared
-   * case-insensitively.
+   * Up to 100 characters after normalization. A UUID must be supplied as id.
    */
   slug?: string | null;
 }
 
-export interface TemplateVariable {
-  /**
-   * The variable's name, and the key callers use for it in a send request's
-   * parameters object. Must start with a letter and hold only letters, digits and
-   * underscores.
-   */
-  name: string;
+export type TemplateVariable = TemplateVariable.UnionMember0 | TemplateVariable.UnionMember1 | TemplateVariable.UnionMember2
 
-  props: TemplateVariableProps;
+export namespace TemplateVariable {
+  export interface UnionMember0 {
+    props: unknown;
 
-  /**
-   * One of variable, link or media. Decides which Props fields are required.
-   */
-  type: string;
+    type: 'variable';
 
-  /**
-   * The variable's index, and the number its {{index:variable}} placeholder refers
-   * to.
-   *
-   * Omitting it is only safe for a section holding a single variable. The field is a
-   * non-nullable int, so every variable that leaves it out defaults to 0, and a
-   * section with two such variables is refused by the unique-id rule ("variables
-   * must have unique IDs"). Number them from 0 in the order they appear.
-   */
-  id?: number;
+    /**
+     * The variable's index, and the number its {{index:variable}} placeholder refers
+     * to.
+     *
+     * Omitting it is only safe for a section holding a single variable. The field is a
+     * non-nullable int, so every variable that leaves it out defaults to 0, and a
+     * section with two such variables is refused by the unique-id rule ("variables
+     * must have unique IDs"). Number them from 0 in the order they appear.
+     */
+    id?: number;
+
+    /**
+     * The variable's name, and the key callers use for it in a send request's
+     * parameters object. Must start with a letter and hold only letters, digits and
+     * underscores.
+     */
+    name?: string;
+  }
+
+  export interface UnionMember1 {
+    props: unknown;
+
+    type: 'link';
+
+    /**
+     * The variable's index, and the number its {{index:variable}} placeholder refers
+     * to.
+     *
+     * Omitting it is only safe for a section holding a single variable. The field is a
+     * non-nullable int, so every variable that leaves it out defaults to 0, and a
+     * section with two such variables is refused by the unique-id rule ("variables
+     * must have unique IDs"). Number them from 0 in the order they appear.
+     */
+    id?: number;
+
+    /**
+     * The variable's name, and the key callers use for it in a send request's
+     * parameters object. Must start with a letter and hold only letters, digits and
+     * underscores.
+     */
+    name?: string;
+  }
+
+  export interface UnionMember2 {
+    props: unknown;
+
+    type: 'media';
+
+    /**
+     * The variable's index, and the number its {{index:variable}} placeholder refers
+     * to.
+     *
+     * Omitting it is only safe for a section holding a single variable. The field is a
+     * non-nullable int, so every variable that leaves it out defaults to 0, and a
+     * section with two such variables is refused by the unique-id rule ("variables
+     * must have unique IDs"). Number them from 0 in the order they appear.
+     */
+    id?: number;
+
+    /**
+     * The variable's name, and the key callers use for it in a send request's
+     * parameters object. Must start with a letter and hold only letters, digits and
+     * underscores.
+     */
+    name?: string;
+  }
 }
 
 export interface TemplateVariableProps {
-  mediaType: string;
+  alt?: string | null;
+
+  /**
+   * Media format. A header media slot can supply a sample without a static URL.
+   */
+  mediaType?: string;
+
+  regex?: string | null;
 
   /**
    * Example value substituted into the template when previewing it and when
@@ -796,17 +930,13 @@ export interface TemplateVariableProps {
    * JsonScalarToStringConverter for why — and guarantees it is always serialized
    * back out as a JSON string.
    */
-  sample: string;
-
-  url: string;
-
-  variableType: string;
-
-  alt?: string | null;
-
-  regex?: string | null;
+  sample?: string;
 
   shortUrl?: string | null;
+
+  url?: string;
+
+  variableType?: 'text' | 'link' | 'image' | 'file';
 }
 
 /**
@@ -837,10 +967,11 @@ export interface TemplateCreateParams {
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION (optional,
    * auto-detected if not provided)
    */
-  category?: string | null;
+  category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION' | null;
 
   /**
-   * Body param: Source of template creation (default: from-api)
+   * Body param: Reserved after trimming, ignoring case: from-org-template,
+   * from-inherited-template, from-agent and from-mcp.
    */
   creation_source?: string | null;
 
@@ -864,8 +995,8 @@ export interface TemplateCreateParams {
   name?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -876,24 +1007,24 @@ export interface TemplateCreateParams {
   submit_for_review?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface TemplateRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -902,13 +1033,12 @@ export interface TemplateUpdateParams {
   /**
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION
    */
-  category?: string | null;
+  category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION' | null;
 
   /**
-   * Body param: Complete definition of a message template including header, body,
-   * footer, and buttons
+   * Body param: Template definition including header, body, footer, and buttons
    */
-  definition?: TemplateDefinition | null;
+  definition?: TemplateDefinition | unknown | null;
 
   /**
    * Body param: Template language code (e.g., en_US)
@@ -916,13 +1046,14 @@ export interface TemplateUpdateParams {
   language?: string | null;
 
   /**
-   * Body param: Template display name
+   * Body param: Display name. Legacy templates reserve the sent\_ prefix, ignoring
+   * leading whitespace and case.
    */
   name?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -933,16 +1064,16 @@ export interface TemplateUpdateParams {
   submit_for_review?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -973,9 +1104,8 @@ export interface TemplateListParams extends TemplatesPageParams {
   status?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -988,15 +1118,14 @@ export interface TemplateDeleteParams {
   delete_from_meta?: boolean | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -1026,6 +1155,6 @@ export declare namespace Templates {
     type TemplateRetrieveParams as TemplateRetrieveParams,
     type TemplateUpdateParams as TemplateUpdateParams,
     type TemplateListParams as TemplateListParams,
-    type TemplateDeleteParams as TemplateDeleteParams,
+    type TemplateDeleteParams as TemplateDeleteParams
   };
 }

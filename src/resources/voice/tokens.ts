@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as TokensAPI from './tokens';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -22,7 +23,8 @@ export class Tokens extends APIResource {
    * register. The identity is bound to the given number, or to your default app-call
    * number when omitted, and calls placed by that identity are routed through the
    * bound number. Minting again re-binds the identity, so an identity can move
-   * between numbers.
+   * between numbers. Live tokens are never stored for replay. A retry can mint a new
+   * token. Sandbox responses can be replayed.
    *
    * @example
    * ```ts
@@ -31,18 +33,8 @@ export class Tokens extends APIResource {
    * ```
    */
   create(params: TokenCreateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceToken> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/voice/tokens', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/voice/tokens', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -51,14 +43,14 @@ export class Tokens extends APIResource {
  */
 export interface APIResponseOfVoiceToken {
   /**
-   * A short-lived token your app passes to the voice client SDK to register
+   * The response data (null if error)
    */
-  data?: VoiceToken | null;
+  data?: VoiceToken | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -112,8 +104,8 @@ export interface TokenCreateParams {
   number?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -123,16 +115,16 @@ export interface TokenCreateParams {
   ttl?: number | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -141,6 +133,6 @@ export declare namespace Tokens {
   export {
     type APIResponseOfVoiceToken as APIResponseOfVoiceToken,
     type VoiceToken as VoiceToken,
-    type TokenCreateParams as TokenCreateParams,
+    type TokenCreateParams as TokenCreateParams
   };
 }

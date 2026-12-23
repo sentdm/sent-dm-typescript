@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as NumbersAPI from './numbers';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { buildHeaders } from '../internal/headers';
@@ -14,9 +15,11 @@ import { path } from '../internal/utils/path';
  */
 export class Numbers extends APIResource {
   /**
-   * Retrieves detailed information about a phone number including carrier, line
-   * type, porting status, and VoIP detection. Uses the customer's messaging provider
-   * for rich data, with fallback to the internal index.
+   * Looks up a normalized phone number. Available fields depend on the provider: a
+   * carrier name can be available without line type, porting or VoIP data. The
+   * internal fallback can create an index contact and seed channel records for a new
+   * number, returning 200 with number, validity, line type and country code when
+   * available.
    *
    * @example
    * ```ts
@@ -24,19 +27,9 @@ export class Numbers extends APIResource {
    *   await client.numbers.lookup('+12025551234');
    * ```
    */
-  lookup(
-    phoneNumber: string,
-    params: NumberLookupParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfNumberLookupResult> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/numbers/lookup/${phoneNumber}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  lookup(phoneNumber: string, params: NumberLookupParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfNumberLookupResult> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/numbers/lookup/${phoneNumber}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -47,12 +40,12 @@ export interface APIResponseOfNumberLookupResult {
   /**
    * The response data (null if error)
    */
-  data?: NumberLookupResult | null;
+  data?: NumberLookupResult | unknown | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -87,8 +80,8 @@ export interface NumberLookupResult {
 
 export interface NumberLookupParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -97,6 +90,6 @@ export declare namespace Numbers {
   export {
     type APIResponseOfNumberLookupResult as APIResponseOfNumberLookupResult,
     type NumberLookupResult as NumberLookupResult,
-    type NumberLookupParams as NumberLookupParams,
+    type NumberLookupParams as NumberLookupParams
   };
 }

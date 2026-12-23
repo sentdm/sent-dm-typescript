@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
+import * as ParticipantsAPI from './participants';
 import * as WebhooksAPI from '../../webhooks';
 import * as CallsAPI from './calls';
 import { APIPromise } from '../../../core/api-promise';
@@ -35,19 +36,8 @@ export class Participants extends APIResource {
    * ```
    */
   update(participantID: string, params: ParticipantUpdateParams, options?: RequestOptions): APIPromise<void> {
-    const { id, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.patch(path`/v3/voice/calls/${id}/participants/${participantID}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          Accept: '*/*',
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { id, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/voice/calls/${id}/participants/${participantID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -66,31 +56,21 @@ export class Participants extends APIResource {
    *   );
    * ```
    */
-  list(
-    id: string,
-    params: ParticipantListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfListOfCallParticipant> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/voice/calls/${id}/participants`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(id: string, params: ParticipantListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfCallParticipant> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/voice/calls/${id}/participants`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
    * Dials one of your app users or a phone number into a call that is in a
-   * conference room, and answers with the participant's own call record. The
-   * participant is a call of their own: it has its own id, can be looked up and hung
-   * up, and is billed and reported through call.completed and call.failed like any
-   * other call. Every participant needs a payment method on file and a positive
-   * balance. A phone participant is called from caller_id, which must be one of your
-   * numbers, or from the call's owning number when omitted, and needs a destination
-   * you may call. Only a call your answer connected to a conference can take
-   * participants: a call connected to a user or a number answers 409.
+   * conference room, and answers with the participant's own call record. Use
+   * `DELETE /v3/voice/calls/{id}/participants/{participantId}` to remove an app
+   * user. Hangup returns 409 for a participant without a phone leg. Every
+   * participant needs a payment method on file and a positive balance. A phone
+   * participant is called from caller_id, which must be one of your numbers, or from
+   * the call's owning number when omitted, and needs a destination you may call.
+   * Only a call your answer connected to a conference can take participants: a call
+   * connected to a user or a number answers 409.
    *
    * @example
    * ```ts
@@ -100,23 +80,9 @@ export class Participants extends APIResource {
    *   );
    * ```
    */
-  add(
-    id: string,
-    params: ParticipantAddParams,
-    options?: RequestOptions,
-  ): APIPromise<CallsAPI.APIResponseOfCall> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post(path`/v3/voice/calls/${id}/participants`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  add(id: string, params: ParticipantAddParams, options?: RequestOptions): APIPromise<CallsAPI.APIResponseOfCall> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post(path`/v3/voice/calls/${id}/participants`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -135,15 +101,8 @@ export class Participants extends APIResource {
    * ```
    */
   remove(participantID: string, params: ParticipantRemoveParams, options?: RequestOptions): APIPromise<void> {
-    const { id, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/voice/calls/${id}/participants/${participantID}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+    const { id, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.delete(path`/v3/voice/calls/${id}/participants/${participantID}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -159,16 +118,9 @@ export class Participants extends APIResource {
    * );
    * ```
    */
-  removeAll(id: string, params: ParticipantRemoveAllParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/voice/calls/${id}/participants`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  removeAll(id: string, params: ParticipantRemoveAllParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/voice/calls/${id}/participants`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -182,9 +134,9 @@ export interface APIResponseOfListOfCallParticipant {
   data?: Array<CallParticipant> | null;
 
   /**
-   * Error information
+   * Error details. Omitted on success.
    */
-  error?: WebhooksAPI.ErrorDetail | null;
+  error?: WebhooksAPI.ErrorDetail | unknown | null;
 
   /**
    * Request and response metadata
@@ -233,16 +185,27 @@ export interface CallParticipant {
 /**
  * A participant to add to a call
  */
-export interface CallParticipantTarget {
-  /**
-   * user for one of your app users, number for a phone number
-   */
-  kind?: string;
+export type CallParticipantTarget = CallParticipantTarget.UnionMember0 | CallParticipantTarget.UnionMember1
 
-  /**
-   * The app user's identity, or the phone number in E.164 format
-   */
-  value?: string;
+export namespace CallParticipantTarget {
+  export interface UnionMember0 {
+    kind?: 'number';
+
+    /**
+     * For user, an identity matching ^[A-Za-z0-9_-]{1,200}$. For number, an E.164
+     * phone number.
+     */
+    value?: string;
+  }
+
+  export interface UnionMember1 {
+    /**
+     * user for one of your app users, number for a phone number
+     */
+    kind?: 'user' | 'number';
+
+    value?: string;
+  }
 }
 
 export interface ParticipantUpdateParams {
@@ -258,30 +221,30 @@ export interface ParticipantUpdateParams {
   muted?: boolean;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ParticipantListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -294,8 +257,8 @@ export interface ParticipantAddParams {
   caller_id?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -305,16 +268,16 @@ export interface ParticipantAddParams {
   to?: CallParticipantTarget;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -327,30 +290,28 @@ export interface ParticipantRemoveParams {
   id: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ParticipantRemoveAllParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -364,6 +325,6 @@ export declare namespace Participants {
     type ParticipantListParams as ParticipantListParams,
     type ParticipantAddParams as ParticipantAddParams,
     type ParticipantRemoveParams as ParticipantRemoveParams,
-    type ParticipantRemoveAllParams as ParticipantRemoveAllParams,
+    type ParticipantRemoveAllParams as ParticipantRemoveAllParams
   };
 }

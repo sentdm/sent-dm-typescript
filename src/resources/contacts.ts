@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as ContactsAPI from './contacts';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { ContactsPage, type ContactsPageParams, PagePromise } from '../core/pagination';
@@ -28,18 +29,8 @@ export class Contacts extends APIResource {
    * ```
    */
   create(params: ContactCreateParams, options?: RequestOptions): APIPromise<APIResponseOfContact> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/contacts', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/contacts', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -54,19 +45,9 @@ export class Contacts extends APIResource {
    * );
    * ```
    */
-  retrieve(
-    id: string,
-    params: ContactRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfContact> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/contacts/${id}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(id: string, params: ContactRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfContact> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/contacts/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -79,28 +60,15 @@ export class Contacts extends APIResource {
    * );
    * ```
    */
-  update(
-    id: string,
-    params: ContactUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfContact> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.patch(path`/v3/contacts/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: ContactUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfContact> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.patch(path`/v3/contacts/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Retrieves a paginated list of contacts for the authenticated customer. Supports
-   * filtering by search term, channel, or phone number.
+   * Lists contacts by search term and channel. A nonblank `phone` selects a single
+   * contact instead, bypassing those filters and paging. An unmatched phone
+   * returns 404.
    *
    * @example
    * ```ts
@@ -110,19 +78,9 @@ export class Contacts extends APIResource {
    * }
    * ```
    */
-  list(
-    params: ContactListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<ContactResponsesContactsPage, ContactResponse> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/contacts', ContactsPage<ContactResponse>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: ContactListParams | null | undefined = {}, options?: RequestOptions): PagePromise<ContactResponsesContactsPage, ContactResponse> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/contacts', ContactsPage<ContactResponse>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -130,32 +88,24 @@ export class Contacts extends APIResource {
    * and expect this to be removed in a future release. It still behaves exactly as
    * before, so nothing needs to change today.
    *
-   * Opting a contact out stops every send to them, which is what deleting one was
-   * mostly used for — and it keeps the record of who they were and that they asked.
-   * A delete discards the consent history along with the contact, which is the part
-   * you need if anyone ever asks why you stopped, or why you started again.
+   * Opting out stops sends while keeping the contact visible. Deletion removes the
+   * association. Sent retains opt-out history and restores the opt-out when the
+   * contact is added again.
    *
    * Dissociates a contact from the authenticated customer.
    *
    * @deprecated
    */
-  delete(id: string, params: ContactDeleteParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/contacts/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  delete(id: string, params: ContactDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/contacts/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Returns aggregate message counts, time bounds, channels used, and per-channel
-   * success/fail scores (each as a percentage 0-100 of messages on that channel) for
-   * one of your contacts. Successful terminal states: SENT/DELIVERED/READ for
-   * outbound, RECEIVED for inbound. Fail: FAILED.
+   * Returns counts, time bounds and channels. Per-channel percentages exclude
+   * FILTERED, BLOCKED, SCHEDULED and CANCELLED from the denominator; counts and
+   * channels include them. Success: SENT, DELIVERED or READ outbound, RECEIVED
+   * inbound. Failure: FAILED.
    *
    * @example
    * ```ts
@@ -165,23 +115,13 @@ export class Contacts extends APIResource {
    *   );
    * ```
    */
-  retrieveMessageSummary(
-    contactID: string,
-    params: ContactRetrieveMessageSummaryParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfContactMessageSummary> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/contacts/${contactID}/message-summary`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieveMessageSummary(contactID: string, params: ContactRetrieveMessageSummaryParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfContactMessageSummary> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/contacts/${contactID}/message-summary`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
-export type ContactResponsesContactsPage = ContactsPage<ContactResponse>;
+export type ContactResponsesContactsPage = ContactsPage<ContactResponse>
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -262,13 +202,14 @@ export interface ChannelScore {
   channel?: string;
 
   /**
-   * Percentage (0-100) of messages on this channel that ended in FAILED.
+   * Percentage ending in FAILED. Excludes FILTERED, BLOCKED, SCHEDULED and CANCELLED
+   * from the denominator.
    */
   fail_score?: number;
 
   /**
-   * Percentage (0-100) of messages on this channel that reached a successful
-   * terminal state: SENT/DELIVERED/READ for outbound, RECEIVED for inbound.
+   * Percentage reaching SENT/DELIVERED/READ outbound or RECEIVED inbound. Excludes
+   * FILTERED, BLOCKED, SCHEDULED and CANCELLED from the denominator.
    */
   success_score?: number;
 }
@@ -356,7 +297,9 @@ export interface ContactResponse {
   opt_out?: boolean;
 
   /**
-   * Phone number in original format
+   * Stored numbers contain digits without the leading plus. Use format_e164 for the
+   * plus-prefixed number. Sandbox creation echoes the supplied number and sandbox
+   * updates use a sample number.
    */
   phone_number?: string;
 
@@ -393,37 +336,38 @@ export interface ContactCreateParams {
   phone_number: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ContactRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ContactUpdateParams {
   /**
-   * Body param: Default messaging channel: "sms" or "whatsapp"
+   * Body param: Default messaging channel, such as sms, whatsapp or rcs. The channel
+   * must be available for this contact.
    */
   default_channel?: string | null;
 
@@ -434,22 +378,22 @@ export interface ContactUpdateParams {
   opt_out?: boolean | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -471,32 +415,30 @@ export interface ContactListParams extends ContactsPageParams {
   search?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ContactDeleteParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ContactRetrieveMessageSummaryParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -516,6 +458,6 @@ export declare namespace Contacts {
     type ContactUpdateParams as ContactUpdateParams,
     type ContactListParams as ContactListParams,
     type ContactDeleteParams as ContactDeleteParams,
-    type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams,
+    type ContactRetrieveMessageSummaryParams as ContactRetrieveMessageSummaryParams
   };
 }

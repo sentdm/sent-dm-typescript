@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
+import * as TemplatesAPI from './templates';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { PagePromise, TemplatesPage, type TemplatesPageParams } from '../core/pagination';
@@ -27,18 +28,8 @@ export class Templates extends APIResource {
    * ```
    */
   create(params: TemplateCreateParams, options?: RequestOptions): APIPromise<APIResponseTemplate> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post('/v3/templates', {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post('/v3/templates', { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -52,19 +43,9 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  retrieve(
-    id: string,
-    params: TemplateRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseTemplate> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/templates/${id}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(id: string, params: TemplateRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseTemplate> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/templates/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -82,18 +63,16 @@ export class Templates extends APIResource {
    * PAUSED, DISABLED or REVOKED template is accepted and answers 200, but opens no
    * review and does not move the status — only the reviewer can reinstate it.
    *
-   * Editing an APPROVED template is a live edit: the new content is stored
-   * immediately, and sending `submit_for_review: true` re-opens review, which
-   * returns the affected channels to PENDING so they stop sending until they are
-   * approved again. The previously approved content is never sent during re-review.
-   * Watch the per-channel `templates` webhook events rather than assuming the
-   * template-level status.
+   * For legacy templates, save edits first and request review separately.
+   * `submit_for_review: true` submits the stored version and can return 200 without
+   * applying other edits. Changes to approved content take effect immediately.
+   * Channels in re-review stop sending until approved again. A requested
+   * AUTHENTICATION category becomes UTILITY when the new or retained definition has
+   * a header.
    *
-   * Templates provisioned by Sent (light-onboarding templates, whose names carry the
-   * reserved `sent_` prefix) are read-only: every field is refused with 400
-   * VALIDATION*001 and the detail "This template is read-only. Only 'submit for
-   * review' is allowed.", and only `submit_for_review` is accepted. A `name`
-   * starting with `sent*` is refused for the same reason — the prefix is reserved.
+   * On content-format templates, `definition` or `submit_for_review` can return 409
+   * CONFLICT*026. Protected onboarding templates can return 400 BUSINESS_030. Legacy
+   * display names reserve the `sent*` prefix.
    *
    * @example
    * ```ts
@@ -102,23 +81,9 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  update(
-    id: string,
-    params: TemplateUpdateParams,
-    options?: RequestOptions,
-  ): APIPromise<APIResponseTemplate> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.put(path`/v3/templates/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+  update(id: string, params: TemplateUpdateParams, options?: RequestOptions): APIPromise<APIResponseTemplate> {
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.put(path`/v3/templates/${id}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -133,24 +98,17 @@ export class Templates extends APIResource {
    * }
    * ```
    */
-  list(
-    params: TemplateListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<TemplatesTemplatesPage, Template> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/templates', TemplatesPage<Template>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: TemplateListParams | null | undefined = {}, options?: RequestOptions): PagePromise<TemplatesTemplatesPage, Template> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/templates', TemplatesPage<Template>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
-   * Deletes a template by ID. Optionally, you can also delete the template from
-   * WhatsApp/Meta by setting delete_from_meta=true.
+   * Soft-deletes a template and can remove its automatic profile copies. Protected
+   * onboarding and required auto-reply templates return 400 BUSINESS_030.
+   * `delete_from_meta: true` requests best-effort Meta cleanup, skipped for
+   * non-imported drafts and previously deleted templates. A 204 confirms local
+   * deletion only.
    *
    * @example
    * ```ts
@@ -159,20 +117,13 @@ export class Templates extends APIResource {
    * );
    * ```
    */
-  delete(id: string, params: TemplateDeleteParams, options?: RequestOptions): APIPromise<void> {
-    const { 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.delete(path`/v3/templates/${id}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  delete(id: string, params: TemplateDeleteParams | null | undefined = {}, options?: RequestOptions): APIPromise<void> {
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {}
+    return this._client.delete(path`/v3/templates/${id}`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
-export type TemplatesTemplatesPage = TemplatesPage<Template>;
+export type TemplatesTemplatesPage = TemplatesPage<Template>
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -307,6 +258,12 @@ export interface Template {
   channels?: Array<string> | null;
 
   /**
+   * legacy for a template with a definition, or content for one written as content
+   * (STL)
+   */
+  content_format?: string;
+
+  /**
    * When the template was created
    */
   created_at?: string;
@@ -333,6 +290,11 @@ export interface Template {
   name?: string;
 
   /**
+   * An edit of a template that is not what the template sends yet.
+   */
+  pending?: Template.Pending | null;
+
+  /**
    * The template's slug: a stable, URL-safe name a send can use in place of the id
    * (template.slug on POST /v3/messages). Given at creation from the name and never
    * changed.
@@ -340,8 +302,14 @@ export interface Template {
   slug?: string | null;
 
   /**
-   * Template status: DRAFT, PENDING, APPROVED, REJECTED. A template created with
-   * submit_for_review: false starts as DRAFT and stays there until it is submitted.
+   * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
+   * REVOKED. A template created with submit_for_review: false starts as DRAFT and
+   * stays there until it is submitted.
+   *
+   * Describes what the template sends, as do channels and variables: while an edit
+   * of an approved template is in review, or after it was rejected, the template
+   * stays APPROVED and keeps sending its approved content, and the edit is described
+   * by pending.
    */
   status?: string;
 
@@ -354,6 +322,28 @@ export interface Template {
    * Template variables for personalization
    */
   variables?: Array<string> | null;
+}
+
+export namespace Template {
+  /**
+   * An edit of a template that is not what the template sends yet.
+   */
+  export interface Pending {
+    /**
+     * Why it was rejected
+     */
+    reason?: string | null;
+
+    /**
+     * PENDING while it is in review, REJECTED once it was rejected
+     */
+    status?: string;
+
+    /**
+     * The edit's version number
+     */
+    version?: number;
+  }
 }
 
 /**
@@ -407,13 +397,8 @@ export interface TemplateBodyContent {
   /**
    * The body copy, with variables written as {{index:variable}}.
    *
-   * Length cap depends on which channel this body belongs to:
-   * TemplateContentLimits.MaxBodyLength (1024) for multiChannel, sms and whatsapp —
-   * Meta's BODY limit, which a multiChannel body may be delivered under — and
-   * TemplateContentLimits.MaxRcsBodyLength (3072) for an rcs body, which never
-   * reaches Meta. The maxLength advertised on this schema is the 1024 one, because
-   * all four channel bodies share this single schema — an rcs body between the two
-   * is accepted.
+   * Up to 1,024 characters for multiChannel, sms and whatsapp, 1,600 for mms and
+   * 3,072 for rcs. MMS may omit text when it supplies an attachment.
    *
    * Meta requires every variable to carry surrounding context, so a body is refused
    * unless it also satisfies all of the following (enforced by
@@ -496,6 +481,10 @@ export interface TemplateButtonProps {
    */
   text: string;
 
+  /**
+   * Static URLs have no variables. A dynamic URL ends in its single variable
+   * placeholder.
+   */
   url: string;
 
   urlType: string;
@@ -566,7 +555,7 @@ export interface TemplateDefinition {
  */
 export interface TemplateFooter {
   /**
-   * The footer template text with optional variable placeholders
+   * Nonblank literal footer text. Placeholders are rejected.
    */
   template: string;
 
@@ -576,7 +565,7 @@ export interface TemplateFooter {
   type?: string | null;
 
   /**
-   * List of variables used in the footer template
+   * Omit or pass an empty list. Footers do not support variables.
    */
   variables?: Array<TemplateVariable> | null;
 }
@@ -628,13 +617,15 @@ export interface TemplateHeader {
   static_resource?: boolean;
 
   /**
-   * The kind of header. One of:
+   * Header kinds supported for Meta submission. Saving a draft can apply text rules
+   * to an unknown kind; submission rejects unsupported kinds. On creation, media
+   * headers require an s.dm sample in example_url or the media variable's sample. On
+   * update it is optional.
    *
    * text — up to 60 characters, at most one variable. image — png, jpg or jpeg.
-   * Needs ExampleUrl. video — mp4. Needs ExampleUrl. gif — mp4, max 3.5MB. WhatsApp
-   * renders larger files as an ordinary video. Needs ExampleUrl. document — pdf or
-   * docx; only the first page is shown as a thumbnail, so pdf is the practical
-   * choice. Needs ExampleUrl. location — a map pin, supplied through Location.
+   * video — mp4. gif — mp4, max 3.5MB. WhatsApp renders larger files as an ordinary
+   * video. document — pdf or docx; only the first page is shown as a thumbnail, so
+   * pdf is the practical choice. location — a map pin, supplied through Location.
    *
    * Kept lowercase because MetaToTemplateConverter writes Meta's format through
    * ToLowerInvariant() into this field on import, and the two are compared directly.
@@ -668,17 +659,12 @@ export interface TemplateHeaderLocation {
  */
 export interface TemplateMediaItem {
   /**
-   * One of MmsMediaTypes. Advisory: the carrier reads the Content-Type off the
-   * fetched object, not this field. It exists so an authoring UI can render the
-   * right preview and so a reviewer can see what was intended.
+   * Optional, case-insensitive: image, video, document or contact.
    */
   mediaType?: string | null;
 
   /**
-   * Publicly fetchable https URL. The carrier's MMSC fetches this at send time, so
-   * it has to stay reachable and unauthenticated for the life of the send —
-   * including retries and a DLQ replay — which is why a presigned URL is not a valid
-   * value here.
+   * Public HTTPS URL with a DNS hostname. IP literals are refused.
    */
   url?: string;
 }
@@ -734,27 +720,13 @@ export interface TemplateRef {
   name?: string | null;
 
   /**
-   * Template variable parameters for personalization, keyed by variable name.
-   *
-   * Every variable the template declares is required; GET /v3/templates/{id} lists
-   * them. Supplying a key the template does not declare is ignored.
-   *
-   * Media headers. A template whose header is an image (designed in WhatsApp Manager
-   * and imported into Sent) declares a reserved header_image key. Its value is a
-   * publicly reachable https URL that Meta fetches at send time — Sent does not host
-   * the asset, and the sample approved with the template is not reused. The key is
-   * derived from the header's media type, so header_video and header_document follow
-   * the same shape when those formats ship.
-   *
-   * "parameters": { "header_image": "https://cdn.example.com/banner.jpg", "name":
-   * "John Doe" }
+   * Values by variable name. Omit or leave blank to use a configured default.
+   * Missing media slots are required only when all resolved channels are WhatsApp.
    */
   parameters?: { [key: string]: string } | null;
 
   /**
-   * Template slug (mutually exclusive with id and name): the stable name every
-   * template on this account carries (GET /v3/templates lists them). Compared
-   * case-insensitively.
+   * Up to 100 characters after normalization. A UUID must be supplied as id.
    */
   slug?: string | null;
 }
@@ -787,6 +759,9 @@ export interface TemplateVariable {
 }
 
 export interface TemplateVariableProps {
+  /**
+   * Media format. A header media slot can supply a sample without a static URL.
+   */
   mediaType: string;
 
   /**
@@ -840,7 +815,8 @@ export interface TemplateCreateParams {
   category?: string | null;
 
   /**
-   * Body param: Source of template creation (default: from-api)
+   * Body param: Reserved after trimming, ignoring case: from-org-template,
+   * from-inherited-template, from-agent and from-mcp.
    */
   creation_source?: string | null;
 
@@ -864,8 +840,8 @@ export interface TemplateCreateParams {
   name?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -876,24 +852,24 @@ export interface TemplateCreateParams {
   submit_for_review?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface TemplateRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -916,13 +892,14 @@ export interface TemplateUpdateParams {
   language?: string | null;
 
   /**
-   * Body param: Template display name
+   * Body param: Display name. Legacy templates reserve the sent\_ prefix, ignoring
+   * leading whitespace and case.
    */
   name?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -933,16 +910,16 @@ export interface TemplateUpdateParams {
   submit_for_review?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -973,9 +950,8 @@ export interface TemplateListParams extends TemplatesPageParams {
   status?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -988,15 +964,14 @@ export interface TemplateDeleteParams {
   delete_from_meta?: boolean | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -1026,6 +1001,6 @@ export declare namespace Templates {
     type TemplateRetrieveParams as TemplateRetrieveParams,
     type TemplateUpdateParams as TemplateUpdateParams,
     type TemplateListParams as TemplateListParams,
-    type TemplateDeleteParams as TemplateDeleteParams,
+    type TemplateDeleteParams as TemplateDeleteParams
   };
 }

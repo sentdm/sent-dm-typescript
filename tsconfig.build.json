@@ -6,7 +6,7 @@
     "rootDir": "./dist/src",
     "paths": {
       "@sentdm/sentdm/*": ["./dist/src/*"],
-      "@sentdm/sentdm": ["./dist/src/index.ts"]
+      "@sentdm/sentdm": ["./dist/src/index.ts"],
     },
     "noEmit": false,
     "declaration": true,

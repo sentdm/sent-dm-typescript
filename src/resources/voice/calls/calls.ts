@@ -1,19 +1,10 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../../core/resource';
+import * as CallsAPI from './calls';
 import * as WebhooksAPI from '../../webhooks';
 import * as ParticipantsAPI from './participants';
-import {
-  APIResponseOfListOfCallParticipant,
-  CallParticipant,
-  CallParticipantTarget,
-  ParticipantAddParams,
-  ParticipantListParams,
-  ParticipantRemoveAllParams,
-  ParticipantRemoveParams,
-  ParticipantUpdateParams,
-  Participants,
-} from './participants';
+import { APIResponseOfListOfCallParticipant, CallParticipant, CallParticipantTarget, ParticipantAddParams, ParticipantListParams, ParticipantRemoveAllParams, ParticipantRemoveParams, ParticipantUpdateParams, Participants } from './participants';
 import { APIPromise } from '../../../core/api-promise';
 import { CallsPage, type CallsPageParams, PagePromise } from '../../../core/pagination';
 import { buildHeaders } from '../../../internal/headers';
@@ -46,19 +37,9 @@ export class Calls extends APIResource {
    * );
    * ```
    */
-  retrieve(
-    id: string,
-    params: CallRetrieveParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfCall> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/voice/calls/${id}`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  retrieve(id: string, params: CallRetrieveParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfCall> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/voice/calls/${id}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -78,19 +59,9 @@ export class Calls extends APIResource {
    * }
    * ```
    */
-  list(
-    params: CallListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): PagePromise<CallsCallsPage, Call> {
-    const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/voice/calls', CallsPage<Call>, {
-      query,
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: CallListParams | null | undefined = {}, options?: RequestOptions): PagePromise<CallsCallsPage, Call> {
+    const { 'x-profile-id': xProfileID, ...query } = params ?? {}
+    return this._client.getAPIList('/v3/voice/calls', CallsPage<Call>, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -108,19 +79,8 @@ export class Calls extends APIResource {
    * ```
    */
   hangup(id: string, params: CallHangupParams, options?: RequestOptions): APIPromise<void> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post(path`/v3/voice/calls/${id}/hangup`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          Accept: '*/*',
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post(path`/v3/voice/calls/${id}/hangup`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -140,19 +100,9 @@ export class Calls extends APIResource {
    *   );
    * ```
    */
-  listRecordings(
-    id: string,
-    params: CallListRecordingsParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfCallRecordings> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get(path`/v3/voice/calls/${id}/recordings`, {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  listRecordings(id: string, params: CallListRecordingsParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfCallRecordings> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get(path`/v3/voice/calls/${id}/recordings`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 
   /**
@@ -170,23 +120,12 @@ export class Calls extends APIResource {
    * ```
    */
   record(id: string, params: CallRecordParams, options?: RequestOptions): APIPromise<void> {
-    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
-    return this._client.post(path`/v3/voice/calls/${id}/recordings`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        {
-          Accept: '*/*',
-          ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined),
-          ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined),
-        },
-        options?.headers,
-      ]),
-    });
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
+    return this._client.post(path`/v3/voice/calls/${id}/recordings`, { body, ...options, headers: buildHeaders([{Accept: '*/*', ...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
-export type CallsCallsPage = CallsPage<Call>;
+export type CallsCallsPage = CallsPage<Call>
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -318,9 +257,9 @@ export interface Call {
   /**
    * Why the call did not complete: callback_timeout, invalid_answer,
    * insufficient_balance, payment_method_missing, destination_blocked,
-   * callback_not_configured, rejected, no_answer, or for an agent call agent_busy or
-   * agent_unreachable. Null while the call is live, when it completed, and when it
-   * failed without a recorded reason
+   * callback_not_configured, concurrent_call_limit, rejected, no_answer, or for an
+   * agent call agent_busy or agent_unreachable. Null while the call is live, when it
+   * completed, and when it failed without a recorded reason.
    */
   failure_reason?: string | null;
 
@@ -497,8 +436,8 @@ export interface CallsList {
 
 export interface CallRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -545,66 +484,65 @@ export interface CallListParams extends CallsPageParams {
   to?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallHangupParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallListRecordingsParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallRecordParams {
   /**
-   * Body param: start to begin recording, stop to end it
+   * Body param: start or stop, trimmed and matched ignoring case.
    */
   action?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -628,7 +566,7 @@ export declare namespace Calls {
     type CallListParams as CallListParams,
     type CallHangupParams as CallHangupParams,
     type CallListRecordingsParams as CallListRecordingsParams,
-    type CallRecordParams as CallRecordParams,
+    type CallRecordParams as CallRecordParams
   };
 
   export {
@@ -640,6 +578,6 @@ export declare namespace Calls {
     type ParticipantListParams as ParticipantListParams,
     type ParticipantAddParams as ParticipantAddParams,
     type ParticipantRemoveParams as ParticipantRemoveParams,
-    type ParticipantRemoveAllParams as ParticipantRemoveAllParams,
+    type ParticipantRemoveAllParams as ParticipantRemoveAllParams
   };
 }

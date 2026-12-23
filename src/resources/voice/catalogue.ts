@@ -1,6 +1,7 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../../core/resource';
+import * as CatalogueAPI from './catalogue';
 import * as WebhooksAPI from '../webhooks';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
@@ -27,18 +28,9 @@ export class Catalogue extends APIResource {
    *   await client.voice.catalogue.list();
    * ```
    */
-  list(
-    params: CatalogueListParams | null | undefined = {},
-    options?: RequestOptions,
-  ): APIPromise<APIResponseOfVoiceCatalogue> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
-    return this._client.get('/v3/voice/voices', {
-      ...options,
-      headers: buildHeaders([
-        { ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
-        options?.headers,
-      ]),
-    });
+  list(params: CatalogueListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfVoiceCatalogue> {
+    const { 'x-profile-id': xProfileID } = params ?? {}
+    return this._client.get('/v3/voice/voices', { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
 }
 
@@ -102,8 +94,8 @@ export interface VoiceCatalogueVoice {
 
 export interface CatalogueListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -113,6 +105,6 @@ export declare namespace Catalogue {
     type APIResponseOfVoiceCatalogue as APIResponseOfVoiceCatalogue,
     type VoiceCatalogue as VoiceCatalogue,
     type VoiceCatalogueVoice as VoiceCatalogueVoice,
-    type CatalogueListParams as CatalogueListParams,
+    type CatalogueListParams as CatalogueListParams
   };
 }

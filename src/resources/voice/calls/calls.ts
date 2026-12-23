@@ -453,7 +453,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional direction filter: outbound for calls placed from your app,
    * inbound for calls to one of your numbers
    */
-  direction?: string;
+  direction?: string | null;
 
   /**
    * Query param: Only calls started at or after this time (ISO 8601)
@@ -464,7 +464,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional mode filter: inapp for calls routed by your number's
    * callback URL, agent for calls one of your voice agents answered
    */
-  mode?: string;
+  mode?: string | null;
 
   /**
    * Query param: Optional filter on the number that owns the call, one of your
@@ -476,7 +476,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional status filter: initiated, ringing, answered, completed,
    * failed, no_answer or rejected
    */
-  status?: string;
+  status?: string | null;
 
   /**
    * Query param: Only calls started at or before this time (ISO 8601)

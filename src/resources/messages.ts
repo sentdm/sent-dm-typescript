@@ -310,7 +310,7 @@ export interface APIResponseOfMessageActivities {
  * ScheduledMessageResponse, and the endpoint decides which of the two to answer
  * with. From always returns this type.
  */
-export interface CancelledMessage extends Omit<Message, 'scheduled_at'> {
+export interface CancelledMessage extends Message {
   /**
    * The send time that was called off, in UTC — the scheduled_at the message was
    * being held for, whether you set it or the recipient's quiet hours moved it
@@ -391,7 +391,7 @@ export interface Message {
   /**
    * UTC release time when the message was scheduled. Omitted for immediate sends.
    */
-  scheduled_at?: string;
+  scheduled_at?: string | null;
 
   status?: string;
 

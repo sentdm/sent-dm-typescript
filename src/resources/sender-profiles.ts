@@ -679,6 +679,8 @@ export interface SenderProfileChannels {
  * allowed.
  */
 export interface SenderProfileRcs {
+  description: string;
+
   agent_use_case?: string | null;
 
   banner_url?: string | null;
@@ -702,8 +704,6 @@ export interface SenderProfileRcs {
   customer_support_email?: string | null;
 
   customer_support_phone_number?: string | null;
-
-  description?: string;
 
   display_name?: string | null;
 

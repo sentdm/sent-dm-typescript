@@ -413,7 +413,7 @@ export interface TemplateBodyContent {
    * you on board." — two variables, so at least five words are required, and the
    * copy after the final variable contains letters.
    */
-  template?: string;
+  template: string;
 
   /**
    * The type of body content. Defaults to "text" when omitted, which also fills it
@@ -456,23 +456,15 @@ export interface TemplateButton {
 }
 
 export interface TemplateButtonProps {
-  activeFor?: number;
+  activeFor: number;
 
-  autofillText?: string | null;
+  countryCode: string;
 
-  countryCode?: string;
+  offerCode: string;
 
-  offerCode?: string;
+  phoneNumber: string;
 
-  otpType?: string | null;
-
-  packageName?: string | null;
-
-  phoneNumber?: string;
-
-  quickReplyType?: string;
-
-  signatureHash?: string | null;
+  quickReplyType: string;
 
   /**
    * The button's label. Required for every button type, and capped at
@@ -487,22 +479,30 @@ export interface TemplateButtonProps {
    * AUTHENTICATION OTP buttons are the exception: Meta auto-localizes their label
    * from the template language, and the converter drops whatever text was sent.
    */
-  text?: string;
+  text: string;
 
   /**
    * Static URLs have no variables. A dynamic URL ends in its single variable
    * placeholder.
    */
-  url?: string;
+  url: string;
 
-  urlType?: string;
+  urlType: string;
 
   /**
    * Variables embedded in a dynamic URL button (only when UrlType = dynamic). Count
    * is capped by TemplateContentLimits.MaxUrlButtonVariables; the placeholder must
    * appear at the end of Url (validated in TemplateDefinitionValidator).
    */
-  variables?: Array<TemplateVariable>;
+  variables: Array<TemplateVariable>;
+
+  autofillText?: string | null;
+
+  otpType?: string | null;
+
+  packageName?: string | null;
+
+  signatureHash?: string | null;
 }
 
 /**
@@ -575,6 +575,12 @@ export interface TemplateFooter {
  */
 export interface TemplateHeader {
   /**
+   * The header template text with optional variable placeholders (e.g., "Welcome to
+   * {{0:variable}}")
+   */
+  template: string;
+
+  /**
    * Request-only. The s.dm URL of the asset Meta's reviewers see —
    * https://s.dm/s/{ID}, eight uppercase characters, uploaded to s.dm out of band.
    * NormalizeRichHeader folds it into the synthesized media variable's Props.Sample
@@ -609,12 +615,6 @@ export interface TemplateHeader {
    * first place.
    */
   static_resource?: boolean;
-
-  /**
-   * The header template text with optional variable placeholders (e.g., "Welcome to
-   * {{0:variable}}")
-   */
-  template?: string;
 
   /**
    * Header kinds supported for Meta submission. Saving a draft can apply text rules
@@ -759,14 +759,10 @@ export interface TemplateVariable {
 }
 
 export interface TemplateVariableProps {
-  alt?: string | null;
-
   /**
    * Media format. A header media slot can supply a sample without a static URL.
    */
-  mediaType?: string;
-
-  regex?: string | null;
+  mediaType: string;
 
   /**
    * Example value substituted into the template when previewing it and when
@@ -775,13 +771,17 @@ export interface TemplateVariableProps {
    * JsonScalarToStringConverter for why — and guarantees it is always serialized
    * back out as a JSON string.
    */
-  sample?: string;
+  sample: string;
+
+  url: string;
+
+  variableType: string;
+
+  alt?: string | null;
+
+  regex?: string | null;
 
   shortUrl?: string | null;
-
-  url?: string;
-
-  variableType?: string;
 }
 
 /**

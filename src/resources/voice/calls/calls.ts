@@ -318,9 +318,9 @@ export interface Call {
   /**
    * Why the call did not complete: callback_timeout, invalid_answer,
    * insufficient_balance, payment_method_missing, destination_blocked,
-   * callback_not_configured, rejected, no_answer, or for an agent call agent_busy or
-   * agent_unreachable. Null while the call is live, when it completed, and when it
-   * failed without a recorded reason
+   * callback_not_configured, concurrent_call_limit, rejected, no_answer, or for an
+   * agent call agent_busy or agent_unreachable. Null while the call is live, when it
+   * completed, and when it failed without a recorded reason.
    */
   failure_reason?: string | null;
 
@@ -497,8 +497,8 @@ export interface CallsList {
 
 export interface CallRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -511,8 +511,8 @@ export interface CallListParams extends CallsPageParams {
   agent_id?: string | null;
 
   /**
-   * Query param: Optional direction filter: outbound for calls placed from your app,
-   * inbound for calls to one of your numbers
+   * Query param: Filter by direction: outbound, inbound. Trimmed and matched
+   * ignoring case.
    */
   direction?: string | null;
 
@@ -522,8 +522,7 @@ export interface CallListParams extends CallsPageParams {
   from?: string | null;
 
   /**
-   * Query param: Optional mode filter: inapp for calls routed by your number's
-   * callback URL, agent for calls one of your voice agents answered
+   * Query param: Filter by mode: inapp, agent. Trimmed and matched ignoring case.
    */
   mode?: string | null;
 
@@ -534,8 +533,8 @@ export interface CallListParams extends CallsPageParams {
   number?: string | null;
 
   /**
-   * Query param: Optional status filter: initiated, ringing, answered, completed,
-   * failed, no_answer or rejected
+   * Query param: Filter by status: INITIATED, RINGING, ANSWERED, COMPLETED, FAILED,
+   * NO_ANSWER, REJECTED. Trimmed and matched ignoring case.
    */
   status?: string | null;
 
@@ -545,66 +544,65 @@ export interface CallListParams extends CallsPageParams {
   to?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallHangupParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallListRecordingsParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface CallRecordParams {
   /**
-   * Body param: start to begin recording, stop to end it
+   * Body param: start or stop, trimmed and matched ignoring case.
    */
   action?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

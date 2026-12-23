@@ -290,10 +290,9 @@ export interface Template {
   name?: string;
 
   /**
-   * List and detail reads can return a newer version awaiting review (PENDING) or
-   * rejected (REJECTED). Null otherwise, including on creation and update.
+   * An edit of a template that is not what the template sends yet.
    */
-  pending?: Template.SentDmServicesEndpointsCustomerApIv3TemplatesResponsesTemplatePendingVersionResponse | unknown | null;
+  pending?: Template.Pending | null;
 
   /**
    * The template's slug: a stable, URL-safe name a send can use in place of the id
@@ -329,7 +328,7 @@ export namespace Template {
   /**
    * An edit of a template that is not what the template sends yet.
    */
-  export interface SentDmServicesEndpointsCustomerApIv3TemplatesResponsesTemplatePendingVersionResponse {
+  export interface Pending {
     /**
      * Why it was rejected
      */
@@ -374,56 +373,24 @@ export interface TemplateBody {
   /**
    * The shared body, used for every channel. One half of the choice described above.
    */
-  multiChannel?: TemplateBody.MultiChannel | null;
+  multiChannel?: TemplateBodyContent | null;
 
   /**
    * RCS-specific copy that overrides the chosen strategy for RCS only. The one true
    * override: optional on top of either strategy, but it cannot be the only body
    * present. Its length cap is the higher one described on Template.
    */
-  rcs?: TemplateBody.Rcs | null;
+  rcs?: TemplateBodyContent | null;
 
   /**
    * The SMS body. It does not override multiChannel, it replaces it.
    */
-  sms?: TemplateBody.SMS | null;
+  sms?: TemplateBodyContent | null;
 
   /**
    * The WhatsApp body. It does not override multiChannel, it replaces it.
    */
-  whatsapp?: TemplateBody.Whatsapp | null;
-}
-
-export namespace TemplateBody {
-  /**
-   * The shared body, used for every channel. One half of the choice described above.
-   */
-  export interface MultiChannel extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  /**
-   * RCS-specific copy that overrides the chosen strategy for RCS only. The one true
-   * override: optional on top of either strategy, but it cannot be the only body
-   * present. Its length cap is the higher one described on Template.
-   */
-  export interface Rcs extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  /**
-   * The SMS body. It does not override multiChannel, it replaces it.
-   */
-  export interface SMS extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  /**
-   * The WhatsApp body. It does not override multiChannel, it replaces it.
-   */
-  export interface Whatsapp extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
+  whatsapp?: TemplateBodyContent | null;
 }
 
 export interface TemplateBodyContent {
@@ -702,6 +669,22 @@ export interface TemplateMediaItem {
   url?: string;
 }
 
+/**
+ * MMS-specific body content.
+ *
+ * Why MMS needs its own type when the other channels share one: it is the only
+ * channel with a subject line and the only one with attachments. Every other
+ * channel's body is text and variables, which is exactly what TemplateBodyContent
+ * already is. Putting Subject and Media on the shared type instead would give sms,
+ * whatsapp and rcs two members none of them can ever use.
+ *
+ * Derives from TemplateBodyContent so that every existing consumer of a body slot
+ * — MessageUtils.ConvertVariableToReadable,
+ * TemplateDefinition.GetRequiredVariables,
+ * TemplateDefinitionValidator.ApplyBodyContentRules — reads it with no change. The
+ * two extra members are what the MMS strategy and the provider request need on
+ * top.
+ */
 export interface TemplateMmsBodyContent extends TemplateBodyContent {
   /**
    * Attachments carried by every send on this template, in order. A per-send
@@ -719,8 +702,6 @@ export interface TemplateMmsBodyContent extends TemplateBodyContent {
    * describe an MMS subject.
    */
   subject?: string | null;
-
-  template?: string;
 }
 
 /**

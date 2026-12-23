@@ -523,11 +523,11 @@ export interface MessageBody {
   content?: string;
 
   /**
-   * WhatsApp only: what a contact submitted in a Flow, on the inbound message that
-   * carried it; null on every other message. Written once, when the inbound message
-   * is stored, so the outbound rebuilds never meet it.
+   * The answers to a WhatsApp Flow, with the message the contact answered. The
+   * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
+   * which only the customer who built the Flow knows the meaning of.
    */
-  flowResponse?: MessageBody.SentDmServicesCommonEntitiesMessageFlowResponse | unknown | null;
+  flowResponse?: MessageBody.FlowResponse | null;
 
   footer?: string | null;
 
@@ -561,7 +561,7 @@ export namespace MessageBody {
    * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
    * which only the customer who built the Flow knows the meaning of.
    */
-  export interface SentDmServicesCommonEntitiesMessageFlowResponse {
+  export interface FlowResponse {
     answers?: unknown;
 
     /**
@@ -584,16 +584,16 @@ export namespace MessageBody {
 
 export interface MessageButton {
   /**
-   * A calendar button's event, which RCS adds to the phone's calendar; null on every
-   * other button.
+   * The event a calendar button adds: title, start and end as ISO 8601 date-times,
+   * and a description.
    */
-  event?: MessageButton.SentDmServicesCommonEntitiesMessageButtonEvent | unknown | null;
+  event?: MessageButton.Event | null;
 
   /**
-   * A view_location button's place, which RCS opens in the phone's maps app; null on
-   * every other button.
+   * The place a view_location button shows: its coordinates, and the label on the
+   * pin.
    */
-  location?: MessageButton.SentDmServicesCommonEntitiesMessageButtonLocation | unknown | null;
+  location?: MessageButton.Location | null;
 
   postbackData?: string | null;
 
@@ -615,7 +615,7 @@ export namespace MessageButton {
    * The event a calendar button adds: title, start and end as ISO 8601 date-times,
    * and a description.
    */
-  export interface SentDmServicesCommonEntitiesMessageButtonEvent {
+  export interface Event {
     description?: string | null;
 
     end?: string;
@@ -629,7 +629,7 @@ export namespace MessageButton {
    * The place a view_location button shows: its coordinates, and the label on the
    * pin.
    */
-  export interface SentDmServicesCommonEntitiesMessageButtonLocation {
+  export interface Location {
     label?: string | null;
 
     latitude?: string;

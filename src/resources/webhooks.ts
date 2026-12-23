@@ -1115,10 +1115,9 @@ export interface InboundMessageEventPayload {
   currency?: string | null;
 
   /**
-   * WhatsApp only: what the contact submitted in a Flow. Omitted on every other
-   * message, so their payloads keep the shape they have always had.
+   * The answers to a WhatsApp Flow and the message whose Flow was submitted.
    */
-  flow_response?: InboundMessageEventPayload.SentDmServicesCommonServicesWebhooksContractsInboundFlowResponseWebhookPayload | unknown | null;
+  flow_response?: InboundMessageEventPayload.FlowResponse | null;
 
   /**
    * Attachments the contact sent, present only on channels that carry them (mms
@@ -1198,7 +1197,7 @@ export namespace InboundMessageEventPayload {
   /**
    * The answers to a WhatsApp Flow and the message whose Flow was submitted.
    */
-  export interface SentDmServicesCommonServicesWebhooksContractsInboundFlowResponseWebhookPayload {
+  export interface FlowResponse {
     /**
      * The answers as WhatsApp returns them, keyed by the Flow's own field names.
      */
@@ -1823,7 +1822,7 @@ export interface WebhookDelivery {
    * rejects an envelope it does not recognise will break on the next addition rather
    * than ignore it.
    */
-  event_data?: MessageEvent | InboundMessageEvent | TemplateEvent | ChannelEvent | ContactEvent | LinkEvent | CallEvent | AgentEvent;
+  event_data?: MessageEvent | InboundMessageEvent | TemplateEvent | ChannelEvent | ContactEvent | LinkEvent | CallEvent | AgentEvent | null;
 
   event_type?: string;
 

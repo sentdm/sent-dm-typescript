@@ -132,14 +132,14 @@ export type CallsCallsPage = CallsPage<Call>
  */
 export interface APIResponseOfCall {
   /**
-   * The response data (null if error)
+   * A call record
    */
-  data?: Call | unknown | null;
+  data?: Call | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -157,14 +157,14 @@ export interface APIResponseOfCall {
  */
 export interface APIResponseOfCallRecordings {
   /**
-   * The response data (null if error)
+   * The recordings of a call, each as a short-lived download link
    */
-  data?: CallRecordings | unknown | null;
+  data?: CallRecordings | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -182,14 +182,14 @@ export interface APIResponseOfCallRecordings {
  */
 export interface APIResponseOfCallsList {
   /**
-   * The response data (null if error)
+   * Paginated list of calls
    */
-  data?: CallsList | unknown | null;
+  data?: CallsList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -453,7 +453,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional direction filter: outbound for calls placed from your app,
    * inbound for calls to one of your numbers
    */
-  direction?: 'outbound' | 'inbound';
+  direction?: string;
 
   /**
    * Query param: Only calls started at or after this time (ISO 8601)
@@ -464,7 +464,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional mode filter: inapp for calls routed by your number's
    * callback URL, agent for calls one of your voice agents answered
    */
-  mode?: 'inapp' | 'agent';
+  mode?: string;
 
   /**
    * Query param: Optional filter on the number that owns the call, one of your
@@ -476,7 +476,7 @@ export interface CallListParams extends CallsPageParams {
    * Query param: Optional status filter: initiated, ringing, answered, completed,
    * failed, no_answer or rejected
    */
-  status?: 'INITIATED' | 'RINGING' | 'ANSWERED' | 'COMPLETED' | 'FAILED' | 'NO_ANSWER' | 'REJECTED';
+  status?: string;
 
   /**
    * Query param: Only calls started at or before this time (ISO 8601)
@@ -524,7 +524,7 @@ export interface CallRecordParams {
   /**
    * Body param: start or stop, trimmed and matched ignoring case.
    */
-  action?: 'start' | 'stop';
+  action?: string;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.

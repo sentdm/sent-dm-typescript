@@ -243,9 +243,9 @@ export interface APIResponseOfListOfVoiceNumber {
   data?: Array<VoiceNumber> | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -263,14 +263,14 @@ export interface APIResponseOfListOfVoiceNumber {
  */
 export interface APIResponseOfVoiceCallbackTest {
   /**
-   * The response data (null if error)
+   * The verdict of a test question sent to your callback URL
    */
-  data?: VoiceCallbackTest | unknown | null;
+  data?: VoiceCallbackTest | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -288,14 +288,14 @@ export interface APIResponseOfVoiceCallbackTest {
  */
 export interface APIResponseOfVoiceNumber {
   /**
-   * The response data (null if error)
+   * One number the profile carries phone calls on.
    */
-  data?: VoiceNumber | unknown | null;
+  data?: VoiceNumber | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -315,12 +315,12 @@ export interface APIResponseOfVoiceNumberCreated {
   /**
    * The response data (null if error)
    */
-  data?: VoiceNumberCreated | unknown | null;
+  data?: VoiceNumberCreated | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -338,14 +338,14 @@ export interface APIResponseOfVoiceNumberCreated {
  */
 export interface APIResponseOfVoiceSecret {
   /**
-   * The response data (null if error)
+   * A freshly rotated callback signing secret
    */
-  data?: VoiceSecret | unknown | null;
+  data?: VoiceSecret | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -366,7 +366,7 @@ export interface VoiceCallbackTest {
    * Your answer as Sent read it, with numbers in E.164 and a missing caller id
    * filled in. Set only when the outcome is ok.
    */
-  answer?: unknown | unknown | null;
+  answer?: unknown | null;
 
   /**
    * The call id the test question carried. It does not exist anywhere else and
@@ -375,9 +375,9 @@ export interface VoiceCallbackTest {
   call_id?: string;
 
   /**
-   * What was wrong. Set only when the outcome is not ok.
+   * Why the test did not end with ok
    */
-  error?: VoiceCallbackTestErrorInfo | unknown | null;
+  error?: VoiceCallbackTestErrorInfo | null;
 
   /**
    * What happened: ok, timeout, connection_failed, http_error or invalid_answer
@@ -385,15 +385,14 @@ export interface VoiceCallbackTest {
   outcome?: string;
 
   /**
-   * Prepared request. Null if initial URL validation fails. A connection_failed
-   * result can include a request that never reached your endpoint.
+   * The test question exactly as it was sent
    */
-  request?: VoiceCallbackTestRequestInfo | unknown | null;
+  request?: VoiceCallbackTestRequestInfo | null;
 
   /**
-   * What your endpoint answered. Null when no response arrived.
+   * What your endpoint answered
    */
-  response?: VoiceCallbackTestResponseInfo | unknown | null;
+  response?: VoiceCallbackTestResponseInfo | null;
 }
 
 /**

@@ -42,13 +42,13 @@ describe('resource calls', () => {
     // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
     await expect(client.voice.calls.list({
     agent_id: 'agent_id',
-    direction: 'outbound',
+    direction: 'direction',
     from: '2019-12-27T18:11:19.117Z',
-    mode: 'inapp',
+    mode: 'mode',
     number: 'number',
     page: 1,
     page_size: 1,
-    status: 'INITIATED',
+    status: 'status',
     to: '2019-12-27T18:11:19.117Z',
     'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
   }, { path: '/_stainless_unknown_path' }))

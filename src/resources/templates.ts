@@ -130,14 +130,14 @@ export type TemplatesTemplatesPage = TemplatesPage<Template>
  */
 export interface APIResponseOfTemplatesList {
   /**
-   * The response data (null if error)
+   * A paginated list of templates.
    */
-  data?: TemplatesList | unknown | null;
+  data?: TemplatesList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -155,14 +155,14 @@ export interface APIResponseOfTemplatesList {
  */
 export interface APIResponseTemplate {
   /**
-   * The response data (null if error)
+   * Template response for v3 API
    */
-  data?: Template | unknown | null;
+  data?: Template | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -269,10 +269,10 @@ export interface Template {
   created_at?: string;
 
   /**
-   * The template's content per channel, in the shape a create or an update takes, so
-   * a caller can read what the template says before it sends it.
+   * Complete definition of a message template including header, body, footer, and
+   * buttons
    */
-  definition?: TemplateDefinition | unknown | null;
+  definition?: TemplateDefinition | null;
 
   /**
    * Whether the template is published and active
@@ -369,69 +369,59 @@ export interface TemplateBody {
    * MMS-specific copy, a subject or attachments. When present it replaces that body
    * on MMS rather than adding to it.
    */
-  mms?: TemplateBody.Template | TemplateBody.Media | unknown | null;
+  mms?: TemplateMmsBodyContent | null;
 
   /**
    * The shared body, used for every channel. One half of the choice described above.
    */
-  multiChannel?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
+  multiChannel?: TemplateBody.MultiChannel | null;
 
   /**
    * RCS-specific copy that overrides the chosen strategy for RCS only. The one true
    * override: optional on top of either strategy, but it cannot be the only body
    * present. Its length cap is the higher one described on Template.
    */
-  rcs?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
+  rcs?: TemplateBody.Rcs | null;
 
   /**
    * The SMS body. It does not override multiChannel, it replaces it.
    */
-  sms?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
+  sms?: TemplateBody.SMS | null;
 
   /**
    * The WhatsApp body. It does not override multiChannel, it replaces it.
    */
-  whatsapp?: TemplateBody.TemplatesTemplateBodyContent | TemplateBody.Template | null;
+  whatsapp?: TemplateBody.Whatsapp | null;
 }
 
 export namespace TemplateBody {
-  export interface Template {
+  /**
+   * The shared body, used for every channel. One half of the choice described above.
+   */
+  export interface MultiChannel extends TemplatesAPI.TemplateBodyContent {
     template: string;
   }
 
-  export interface Media {
-    media: Array<unknown>;
-  }
-
-  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
+  /**
+   * RCS-specific copy that overrides the chosen strategy for RCS only. The one true
+   * override: optional on top of either strategy, but it cannot be the only body
+   * present. Its length cap is the higher one described on Template.
+   */
+  export interface Rcs extends TemplatesAPI.TemplateBodyContent {
     template: string;
   }
 
-  export interface Template {
+  /**
+   * The SMS body. It does not override multiChannel, it replaces it.
+   */
+  export interface SMS extends TemplatesAPI.TemplateBodyContent {
     template: string;
   }
 
-  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  export interface Template {
-    template: string;
-  }
-
-  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  export interface Template {
-    template: string;
-  }
-
-  export interface TemplatesTemplateBodyContent extends TemplatesAPI.TemplateBodyContent {
-    template: string;
-  }
-
-  export interface Template {
+  /**
+   * The WhatsApp body. It does not override multiChannel, it replaces it.
+   */
+  export interface Whatsapp extends TemplatesAPI.TemplateBodyContent {
     template: string;
   }
 }
@@ -475,124 +465,27 @@ export interface TemplateBodyContent {
 /**
  * Interactive button in a message template
  */
-export type TemplateButton = TemplateButton.UnionMember0 | TemplateButton.UnionMember1 | TemplateButton.UnionMember2 | TemplateButton.UnionMember3 | TemplateButton.UnionMember4 | TemplateButton.UnionMember5
+export interface TemplateButton {
+  /**
+   * Properties specific to the button type
+   */
+  props: TemplateButtonProps;
 
-export namespace TemplateButton {
-  export interface UnionMember0 {
-    props: unknown;
+  /**
+   * The type of button (e.g., QUICK_REPLY, URL, PHONE_NUMBER, VOICE_CALL, COPY_CODE)
+   */
+  type: string;
 
-    type: 'QUICK_REPLY';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export interface UnionMember1 {
-    props: unknown;
-
-    type: 'PHONE_NUMBER';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export interface UnionMember2 {
-    props: unknown;
-
-    type: 'COPY_CODE';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export interface UnionMember3 {
-    props: unknown;
-
-    type: 'VOICE_CALL';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export interface UnionMember4 {
-    props: unknown;
-
-    type: 'OTP';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export interface UnionMember5 {
-    props: UnionMember5.URLType | UnionMember5.UnionMember1;
-
-    type: 'URL';
-
-    /**
-     * The button's identifier (1-based index), unique within the template.
-     *
-     * Omitting it is only safe for a template holding a single button. The field is a
-     * non-nullable int, so every button that leaves it out defaults to 0, and two such
-     * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
-     * them from 1 in the order they should appear — order matters on RCS, where only
-     * the first four buttons render.
-     */
-    id?: number;
-  }
-
-  export namespace UnionMember5 {
-    export interface URLType {
-      urlType: 'static';
-    }
-
-    export interface UnionMember1 {
-      variables: Array<unknown>;
-
-      url?: string;
-
-      urlType?: 'dynamic';
-    }
-  }
+  /**
+   * The button's identifier (1-based index), unique within the template.
+   *
+   * Omitting it is only safe for a template holding a single button. The field is a
+   * non-nullable int, so every button that leaves it out defaults to 0, and two such
+   * buttons are refused by the unique-id rule ("Button IDs must be unique"). Number
+   * them from 1 in the order they should appear — order matters on RCS, where only
+   * the first four buttons render.
+   */
+  id?: number;
 }
 
 export interface TemplateButtonProps {
@@ -610,7 +503,7 @@ export interface TemplateButtonProps {
 
   phoneNumber?: string;
 
-  quickReplyType?: 'custom' | 'pre-configured';
+  quickReplyType?: string;
 
   signatureHash?: string | null;
 
@@ -635,7 +528,7 @@ export interface TemplateButtonProps {
    */
   url?: string;
 
-  urlType?: 'static' | 'dynamic';
+  urlType?: string;
 
   /**
    * Variables embedded in a dynamic URL button (only when UrlType = dynamic). Count
@@ -665,9 +558,9 @@ export interface TemplateDefinition {
   body: TemplateBody;
 
   /**
-   * Configuration specific to AUTHENTICATION category templates (optional)
+   * Configuration for AUTHENTICATION category templates
    */
-  authenticationConfig?: AuthenticationConfig | unknown | null;
+  authenticationConfig?: AuthenticationConfig | null;
 
   /**
    * Optional list of interactive buttons (e.g., quick replies, URLs, phone numbers)
@@ -680,14 +573,14 @@ export interface TemplateDefinition {
   definitionVersion?: string | null;
 
   /**
-   * Optional template footer with optional variables
+   * Footer section of a message template
    */
-  footer?: TemplateFooter | unknown | null;
+  footer?: TemplateFooter | null;
 
   /**
-   * Optional template header with optional variables
+   * Header section of a message template
    */
-  header?: TemplateHeader | unknown | null;
+  header?: TemplateHeader | null;
 }
 
 /**
@@ -730,10 +623,12 @@ export interface TemplateHeader {
   example_url?: string | null;
 
   /**
-   * Request-only, location headers only. Normalized into the four reserved
-   * LocationVariableNames variables and cleared, for the same reason as ExampleUrl.
+   * The map pin a location header drops. Meta wants none of this at creation — the
+   * component is just {"type":"header","format":"location"} — so these values exist
+   * for Sent: a preview, and the default a StaticResource header falls back to at
+   * send.
    */
-  location?: TemplateHeaderLocation | unknown | null;
+  location?: TemplateHeaderLocation | null;
 
   /**
    * Whether the asset registered at creation is reused when a caller omits the
@@ -797,17 +692,35 @@ export interface TemplateHeaderLocation {
  */
 export interface TemplateMediaItem {
   /**
-   * Public HTTPS URL with a DNS hostname. IP literals are refused.
-   */
-  url: string;
-
-  /**
    * Optional, case-insensitive: image, video, document or contact.
    */
-  mediaType?: 'image' | 'video' | 'document' | 'contact' | null;
+  mediaType?: string | null;
+
+  /**
+   * Public HTTPS URL with a DNS hostname. IP literals are refused.
+   */
+  url?: string;
 }
 
 export interface TemplateMmsBodyContent extends TemplateBodyContent {
+  /**
+   * Attachments carried by every send on this template, in order. A per-send
+   * media_urls on the request replaces this list rather than adding to it, so a
+   * template can hold a default creative and a caller can still send something
+   * recipient-specific.
+   */
+  media?: Array<TemplateMediaItem> | null;
+
+  /**
+   * MMS subject line. Optional — most handsets render it above the body, some ignore
+   * it entirely. Deliberately its own field rather than riding TemplateHeader: the
+   * header is authored once and shared across every channel, and carries Meta's
+   * 60-character cap plus its no-newline, no-emoji text rules, none of which
+   * describe an MMS subject.
+   */
+  subject?: string | null;
+
+  template?: string;
 }
 
 /**
@@ -837,80 +750,31 @@ export interface TemplateRef {
   slug?: string | null;
 }
 
-export type TemplateVariable = TemplateVariable.UnionMember0 | TemplateVariable.UnionMember1 | TemplateVariable.UnionMember2
+export interface TemplateVariable {
+  /**
+   * The variable's name, and the key callers use for it in a send request's
+   * parameters object. Must start with a letter and hold only letters, digits and
+   * underscores.
+   */
+  name: string;
 
-export namespace TemplateVariable {
-  export interface UnionMember0 {
-    props: unknown;
+  props: TemplateVariableProps;
 
-    type: 'variable';
+  /**
+   * One of variable, link or media. Decides which Props fields are required.
+   */
+  type: string;
 
-    /**
-     * The variable's index, and the number its {{index:variable}} placeholder refers
-     * to.
-     *
-     * Omitting it is only safe for a section holding a single variable. The field is a
-     * non-nullable int, so every variable that leaves it out defaults to 0, and a
-     * section with two such variables is refused by the unique-id rule ("variables
-     * must have unique IDs"). Number them from 0 in the order they appear.
-     */
-    id?: number;
-
-    /**
-     * The variable's name, and the key callers use for it in a send request's
-     * parameters object. Must start with a letter and hold only letters, digits and
-     * underscores.
-     */
-    name?: string;
-  }
-
-  export interface UnionMember1 {
-    props: unknown;
-
-    type: 'link';
-
-    /**
-     * The variable's index, and the number its {{index:variable}} placeholder refers
-     * to.
-     *
-     * Omitting it is only safe for a section holding a single variable. The field is a
-     * non-nullable int, so every variable that leaves it out defaults to 0, and a
-     * section with two such variables is refused by the unique-id rule ("variables
-     * must have unique IDs"). Number them from 0 in the order they appear.
-     */
-    id?: number;
-
-    /**
-     * The variable's name, and the key callers use for it in a send request's
-     * parameters object. Must start with a letter and hold only letters, digits and
-     * underscores.
-     */
-    name?: string;
-  }
-
-  export interface UnionMember2 {
-    props: unknown;
-
-    type: 'media';
-
-    /**
-     * The variable's index, and the number its {{index:variable}} placeholder refers
-     * to.
-     *
-     * Omitting it is only safe for a section holding a single variable. The field is a
-     * non-nullable int, so every variable that leaves it out defaults to 0, and a
-     * section with two such variables is refused by the unique-id rule ("variables
-     * must have unique IDs"). Number them from 0 in the order they appear.
-     */
-    id?: number;
-
-    /**
-     * The variable's name, and the key callers use for it in a send request's
-     * parameters object. Must start with a letter and hold only letters, digits and
-     * underscores.
-     */
-    name?: string;
-  }
+  /**
+   * The variable's index, and the number its {{index:variable}} placeholder refers
+   * to.
+   *
+   * Omitting it is only safe for a section holding a single variable. The field is a
+   * non-nullable int, so every variable that leaves it out defaults to 0, and a
+   * section with two such variables is refused by the unique-id rule ("variables
+   * must have unique IDs"). Number them from 0 in the order they appear.
+   */
+  id?: number;
 }
 
 export interface TemplateVariableProps {
@@ -936,7 +800,7 @@ export interface TemplateVariableProps {
 
   url?: string;
 
-  variableType?: 'text' | 'link' | 'image' | 'file';
+  variableType?: string;
 }
 
 /**
@@ -967,7 +831,7 @@ export interface TemplateCreateParams {
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION (optional,
    * auto-detected if not provided)
    */
-  category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION' | null;
+  category?: string | null;
 
   /**
    * Body param: Reserved after trimming, ignoring case: from-org-template,
@@ -1033,12 +897,13 @@ export interface TemplateUpdateParams {
   /**
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION
    */
-  category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION' | null;
+  category?: string | null;
 
   /**
-   * Body param: Template definition including header, body, footer, and buttons
+   * Body param: Complete definition of a message template including header, body,
+   * footer, and buttons
    */
-  definition?: TemplateDefinition | unknown | null;
+  definition?: TemplateDefinition | null;
 
   /**
    * Body param: Template language code (e.g., en_US)

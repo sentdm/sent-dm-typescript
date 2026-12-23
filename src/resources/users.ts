@@ -105,14 +105,14 @@ export class Users extends APIResource {
  */
 export interface APIResponseOfUser {
   /**
-   * The response data (null if error)
+   * User response for v3 API
    */
-  data?: UserResponse | unknown | null;
+  data?: UserResponse | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -130,14 +130,14 @@ export interface APIResponseOfUser {
  */
 export interface APIResponseOfUsersList {
   /**
-   * The response data (null if error)
+   * The users in the organization.
    */
-  data?: UsersList | unknown | null;
+  data?: UsersList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -252,7 +252,7 @@ export interface UserInviteParams {
   /**
    * Body param: User role: admin, billing, or developer (required)
    */
-  role?: 'admin' | 'billing' | 'developer';
+  role?: string;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.
@@ -293,7 +293,7 @@ export interface UserUpdateRoleParams {
   /**
    * Body param: User role: admin, billing, or developer (required)
    */
-  role?: 'admin' | 'billing' | 'developer';
+  role?: string;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.

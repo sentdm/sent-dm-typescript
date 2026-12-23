@@ -74,7 +74,7 @@ describe('resource markets', () => {
     opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
     privacy_policy_link: 'privacy_policy_link',
     terms_and_conditions_link: 'terms_and_conditions_link',
-    use_cases: [{ sample_messages: ['xxxxxxxxxxxxxxxxxxxx'], use_case: 'MARKETING' }],
+    use_cases: [{ sample_messages: [{}], use_case: 'MARKETING' }],
     volume: 'volume',
   },
   },
@@ -86,7 +86,7 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('list', async () => {
-    const responsePromise = client.channels.markets.list('sms');
+    const responsePromise = client.channels.markets.list('channel');
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -99,7 +99,7 @@ describe('resource markets', () => {
   // Mock server tests are disabled
   test.skip('list: request options and params are passed correctly', async () => {
     // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
-    await expect(client.channels.markets.list('sms', { 'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' }, { path: '/_stainless_unknown_path' }))
+    await expect(client.channels.markets.list('channel', { 'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' }, { path: '/_stainless_unknown_path' }))
       .rejects
       .toThrow(Sent.NotFoundError);
   });
@@ -136,7 +136,7 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('listNumbers: only required params', async () => {
-    const responsePromise = client.channels.markets.listNumbers('LOCAL', { channel: 'sms', country: 'se' });
+    const responsePromise = client.channels.markets.listNumbers('type', { channel: 'channel', country: 'se' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -148,8 +148,8 @@ describe('resource markets', () => {
 
   // Mock server tests are disabled
   test.skip('listNumbers: required and optional params', async () => {
-    const response = await client.channels.markets.listNumbers('LOCAL', {
-    channel: 'sms',
+    const response = await client.channels.markets.listNumbers('type', {
+    channel: 'channel',
     country: 'se',
     campaign_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',

@@ -128,14 +128,14 @@ export type ContactResponsesContactsPage = ContactsPage<ContactResponse>
  */
 export interface APIResponseOfContact {
   /**
-   * The response data (null if error)
+   * Contact response for v3 API Uses snake_case for JSON property names
    */
-  data?: ContactResponse | unknown | null;
+  data?: ContactResponse | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -155,12 +155,12 @@ export interface APIResponseOfContactMessageSummary {
   /**
    * The response data (null if error)
    */
-  data?: ContactMessageSummary | unknown | null;
+  data?: ContactMessageSummary | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -178,14 +178,14 @@ export interface APIResponseOfContactMessageSummary {
  */
 export interface APIResponseOfContactsList {
   /**
-   * The response data (null if error)
+   * A paginated list of contacts.
    */
-  data?: ContactsList | unknown | null;
+  data?: ContactsList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

@@ -30,13 +30,8 @@ describe('resource senderProfiles', () => {
   });
 
   // Mock server tests are disabled
-  test.skip('update: only required params', async () => {
-    const responsePromise = client.senderProfiles.update('770e8400-e29b-41d4-a716-446655440002', { body: {
-    name: 'Example Retail Renamed',
-    short_name: 'EXMPL',
-    notifications: 'ORGANIZATION',
-    sandbox: false,
-  } });
+  test.skip('update', async () => {
+    const responsePromise = client.senderProfiles.update('770e8400-e29b-41d4-a716-446655440002', {});
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -44,20 +39,6 @@ describe('resource senderProfiles', () => {
     const dataAndResponse = await responsePromise.withResponse();
     expect(dataAndResponse.data).toBe(response);
     expect(dataAndResponse.response).toBe(rawResponse);
-  });
-
-  // Mock server tests are disabled
-  test.skip('update: required and optional params', async () => {
-    const response = await client.senderProfiles.update('770e8400-e29b-41d4-a716-446655440002', {
-    body: {
-    sandbox: false,
-    name: 'Example Retail Renamed',
-    short_name: 'EXMPL',
-    notifications: 'ORGANIZATION',
-    description: null,
-  },
-    'Idempotency-Key': 'req_abc123_retry1',
-  });
   });
 
   // Mock server tests are disabled

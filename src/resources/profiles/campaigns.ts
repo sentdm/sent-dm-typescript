@@ -3,6 +3,7 @@
 import { APIResource } from '../../core/resource';
 import * as CampaignsAPI from './campaigns';
 import * as WebhooksAPI from '../webhooks';
+import * as ProfilesAPI from './profiles';
 import { APIPromise } from '../../core/api-promise';
 import { buildHeaders } from '../../internal/headers';
 import { RequestOptions } from '../../internal/request-options';
@@ -96,14 +97,14 @@ export class Campaigns extends APIResource {
  */
 export interface APIResponseOfBrandCampaign {
   /**
-   * The response data (null if error)
+   * A 10DLC campaign registered for a brand.
    */
-  data?: BrandCampaign | unknown | null;
+  data?: BrandCampaign | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -126,9 +127,9 @@ export interface APIResponseOfListOfBrandCampaign {
   data?: Array<BrandCampaign> | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -197,7 +198,7 @@ export interface BrandCampaign {
 
   privacyPolicyLink?: string | null;
 
-  status?: 'SENT_CREATED' | 'ACTIVE' | 'EXPIRED' | null;
+  status?: ProfilesAPI.TcrCampaignStatus | null;
 
   submittedAt?: string | null;
 

@@ -134,9 +134,9 @@ export interface APIResponseOfListOfCallParticipant {
   data?: Array<CallParticipant> | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -185,27 +185,17 @@ export interface CallParticipant {
 /**
  * A participant to add to a call
  */
-export type CallParticipantTarget = CallParticipantTarget.UnionMember0 | CallParticipantTarget.UnionMember1
+export interface CallParticipantTarget {
+  /**
+   * user for one of your app users, number for a phone number
+   */
+  kind?: string;
 
-export namespace CallParticipantTarget {
-  export interface UnionMember0 {
-    kind?: 'number';
-
-    /**
-     * For user, an identity matching ^[A-Za-z0-9_-]{1,200}$. For number, an E.164
-     * phone number.
-     */
-    value?: string;
-  }
-
-  export interface UnionMember1 {
-    /**
-     * user for one of your app users, number for a phone number
-     */
-    kind?: 'user' | 'number';
-
-    value?: string;
-  }
+  /**
+   * For user, an identity matching ^[A-Za-z0-9_-]{1,200}$. For number, an E.164
+   * phone number.
+   */
+  value?: string;
 }
 
 export interface ParticipantUpdateParams {

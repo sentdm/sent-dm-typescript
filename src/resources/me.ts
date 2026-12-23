@@ -144,9 +144,9 @@ export interface Account {
   sending_phone_number_profile_id?: string | null;
 
   /**
-   * Profile settings (only for profile type)
+   * Profile configuration settings
    */
-  settings?: ProfileSettings | unknown | null;
+  settings?: ProfileSettings | null;
 
   /**
    * Short name / abbreviation (only for profile type)
@@ -294,14 +294,16 @@ export interface AccountWhatsappChannel {
  */
 export interface APIResponseOfAccount {
   /**
-   * The response data (null if error)
+   * Account response for GET /v3/me endpoint. Returns organization (with profiles),
+   * user (standalone), or profile (child of an organization) data depending on the
+   * API key type. Always includes messaging channel configuration.
    */
-  data?: Account | unknown | null;
+  data?: Account | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

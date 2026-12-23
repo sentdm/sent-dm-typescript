@@ -60,14 +60,14 @@ export class Conversations extends APIResource {
  */
 export interface APIResponseOfConversationMessagesList {
   /**
-   * The response data (null if error)
+   * A paginated list of messages — used by both conversation read endpoints.
    */
-  data?: ConversationMessagesList | unknown | null;
+  data?: ConversationMessagesList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

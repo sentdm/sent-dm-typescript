@@ -79,7 +79,7 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  retrieve(type: 'LOCAL' | 'TOLL_FREE' | 'SHORT_CODE' | 'ALPHANUMERIC' | 'TEN_DLC' | 'MOBILE' | '10DLC', params: MarketRetrieveParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+  retrieve(type: string, params: MarketRetrieveParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
     const { channel, country, 'x-profile-id': xProfileID } = params
     return this._client.get(path`/v3/channels/${channel}/${country}/${type}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -171,7 +171,7 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  update(type: 'LOCAL' | 'TOLL_FREE' | 'SHORT_CODE' | 'ALPHANUMERIC' | 'TEN_DLC' | 'MOBILE' | '10DLC', params: MarketUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+  update(type: string, params: MarketUpdateParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
     const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
     return this._client.patch(path`/v3/channels/${channel}/${country}/${type}`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -190,10 +190,10 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfListOfChannelMarket =
-   *   await client.channels.markets.list('sms');
+   *   await client.channels.markets.list('channel');
    * ```
    */
-  list(channel: 'sms', params: MarketListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfChannelMarket> {
+  list(channel: string, params: MarketListParams | null | undefined = {}, options?: RequestOptions): APIPromise<APIResponseOfListOfChannelMarket> {
     const { 'x-profile-id': xProfileID } = params ?? {}
     return this._client.get(path`/v3/channels/${channel}`, { ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -240,7 +240,7 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  addNumbers(type: 'LOCAL' | 'TOLL_FREE' | 'SHORT_CODE' | 'ALPHANUMERIC' | 'TEN_DLC' | 'MOBILE' | '10DLC', params: MarketAddNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+  addNumbers(type: string, params: MarketAddNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
     const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
     return this._client.post(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{'Idempotency-Key': idempotencyKey, ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -257,13 +257,13 @@ export class Markets extends APIResource {
    * @example
    * ```ts
    * const apiResponseOfMarketNumbers =
-   *   await client.channels.markets.listNumbers('LOCAL', {
-   *     channel: 'sms',
+   *   await client.channels.markets.listNumbers('type', {
+   *     channel: 'channel',
    *     country: 'se',
    *   });
    * ```
    */
-  listNumbers(type: 'LOCAL' | 'TOLL_FREE' | 'SHORT_CODE' | 'ALPHANUMERIC' | 'TEN_DLC' | 'MOBILE' | '10DLC', params: MarketListNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfMarketNumbers> {
+  listNumbers(type: string, params: MarketListNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfMarketNumbers> {
     const { channel, country, 'x-profile-id': xProfileID, ...query } = params
     return this._client.get(path`/v3/channels/${channel}/${country}/${type}/numbers`, { query, ...options, headers: buildHeaders([{...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -307,7 +307,7 @@ export class Markets extends APIResource {
    *   });
    * ```
    */
-  replaceNumbers(type: 'LOCAL' | 'TOLL_FREE' | 'SHORT_CODE' | 'ALPHANUMERIC' | 'TEN_DLC' | 'MOBILE' | '10DLC', params: MarketReplaceNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
+  replaceNumbers(type: string, params: MarketReplaceNumbersParams, options?: RequestOptions): APIPromise<APIResponseOfChannelMarket> {
     const { channel, country, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params
     return this._client.patch(path`/v3/channels/${channel}/${country}/${type}/numbers`, { body, ...options, headers: buildHeaders([{...(idempotencyKey != null ? { 'Idempotency-Key': idempotencyKey } : undefined), ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined)}, options?.headers]) });
   }
@@ -318,14 +318,22 @@ export class Markets extends APIResource {
  */
 export interface APIResponseOfChannelMarket {
   /**
-   * The response data (null if error)
+   * One market the profile sends in on a channel — its sender, where that sender
+   * stands, and what the market wants. Named for no one channel, as the routes it
+   * answers are not (/v3/channels/{channel}/{country}/{type}); SMS is the channel
+   * with markets today.
+   *
+   * A profile may send in several: it is a tenant, not a market. Each carries its
+   * own status, because a profile can be live in one country and mid-registration in
+   * another — and each carries what it still owes, rather than that being reported
+   * in a separate array a caller has to join on.
    */
-  data?: ChannelMarket | unknown | null;
+  data?: ChannelMarket | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -348,9 +356,9 @@ export interface APIResponseOfListOfChannelMarket {
   data?: Array<ChannelMarket> | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -368,14 +376,15 @@ export interface APIResponseOfListOfChannelMarket {
  */
 export interface APIResponseOfMarketNumbers {
   /**
-   * The response data (null if error)
+   * The numbers a customer holds in one market: GET
+   * /v3/channels/{channel}/{country}/{type}/numbers.
    */
-  data?: MarketNumbers | unknown | null;
+  data?: MarketNumbers | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -401,11 +410,25 @@ export interface APIResponseOfMarketNumbers {
  */
 export interface ChannelMarket {
   /**
-   * Channel reads, including lists, can include this market's identity and
-   * documents. Sender profile responses put compliance at the profile root and leave
-   * this field unset.
+   * What a market has been given: the identity it registers under, its programme,
+   * and any documents attached.
+   *
+   * What it does not carry is what the market asks for. That is the subject of GET
+   * /v3/compliance/requirements, and it is the same answer for every caller — a
+   * description of what a compliance regime wants, not a record of one customer's
+   * progress through it. It was reported here as well for a while, which put the
+   * same array in six response shapes and left a caller deciding which of two
+   * sources to believe.
+   *
+   * Present on a list read for markets that register (carrying brand and campaign),
+   * but with documents absent — documents are not fetched for a list, because a
+   * catalog lookup and a document read per market would multiply across a page.
+   * Absent documents is distinct from an empty list: absent says they were not
+   * fetched; empty says the market has been given none. The parent object is null
+   * only when the market registers with nobody and compliance was not computed —
+   * nothing to show at all.
    */
-  compliance?: SMSAPI.SuppliedCompliance | unknown | null;
+  compliance?: SMSAPI.SuppliedCompliance | null;
 
   country?: string | null;
 
@@ -506,7 +529,7 @@ export interface MarketRetrieveParams {
   /**
    * Path param: The channel: `sms`. Other channels are `501` until they have markets
    */
-  channel: 'sms';
+  channel: string;
 
   /**
    * Path param: ISO 3166-1 alpha-2 country code, e.g. us
@@ -524,7 +547,7 @@ export interface MarketUpdateParams {
   /**
    * Path param: The channel: `sms`. Other channels are `501` until they have markets
    */
-  channel: 'sms';
+  channel: string;
 
   /**
    * Path param: ISO 3166-1 alpha-2 country code, e.g. us
@@ -573,7 +596,7 @@ export interface MarketAddNumbersParams {
    * Path param: The channel: `sms`. Other channels are `501` until their numbers are
    * available
    */
-  channel: 'sms';
+  channel: string;
 
   /**
    * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`
@@ -624,7 +647,7 @@ export interface MarketListNumbersParams {
    * Path param: The channel: `sms`. Other channels are `501` until their numbers are
    * available
    */
-  channel: 'sms';
+  channel: string;
 
   /**
    * Path param: ISO 3166-1 country code, e.g. `US`
@@ -649,7 +672,7 @@ export interface MarketReplaceNumbersParams {
    * Path param: The channel: `sms`. Other channels are `501` until their numbers are
    * available
    */
-  channel: 'sms';
+  channel: string;
 
   /**
    * Path param: ISO 3166-1 alpha-2 country code, e.g. `US`

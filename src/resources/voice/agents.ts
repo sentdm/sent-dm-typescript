@@ -155,14 +155,16 @@ export type VoiceAgentsVoiceAgentsPage = VoiceAgentsPage<VoiceAgent>
  */
 export interface APIResponseOfVoiceAgent {
   /**
-   * The response data (null if error)
+   * A voice agent with defaults filled in and its signing secret on create only.
+   * Shared by /v3/voice/agents and on the admin API the dashboard uses, so the two
+   * cannot drift.
    */
-  data?: VoiceAgent | unknown | null;
+  data?: VoiceAgent | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -180,14 +182,14 @@ export interface APIResponseOfVoiceAgent {
  */
 export interface APIResponseOfVoiceAgentSecret {
   /**
-   * The response data (null if error)
+   * A freshly rotated signing secret.
    */
-  data?: VoiceAgentSecret | unknown | null;
+  data?: VoiceAgentSecret | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -205,14 +207,15 @@ export interface APIResponseOfVoiceAgentSecret {
  */
 export interface APIResponseOfVoiceAgentsList {
   /**
-   * The response data (null if error)
+   * A page of the account's agents. The agent itself is VoiceAgentResponse, shared
+   * with the admin API.
    */
-  data?: VoiceAgentsList | unknown | null;
+  data?: VoiceAgentsList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -240,11 +243,11 @@ export interface VoiceAgent {
   /**
    * Audio sessions: the sample rate in use.
    */
-  audio?: VoiceAgentAudio | unknown | null;
+  audio?: VoiceAgentAudio | null;
 
   created_at?: string;
 
-  fallback?: VoiceAgentParty | unknown | null;
+  fallback?: VoiceAgentParty | null;
 
   greeting?: string | null;
 
@@ -267,7 +270,7 @@ export interface VoiceAgent {
   /**
    * Text sessions: the speech setting, voice and language in use.
    */
-  speech?: VoiceAgentSpeech | unknown | null;
+  speech?: VoiceAgentSpeech | null;
 
   tools?: Array<string>;
 
@@ -333,12 +336,12 @@ export interface VoiceAgentPartySpec {
   /**
    * number, user or agent.
    */
-  kind: string;
+  kind?: string | null;
 
   /**
    * The E.164 number, the app user's identity, or the agent id (agent\_…).
    */
-  value: string;
+  value?: string | null;
 }
 
 /**
@@ -414,13 +417,13 @@ export interface AgentCreateParams {
   /**
    * Body param: Audio sessions only: the sound format.
    */
-  audio?: VoiceAgentAudioSpec | unknown | null;
+  audio?: VoiceAgentAudioSpec | null;
 
   /**
    * Body param: Who takes the call when the agent cannot: a phone number (kind:
    * number). Omit it and such a call hangs up.
    */
-  fallback?: VoiceAgentPartySpec | unknown | null;
+  fallback?: VoiceAgentPartySpec | null;
 
   /**
    * Body param: Text sessions only: what the caller hears as soon as the call is
@@ -432,12 +435,12 @@ export interface AgentCreateParams {
   /**
    * Body param
    */
-  limits?: VoiceAgentLimitsSpec | unknown | null;
+  limits?: VoiceAgentLimitsSpec | null;
 
   /**
    * Body param: A name for your own reference, 1 to 100 characters.
    */
-  name?: string;
+  name?: string | null;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.
@@ -450,12 +453,12 @@ export interface AgentCreateParams {
    * into speech, so the agent exchanges text frames. audio: the agent receives and
    * sends the sound itself.
    */
-  session_type?: 'text' | 'audio';
+  session_type?: string | null;
 
   /**
    * Body param: Text sessions only: how the caller is spoken to and listened to.
    */
-  speech?: VoiceAgentSpeechSpec | unknown | null;
+  speech?: VoiceAgentSpeechSpec | null;
 
   /**
    * Body param: What the agent may do to the call: any of transfer, hangup,
@@ -467,7 +470,7 @@ export interface AgentCreateParams {
   /**
    * Body param
    */
-  transcripts?: VoiceAgentTranscriptsSpec | unknown | null;
+  transcripts?: VoiceAgentTranscriptsSpec | null;
 
   /**
    * Body param: Where the agent may transfer a call to, up to 20 parties: a phone
@@ -513,12 +516,12 @@ export interface AgentUpdateParams {
   /**
    * Body param: Audio sessions: { sample_rate }; null restores the default.
    */
-  audio?: VoiceAgentAudioSpec | unknown | null;
+  audio?: VoiceAgentAudioSpec | null;
 
   /**
    * Body param: A new fallback party, or null for none.
    */
-  fallback?: VoiceAgentPartySpec | unknown | null;
+  fallback?: VoiceAgentPartySpec | null;
 
   /**
    * Body param: A new greeting, or null for none.
@@ -528,7 +531,7 @@ export interface AgentUpdateParams {
   /**
    * Body param: The whole limits object; null restores the defaults.
    */
-  limits?: VoiceAgentLimitsSpec | unknown | null;
+  limits?: VoiceAgentLimitsSpec | null;
 
   /**
    * Body param: A new name, 1 to 100 characters.
@@ -545,13 +548,13 @@ export interface AgentUpdateParams {
    * Body param: text or audio. Changing it drops the settings the other type cannot
    * have (speech, audio, greeting) unless the body sends them.
    */
-  session_type?: 'text' | 'audio';
+  session_type?: string;
 
   /**
    * Body param: Text sessions: { setting, voice, language }, replaced whole; null
    * restores the defaults.
    */
-  speech?: VoiceAgentSpeechSpec | unknown | null;
+  speech?: VoiceAgentSpeechSpec | null;
 
   /**
    * Body param: The whole list of tools; null restores the default.
@@ -561,7 +564,7 @@ export interface AgentUpdateParams {
   /**
    * Body param: The whole transcripts object; null restores the defaults.
    */
-  transcripts?: VoiceAgentTranscriptsSpec | unknown | null;
+  transcripts?: VoiceAgentTranscriptsSpec | null;
 
   /**
    * Body param: The whole list of parties; null clears it.

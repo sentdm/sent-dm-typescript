@@ -172,7 +172,7 @@ export interface TenDlcCampaignUseCase {
    * five across the campaign, and at least two when a high-volume campaign has a
    * single use case.
    */
-  sample_messages: Array<string>;
+  sample_messages: Array<unknown>;
 
   /**
    * Use case. What this entry sends. MIXED and LOW_VOLUME are refused — volume
@@ -191,9 +191,9 @@ export interface TenDlcListCampaignsResponse {
   data?: Array<{ [key: string]: unknown }> | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

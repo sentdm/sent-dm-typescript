@@ -39,14 +39,15 @@ export class Catalogue extends APIResource {
  */
 export interface APIResponseOfVoiceCatalogue {
   /**
-   * The response data (null if error)
+   * The voices and languages a text-session agent may name in its speech settings:
+   * what GET /v3/voice/voices and the admin GET /voice/voices answer, in one shape.
    */
-  data?: VoiceCatalogue | unknown | null;
+  data?: VoiceCatalogue | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

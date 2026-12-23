@@ -74,14 +74,16 @@ export class Channels extends APIResource {
  */
 export interface APIResponseOfChannelsState {
   /**
-   * The response data (null if error)
+   * The channels a profile sends on. SMS is a list because a profile can send in
+   * several markets; WhatsApp and RCS are single, because a profile has one business
+   * account and one agent.
    */
-  data?: ChannelsState | unknown | null;
+  data?: ChannelsState | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -136,7 +138,7 @@ export interface ChannelsState {
    * sends from. So a read after a write shows the form as stored rather than as
    * echoed.
    */
-  rcs?: RcsAPI.RcsAgent | unknown | null;
+  rcs?: RcsAPI.RcsAgent | null;
 
   sms?: Array<MarketsAPI.ChannelMarket>;
 
@@ -152,7 +154,7 @@ export interface ChannelsState {
    * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
    * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
    */
-  whatsapp?: WhatsappAPI.WhatsappChannel | unknown | null;
+  whatsapp?: WhatsappAPI.WhatsappChannel | null;
 }
 
 /**

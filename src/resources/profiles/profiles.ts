@@ -233,14 +233,16 @@ export class Profiles extends APIResource {
  */
 export interface APIResponseOfProfileCompletionAccepted {
   /**
-   * The response data (null if error)
+   * Response acknowledging that profile completion has been accepted and started in
+   * the background. Live setup attempts to report its outcome to the supplied
+   * webhook URL. Sandbox sends no callback.
    */
-  data?: ProfileCompletionAccepted | unknown | null;
+  data?: ProfileCompletionAccepted | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -258,14 +260,15 @@ export interface APIResponseOfProfileCompletionAccepted {
  */
 export interface APIResponseOfProfileCompletionResult {
   /**
-   * The response data (null if error)
+   * Response when a profile is already in the completed state and no further action
+   * is taken.
    */
-  data?: ProfileCompletionResult | unknown | null;
+  data?: ProfileCompletionResult | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -283,14 +286,14 @@ export interface APIResponseOfProfileCompletionResult {
  */
 export interface APIResponseOfProfileDetail {
   /**
-   * The response data (null if error)
+   * Detailed profile response for v3 API
    */
-  data?: ProfileDetail | unknown | null;
+  data?: ProfileDetail | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -308,14 +311,14 @@ export interface APIResponseOfProfileDetail {
  */
 export interface APIResponseOfProfilesList {
   /**
-   * The response data (null if error)
+   * The profiles in the organization.
    */
-  data?: ProfilesList | unknown | null;
+  data?: ProfilesList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -446,10 +449,7 @@ export interface BrandBusinessInfo {
    */
   countryOfRegistration?: string | null;
 
-  /**
-   * Business entity type
-   */
-  entityType?: 'PRIVATE_PROFIT' | 'PUBLIC_PROFIT' | 'NON_PROFIT' | 'SOLE_PROPRIETOR' | 'GOVERNMENT' | null;
+  entityType?: EntityType | null;
 
   /**
    * Legal business name
@@ -488,10 +488,7 @@ export interface BrandBusinessInfo {
 }
 
 export interface BrandCompliance {
-  /**
-   * Brand relationship level with TCR
-   */
-  brand_relationship?: 'BASIC_ACCOUNT' | 'MEDIUM_ACCOUNT' | 'LARGE_ACCOUNT' | 'SMALL_ACCOUNT' | 'KEY_ACCOUNT' | null;
+  brand_relationship?: TcrBrandRelationship | null;
 
   /**
    * List of destination countries for messaging
@@ -526,10 +523,7 @@ export interface BrandCompliance {
    */
   primary_use_case?: string | null;
 
-  /**
-   * Business vertical/industry category
-   */
-  vertical?: 'PROFESSIONAL' | 'REAL_ESTATE' | 'HEALTHCARE' | 'HUMAN_RESOURCES' | 'ENERGY' | 'ENTERTAINMENT' | 'RETAIL' | 'TRANSPORTATION' | 'AGRICULTURE' | 'INSURANCE' | 'POSTAL' | 'EDUCATION' | 'HOSPITALITY' | 'FINANCIAL' | 'POLITICAL' | 'GAMBLING' | 'LEGAL' | 'CONSTRUCTION' | 'NGO' | 'MANUFACTURING' | 'GOVERNMENT' | 'TECHNOLOGY' | 'COMMUNICATION' | null;
+  vertical?: TcrVertical | null;
 }
 
 /**
@@ -641,17 +635,17 @@ export interface BrandWithKYC {
   /**
    * Business details and address information
    */
-  business?: BrandBusiness | unknown | null;
+  business?: BrandBusiness | null;
 
   /**
    * Compliance and TCR-related information
    */
-  compliance?: BrandCompliance | unknown | null;
+  compliance?: BrandCompliance | null;
 
   /**
    * Contact information for the brand
    */
-  contact?: BrandContact | unknown | null;
+  contact?: BrandContact | null;
 
   /**
    * When the brand was created
@@ -666,20 +660,14 @@ export interface BrandWithKYC {
    */
   csp_id?: string | null;
 
-  /**
-   * TCR brand identity verification status
-   */
-  identity_status?: 'SELF_DECLARED' | 'UNVERIFIED' | 'VERIFIED' | 'VETTED_VERIFIED' | null;
+  identity_status?: TcrBrandIdentityStatus | null;
 
   /**
    * Whether this brand is inherited from the parent organization
    */
   is_inherited?: boolean;
 
-  /**
-   * TCR brand status
-   */
-  status?: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' | null;
+  status?: TcrBrandStatus | null;
 
   /**
    * When the brand was submitted to TCR
@@ -722,9 +710,9 @@ export interface BrandsBrandData {
   contact: BrandContactInfo;
 
   /**
-   * Business details and address information
+   * Business details and address for brand KYC
    */
-  business?: BrandBusinessInfo | unknown | null;
+  business?: BrandBusinessInfo | null;
 }
 
 export interface DestinationCountry {
@@ -815,9 +803,9 @@ export interface ProfileDetail {
   allow_template_sharing?: boolean | null;
 
   /**
-   * Legacy field. Live profile responses leave it unset for every billing model.
+   * Billing contact info returned in profile responses
    */
-  billing_contact?: BillingContact | unknown | null;
+  billing_contact?: BillingContact | null;
 
   /**
    * Billing model: profile, organization, or profile_and_organization
@@ -825,10 +813,10 @@ export interface ProfileDetail {
   billing_model?: string;
 
   /**
-   * Brand associated with this profile. Null if no brand has been configured yet.
-   * Includes KYC information and TCR registration status.
+   * Brand response with nested contact, business, and compliance sections — mirrors
+   * the request structure.
    */
-  brand?: BrandWithKYC | unknown | null;
+  brand?: BrandWithKYC | null;
 
   /**
    * When the profile was created
@@ -922,7 +910,7 @@ export interface ProfileDetail {
   /**
    * Profile setup status: incomplete, processing, pending_review or approved.
    */
-  status?: 'incomplete' | 'processing' | 'pending_review' | 'approved';
+  status?: string;
 
   /**
    * When the profile was last updated
@@ -994,11 +982,11 @@ export interface ProfileCreateParams {
   allow_template_sharing?: boolean | null;
 
   /**
-   * Body param: Required for validation when explicitly selecting profile or
-   * profile_and_organization. This legacy field does not change the invoice
-   * recipient.
+   * Body param: Legacy contact validated on explicit profile billing selections at
+   * creation and on switches to profile billing. Supplying a contact does not update
+   * invoice delivery.
    */
-  billing_contact?: BillingContactInfo | unknown | null;
+  billing_contact?: BillingContactInfo | null;
 
   /**
    * Body param: Billing model: profile, organization, or profile_and_organization
@@ -1011,14 +999,13 @@ export interface ProfileCreateParams {
    * - "profile_and_organization": the profile is billed first with the organization
    *   as fallback.
    */
-  billing_model?: 'profile' | 'organization' | 'profile_and_organization' | null;
+  billing_model?: string | null;
 
   /**
-   * Body param: Brand and KYC information for this profile (optional). When
-   * provided, creates the brand associated with this profile. Cannot be set when
-   * inherit_tcr_brand is true.
+   * Body param: Brand and KYC data grouped into contact, business, and compliance
+   * sections
    */
-  brand?: BrandsBrandData | unknown | null;
+  brand?: BrandsBrandData | null;
 
   /**
    * Body param: Profile description (optional)
@@ -1058,10 +1045,10 @@ export interface ProfileCreateParams {
   name?: string;
 
   /**
-   * @deprecated Body param: Deprecated. Omit this field. No card is registered or
-   * forwarded to a payment processor.
+   * Body param: Deprecated. Omit this field. No card is registered or forwarded to a
+   * payment processor.
    */
-  payment_details?: PaymentDetails | unknown | null;
+  payment_details?: PaymentDetails | null;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.
@@ -1077,10 +1064,12 @@ export interface ProfileCreateParams {
   short_name?: string | null;
 
   /**
-   * Body param: Direct WhatsApp Business Account credentials for this profile. When
-   * omitted, the profile is created without a WhatsApp account.
+   * Body param: Direct WhatsApp Business Account credentials for a profile. An
+   * omitted account leaves WhatsApp unconfigured; it is never inherited. Credentials
+   * must be obtained from Meta Business Manager by creating a System User with
+   * whatsapp_business_messaging and whatsapp_business_management scopes.
    */
-  whatsapp_business_account?: ProfileCreateParams.SentDmServicesEndpointsCustomerApIv3ProfilesRequestsWhatsappBusinessAccountCredentials | unknown | null;
+  whatsapp_business_account?: ProfileCreateParams.WhatsappBusinessAccount | null;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -1104,7 +1093,7 @@ export namespace ProfileCreateParams {
    * obtained from Meta Business Manager by creating a System User with
    * whatsapp_business_messaging and whatsapp_business_management scopes.
    */
-  export interface SentDmServicesEndpointsCustomerApIv3ProfilesRequestsWhatsappBusinessAccountCredentials {
+  export interface WhatsappBusinessAccount {
     /**
      * System User access token with whatsapp_business_messaging and
      * whatsapp_business_management permissions. This value is stored securely and
@@ -1162,11 +1151,11 @@ export interface ProfileUpdateParams {
   allow_template_sharing?: boolean | null;
 
   /**
-   * Body param: Required when switching to profile or profile_and_organization.
-   * Validated but never saved. A request with only this field returns 400, including
-   * in sandbox.
+   * Body param: Legacy contact validated on explicit profile billing selections at
+   * creation and on switches to profile billing. Supplying a contact does not update
+   * invoice delivery.
    */
-  billing_contact?: BillingContactInfo | unknown | null;
+  billing_contact?: BillingContactInfo | null;
 
   /**
    * Body param: Billing model: profile, organization, or profile_and_organization
@@ -1178,15 +1167,13 @@ export interface ProfileUpdateParams {
    * - "profile_and_organization": the profile is billed first with the organization
    *   as fallback.
    */
-  billing_model?: 'profile' | 'organization' | 'profile_and_organization' | null;
+  billing_model?: string | null;
 
   /**
-   * Body param: Brand and KYC information for this profile (optional). When
-   * provided, creates or updates the brand associated with this profile. Cannot be
-   * set when inherit_tcr_brand is true. Once a brand has been submitted to TCR it
-   * cannot be modified.
+   * Body param: Brand and KYC data grouped into contact, business, and compliance
+   * sections
    */
-  brand?: BrandsBrandData | unknown | null;
+  brand?: BrandsBrandData | null;
 
   /**
    * Body param: Profile description (optional)
@@ -1225,10 +1212,10 @@ export interface ProfileUpdateParams {
   name?: string | null;
 
   /**
-   * @deprecated Body param: Deprecated. Omit this field. No card is registered or
-   * forwarded to a payment processor.
+   * Body param: Deprecated. Omit this field. No card is registered or forwarded to a
+   * payment processor.
    */
-  payment_details?: PaymentDetails | unknown | null;
+  payment_details?: PaymentDetails | null;
 
   /**
    * Body param: Set to true to simulate this change. Validation can read live data.

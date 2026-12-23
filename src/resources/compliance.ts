@@ -98,14 +98,15 @@ export class Compliance extends APIResource {
  */
 export interface APIResponseOfComplianceRequirements {
   /**
-   * The response data (null if error)
+   * Everything a market expects of a sender, for one channel, country and sender
+   * type.
    */
-  data?: ComplianceRequirements | unknown | null;
+  data?: ComplianceRequirements | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

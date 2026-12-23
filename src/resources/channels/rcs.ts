@@ -93,14 +93,26 @@ export class Rcs extends APIResource {
  */
 export interface APIResponseOfRcsAgent {
   /**
-   * The response data (null if error)
+   * An RCS agent as its owner sees it: the order form back, plus where the
+   * submission stands.
+   *
+   * Not RcsSenderResponse. That one is the admin projection and carries the pipeline
+   * we track about a customer's request — internalStatus, statusReason, isLaunched —
+   * and the S3 keys behind the assets. None of that is the customer's to read: an
+   * internal status is a note to ourselves, and an S3 key is a storage detail that
+   * would become a contract the moment it was published.
+   *
+   * What is here is what the caller sent, in the names it sent them under, plus the
+   * three things only we can answer: the record's id, its status, and the number it
+   * sends from. So a read after a write shows the form as stored rather than as
+   * echoed.
    */
-  data?: RcsAgent | unknown | null;
+  data?: RcsAgent | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -117,15 +129,15 @@ export interface APIResponseOfRcsAgent {
  * The registered address of the company behind the agent.
  */
 export interface RcsAddress {
-  city: string;
+  city?: string | null;
 
-  country: string;
+  country?: string | null;
 
-  postal_code: string;
+  postal_code?: string | null;
 
-  state: string;
+  state?: string | null;
 
-  street: string;
+  street?: string | null;
 }
 
 /**
@@ -191,7 +203,7 @@ export interface RcsAgent {
   /**
    * The registered address of the company behind the agent.
    */
-  official_address?: RcsAddress | unknown | null;
+  official_address?: RcsAddress | null;
 
   opt_in_process_description?: string | null;
 

@@ -70,14 +70,15 @@ export class Whatsapp extends APIResource {
  */
 export interface APIResponseOfWhatsappChannel {
   /**
-   * The response data (null if error)
+   * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
+   * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
    */
-  data?: WhatsappChannel | unknown | null;
+  data?: WhatsappChannel | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

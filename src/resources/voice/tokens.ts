@@ -43,14 +43,14 @@ export class Tokens extends APIResource {
  */
 export interface APIResponseOfVoiceToken {
   /**
-   * The response data (null if error)
+   * A short-lived token your app passes to the voice client SDK to register
    */
-  data?: VoiceToken | unknown | null;
+  data?: VoiceToken | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

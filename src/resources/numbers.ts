@@ -40,12 +40,12 @@ export interface APIResponseOfNumberLookupResult {
   /**
    * The response data (null if error)
    */
-  data?: NumberLookupResult | unknown | null;
+  data?: NumberLookupResult | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata

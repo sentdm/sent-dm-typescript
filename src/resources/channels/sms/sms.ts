@@ -138,7 +138,6 @@ export class SMS extends APIResource {
    * ```ts
    * const apiResponseOfChannelMarket =
    *   await client.channels.sms.create({
-   *     country: 'US',
    *     number_type: 'TEN_DLC',
    *   });
    * ```
@@ -394,7 +393,7 @@ export namespace MarketCompliance {
        * five across the campaign, and at least two when a high-volume campaign has a
        * single use case.
        */
-      sample_messages: Array<string>;
+      sample_messages: Array<unknown>;
 
       /**
        * Use case. What this entry sends. MIXED and LOW_VOLUME are refused — volume
@@ -578,11 +577,6 @@ export interface SuppliedDocument {
 
 export interface SMSCreateParams {
   /**
-   * Body param: ISO 3166-1 alpha-2 country.
-   */
-  country: string;
-
-  /**
    * Body param: Sender type. Decides the provisioning flow and what compliance is
    * asked for.
    *
@@ -629,6 +623,11 @@ export interface SMSCreateParams {
    * requirements for answers. Upload files separately.
    */
   compliance?: MarketCompliance;
+
+  /**
+   * Body param: ISO 3166-1 alpha-2 country.
+   */
+  country?: string;
 
   /**
    * Body param: The numbers to assign, one entry per area code, e.g. [{"area_code":

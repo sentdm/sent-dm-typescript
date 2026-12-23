@@ -7,7 +7,7 @@ const client = new Sent({ apiKey: 'My API Key', baseURL: process.env["TEST_API_B
 describe('resource sms', () => {
   // Mock server tests are disabled
   test.skip('create: only required params', async () => {
-    const responsePromise = client.channels.sms.create({ country: 'US', number_type: 'TEN_DLC' });
+    const responsePromise = client.channels.sms.create({ number_type: 'TEN_DLC' });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -20,7 +20,6 @@ describe('resource sms', () => {
   // Mock server tests are disabled
   test.skip('create: required and optional params', async () => {
     const response = await client.channels.sms.create({
-    country: 'US',
     number_type: 'TEN_DLC',
     area_codes: ['415', '628'],
     compliance: {
@@ -54,10 +53,11 @@ describe('resource sms', () => {
     opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
     privacy_policy_link: 'privacy_policy_link',
     terms_and_conditions_link: 'terms_and_conditions_link',
-    use_cases: [{ sample_messages: ['xxxxxxxxxxxxxxxxxxxx'], use_case: 'MARKETING' }],
+    use_cases: [{ sample_messages: [{}], use_case: 'MARKETING' }],
     volume: 'volume',
   },
   },
+    country: 'US',
     numbers: [{ area_code: 'area_code', quantity: 1 }],
     sandbox: false,
     sender_value: null,

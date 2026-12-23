@@ -212,9 +212,11 @@ export interface AgentEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of an agent.\* webhook (Sent Agents). The event is the agent service's own
+   * record, forwarded without renaming: EventId is its id, so a subscriber can
+   * dedupe a redelivery.
    */
-  payload?: AgentEventPayload | unknown | null;
+  payload?: AgentEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -332,14 +334,14 @@ export interface APIMeta {
  */
 export interface APIResponseOfWebhookEventTypesList {
   /**
-   * The response data (null if error)
+   * The webhook event types a customer can subscribe to.
    */
-  data?: WebhookEventTypesList | unknown | null;
+  data?: WebhookEventTypesList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -357,14 +359,14 @@ export interface APIResponseOfWebhookEventTypesList {
  */
 export interface APIResponseOfWebhookEventsList {
   /**
-   * The response data (null if error)
+   * A paginated list of webhook delivery records.
    */
-  data?: WebhookEventsList | unknown | null;
+  data?: WebhookEventsList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -384,12 +386,12 @@ export interface APIResponseOfWebhookSecret {
   /**
    * The response data (null if error)
    */
-  data?: WebhookSecret | unknown | null;
+  data?: WebhookSecret | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -409,12 +411,12 @@ export interface APIResponseOfWebhookTest {
   /**
    * The response data (null if error)
    */
-  data?: WebhookTest | unknown | null;
+  data?: WebhookTest | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -432,14 +434,14 @@ export interface APIResponseOfWebhookTest {
  */
 export interface APIResponseOfWebhooksList {
   /**
-   * The response data (null if error)
+   * A paginated list of webhooks.
    */
-  data?: WebhooksList | unknown | null;
+  data?: WebhooksList | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -459,12 +461,12 @@ export interface APIResponseWebhook {
   /**
    * The response data (null if error)
    */
-  data?: WebhookResponse | unknown | null;
+  data?: WebhookResponse | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: ErrorDetail | unknown | null;
+  error?: ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -496,9 +498,24 @@ export interface CallEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of a call.initiated, call.answered, call.agent_connected, call.completed,
+   * call.failed or call.recording_ready event. Which of them occurred is the
+   * envelope's event.
+   *
+   * Shaped like the message, inbound, template and channel payloads: account_id
+   * names the account the event is about, channel names the channel, and updated_at
+   * is when the change happened on the call, in the same yyyy-MM-ddTHH:mm:ssZ form.
+   * Every event says how the call is handled in mode, and an agent call names its
+   * agent in agent_id. duration_seconds and price are added on call.completed,
+   * reason on call.failed and recording_id on call.recording_ready; each is omitted
+   * rather than sent as null when it does not apply.
+   *
+   * Casing is snake_case because these ride the same webhook stream customers
+   * already parse message_id from; the question/answer contract is a separate
+   * surface and stays camelCase. Nothing here is provider-shaped: no provider call
+   * id, no namespaced identity.
    */
-  payload?: CallEventPayload | unknown | null;
+  payload?: CallEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -620,9 +637,28 @@ export interface ChannelEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of a channel event: where one of the customer's channels stands in
+   * provisioning and compliance. Delivered when a milestone moves — a registration
+   * filed, a verdict returned, a resubmission asked for, a sender gone live — so a
+   * customer's own onboarding UI does not have to poll GET /v3/channels.
+   *
+   * The subject is one item, never the account. A customer's "SMS channel" has no
+   * status; a market does. Country, NumberType and SenderValue name which one, so a
+   * customer terminating only to Kosovo never receives an event about US 10DLC.
+   *
+   * Status is the stable half of the contract. It is the same five-value set GET
+   * /v3/channels publishes, computed through the same code, so an event and a read
+   * of the same market cannot disagree. A subscriber that reads nothing but the
+   * status and the subject fields is a correct subscriber. The sub-type on the
+   * envelope names the specific milestone and is additive — that vocabulary comes
+   * from registries and carriers, which are parties Sent does not control.
+   *
+   * Status means provisioning and compliance are complete, not that a send will
+   * succeed right now. An account can be suspended, or a destination blocked by a
+   * routing rule, without either showing up here. Those are separate surfaces and
+   * deliberately not modelled on this payload.
    */
-  payload?: ChannelEventPayload | unknown | null;
+  payload?: ChannelEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -687,20 +723,25 @@ export interface ChannelEventPayload {
   channel?: string;
 
   /**
-   * What this market has supplied for compliance, in the same shape as GET
-   * /v3/channels/sms/{country}/{type}. A US 10DLC market carries its brand and
-   * campaign when available, including their inheritance flags. Other markets carry
-   * their own documents, without a brand or campaign. When available, brand includes
-   * the registration ID and each entry in campaigns includes its campaign ID.
+   * What a market has been given: the identity it registers under, its programme,
+   * and any documents attached.
    *
-   * Includes supplied tax identifiers and contact details, as on the market read.
+   * What it does not carry is what the market asks for. That is the subject of GET
+   * /v3/compliance/requirements, and it is the same answer for every caller — a
+   * description of what a compliance regime wants, not a record of one customer's
+   * progress through it. It was reported here as well for a while, which put the
+   * same array in six response shapes and left a caller deciding which of two
+   * sources to believe.
    *
-   * Omitted when no compliance data is available, including sender release and
-   * removal events emitted after the market is deleted or cleared. Within the
-   * object, absent documents means they were not read, while an empty list means
-   * none were supplied.
+   * Present on a list read for markets that register (carrying brand and campaign),
+   * but with documents absent — documents are not fetched for a list, because a
+   * catalog lookup and a document read per market would multiply across a page.
+   * Absent documents is distinct from an empty list: absent says they were not
+   * fetched; empty says the market has been given none. The parent object is null
+   * only when the market registers with nobody and compliance was not computed —
+   * nothing to show at all.
    */
-  compliance?: SMSAPI.SuppliedCompliance | unknown | null;
+  compliance?: SMSAPI.SuppliedCompliance | null;
 
   /**
    * The kind of sender the market uses, for example TEN_DLC, LOCAL, or ALPHANUMERIC.
@@ -779,9 +820,27 @@ export interface ContactEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of a contact.opt_in, contact.opt_out, contact.help or
+   * contact.custom_keyword event. Delivered when a contact signals a consent change,
+   * asks for help, or sends one of your own auto-reply keywords.
+   *
+   * These events state the signal outright, so you do not have to recognise keywords
+   * in the text of a message.received event. They also cover cases that produce no
+   * inbound message at all, such as a network handling an opt-out on your behalf.
+   *
+   * Two of the four change consent and two do not: contact.help and
+   * contact.custom_keyword report the state the contact already had. Read opt_out
+   * for the state and the envelope's event for what happened, rather than inferring
+   * one from the other.
+   *
+   * Fields are ordered identity → resulting state → provenance → join keys. The two
+   * parties are from and to. Note that the message family has not moved to those
+   * names yet — message.received still calls the same two parties inbound_number and
+   * outbound_number. Nothing here restates the envelope: which signal occurred is
+   * the envelope's event, and when it was emitted is its timestamp. Retries carry
+   * the same X-Webhook-Event-ID header, which is what to deduplicate on.
    */
-  payload?: ContactEventPayload | unknown | null;
+  payload?: ContactEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -1005,9 +1064,10 @@ export interface InboundMessageEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of a message.received event. Delivered when a contact messages one of your
+   * numbers.
    */
-  payload?: InboundMessageEventPayload | unknown | null;
+  payload?: InboundMessageEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -1101,7 +1161,7 @@ export interface InboundMessageEventPayload {
    * particular is not sent for ads shown in WhatsApp Status, so treat every field as
    * optional.
    */
-  referral?: unknown | unknown | null;
+  referral?: unknown | null;
 
   /**
    * The segments Price was charged for: always 1 for a received message. Omitted
@@ -1175,9 +1235,29 @@ export interface LinkEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Body of a link event: something happened to a tracked link Sent published on the
+   * customer's behalf. A link points either at a URL the customer supplied or at a
+   * file Sent hosts for them; LinkKind says which. Delivered when an eligible
+   * request is served, or when a published link reaches the end of its life.
+   *
+   * A click is a request, not a read receipt. link.clicked means the redirect was
+   * served; link.downloaded means bytes went out. Neither proves a person saw
+   * anything — messaging providers and link scanners fetch URLs on their own, which
+   * is what TrafficClass exists to tell apart. Filter on it before reporting a
+   * click-through rate; treat likely_human as a hint, never as delivery
+   * confirmation.
+   *
+   * RecordId identifies the link; the X-Webhook-Event-ID header identifies the
+   * delivery. One link is hit many times, so those are the two keys a subscriber
+   * needs: group by the first, deduplicate on the second — exactly as on every other
+   * family. The payload carries no event identifier of its own, for the same reason
+   * none of the others do.
+   *
+   * Nothing here identifies the visitor. No IP address and no visitor token crosses
+   * this boundary. Country, Device and Browser are coarse buckets derived at the
+   * edge and are absent whenever the request did not supply enough to derive them.
    */
-  payload?: LinkEventPayload | unknown | null;
+  payload?: LinkEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -1365,9 +1445,10 @@ export interface MessageEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Outbound lifecycle event or message charge. A positive inbound charge also
+   * generates message.charged with status RECEIVED.
    */
-  payload?: MessageEventPayload | unknown | null;
+  payload?: MessageEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -1558,15 +1639,9 @@ export interface PaginationCursors {
  */
 export interface PaginationMeta {
   /**
-   * @deprecated Always null. v3 pages by page and page_size; no endpoint has ever
-   * produced a cursor, so nothing was ever populated here.
-   *
-   * Retained because every paginated v3 response published "cursors": null, and a
-   * field going from null to absent is the kind of difference that is invisible
-   * until some client's schema validation is stricter than ours. It is deprecated
-   * rather than removed so that stops being true on a date somebody chooses.
+   * @deprecated Cursor-based pagination. Never populated — see Cursors.
    */
-  cursors?: PaginationCursors | unknown | null;
+  cursors?: PaginationCursors | null;
 
   /**
    * Whether there are more pages after this one
@@ -1613,9 +1688,9 @@ export interface TemplateEvent {
   field?: string;
 
   /**
-   * The event-specific body.
+   * Template review, category change, quality change or deletion.
    */
-  payload?: TemplateEventPayload | unknown | null;
+  payload?: TemplateEventPayload | null;
 
   /**
    * Groups every delivery that came from one action, so a subscriber can batch
@@ -1748,7 +1823,7 @@ export interface WebhookDelivery {
    * rejects an envelope it does not recognise will break on the next addition rather
    * than ignore it.
    */
-  event_data?: MessageEvent | InboundMessageEvent | TemplateEvent | ChannelEvent | ContactEvent | LinkEvent | CallEvent | AgentEvent | unknown | null;
+  event_data?: MessageEvent | InboundMessageEvent | TemplateEvent | ChannelEvent | ContactEvent | LinkEvent | CallEvent | AgentEvent;
 
   event_type?: string;
 
@@ -1900,7 +1975,7 @@ export interface WebhookSenderProfileConfig {
    */
   event_filters?: { [key: string]: Array<string> } | null;
 
-  event_types?: Array<'agent' | 'call' | 'channel' | 'contact' | 'link' | 'message' | 'templates'>;
+  event_types?: Array<string>;
 }
 
 export interface WebhookTest {
@@ -1952,7 +2027,7 @@ export interface WebhookCreateParams {
   /**
    * Body param
    */
-  event_types?: Array<'agent' | 'call' | 'channel' | 'contact' | 'link' | 'message' | 'templates'>;
+  event_types?: Array<string>;
 
   /**
    * Body param: Also delivers every sender profile's events to this webhook, at the
@@ -1974,10 +2049,10 @@ export interface WebhookCreateParams {
   sandbox?: boolean;
 
   /**
-   * Body param: Legacy selection. Event types and filters are validated. Use
-   * is_inheritable to include sender profiles.
+   * Body param: Request-only, accepted and ignored: the selection sender profile
+   * copies of a webhook once received.
    */
-  sender_profile?: WebhookSenderProfileConfig | unknown | null;
+  sender_profile?: WebhookSenderProfileConfig | null;
 
   /**
    * Body param: Accepted and ignored: the delivery timeout is fixed.
@@ -2032,7 +2107,7 @@ export interface WebhookUpdateParams {
   /**
    * Body param
    */
-  event_types?: Array<'agent' | 'call' | 'channel' | 'contact' | 'link' | 'message' | 'templates'>;
+  event_types?: Array<string>;
 
   /**
    * Body param: Makes this webhook inheritable by the organization's sender profiles
@@ -2053,11 +2128,10 @@ export interface WebhookUpdateParams {
   sandbox?: boolean;
 
   /**
-   * Body param: Accepted and ignored. A version 1 webhook keeps the sender profile
-   * selection and the copies it already has, and other changes to it are still
-   * copied onto them. To reach sender profiles, set is_inheritable.
+   * Body param: Request-only, accepted and ignored: the selection sender profile
+   * copies of a webhook once received.
    */
-  sender_profile?: WebhookSenderProfileConfig | unknown | null;
+  sender_profile?: WebhookSenderProfileConfig | null;
 
   /**
    * Body param

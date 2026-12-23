@@ -229,12 +229,12 @@ export interface APIResponseOfCancelledMessage {
   /**
    * The response data (null if error)
    */
-  data?: CancelledMessage | unknown | null;
+  data?: CancelledMessage | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -252,14 +252,19 @@ export interface APIResponseOfCancelledMessage {
  */
 export interface APIResponseOfMessage {
   /**
-   * The response data (null if error)
+   * Message response for v3 API — same shape as v2 with snake_case JSON conventions.
+   *
+   * The shape of a message that was sent immediately: it never has a scheduled_at
+   * key. A message that is or was held for a later instant is a
+   * ScheduledMessageResponse, and the endpoint decides which of the two to answer
+   * with. From always returns this type.
    */
-  data?: Message | unknown | null;
+  data?: Message | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -277,14 +282,14 @@ export interface APIResponseOfMessage {
  */
 export interface APIResponseOfMessageActivities {
   /**
-   * The response data (null if error)
+   * Response for GET /messages/{id}/activities
    */
-  data?: MessageActivities | unknown | null;
+  data?: MessageActivities | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -350,7 +355,7 @@ export interface Message {
    * MessageUtils.BuildSegmentBody — has to carry every member, or that member is
    * silently dropped on whichever path forgot it.
    */
-  message_body?: MessageBody | unknown | null;
+  message_body?: MessageBody | null;
 
   /**
    * When this message is another send of a message you sent earlier, the id of that
@@ -529,15 +534,9 @@ export interface MessageBody {
   header?: string | null;
 
   /**
-   * The asset delivered on a media header, when the template has one.
-   *
-   * Deliberately a separate field rather than part of Header: that is rendered
-   * _text_ which RcsChannelOrchestrator prepends as a line of the body, so putting a
-   * URL there would leak a raw link into RCS and SMS transcripts. Keeping the asset
-   * out of the text means display surfaces can show the image while every text path
-   * stays clean.
+   * The media asset that rode a message's header, recorded as sent.
    */
-  headerMedia?: MessageHeaderMedia | unknown | null;
+  headerMedia?: MessageHeaderMedia | null;
 
   /**
    * Media recorded with the message, including MMS attachments, RCS files and
@@ -645,18 +644,18 @@ export namespace MessageButton {
  */
 export interface MessageChannelOptions {
   /**
+   * Recipient country this entry is meant for (ISO 3166-1 alpha-2, e.g. US).
+   * Optional. Accepted and stored, not acted on yet.
+   */
+  country?: string | null;
+
+  /**
    * Sender numbers in E.164. Each must be an active sender on your account for this
    * channel. That is account state rather than request shape, so it is decided per
    * message: the request is accepted with 202 and a message naming an unusable
    * number is recorded BLOCKED with error code BUSINESS_029.
    */
-  from: Array<string>;
-
-  /**
-   * Recipient country this entry is meant for (ISO 3166-1 alpha-2, e.g. US).
-   * Optional. Accepted and stored, not acted on yet.
-   */
-  country?: string | null;
+  from?: Array<string> | null;
 
   /**
    * How to pick a number from From, e.g. sticky or geo. Optional. Accepted and
@@ -772,14 +771,25 @@ export interface MessageRecipient {
  */
 export interface MessageSendResponse {
   /**
-   * The response data (null if error)
+   * The result of a multi-recipient send.
+   *
+   * Declared here rather than in the service layer. POST /v3/messages used to
+   * publish MessageSendResult — a type in Common.Services.Messaging.Contracts — so
+   * the public contract was whatever the send service happened to return, and
+   * changing that service for an internal reason changed the API. The service keeps
+   * its result; this is what a caller sees, and the mapping between them is a
+   * decision the endpoint makes.
+   *
+   * The shape of an immediate send: it never has a scheduled_at key. A send that
+   * carried scheduled_at is a ScheduledSendMessageResponse, and the endpoint decides
+   * which of the two to answer with. From always returns this type.
    */
-  data?: MessageSendResult | unknown | null;
+  data?: MessageSendResult | null;
 
   /**
-   * Error details. Omitted on success.
+   * Error information
    */
-  error?: WebhooksAPI.ErrorDetail | unknown | null;
+  error?: WebhooksAPI.ErrorDetail | null;
 
   /**
    * Request and response metadata
@@ -929,7 +939,7 @@ export interface MessageSendParams {
    * produces a separate message per recipient. "sent" = auto-detect. Defaults to
    * ["sent"] (auto-detect) if omitted.
    */
-  channel?: Array<'sent' | 'sms' | 'whatsapp' | 'rcs' | 'mms'> | null;
+  channel?: Array<string> | null;
 
   /**
    * Body param: Which of your own numbers to send from, keyed by channel, each
@@ -1006,10 +1016,10 @@ export interface MessageSendParams {
   subject?: string | null;
 
   /**
-   * Body param: Supply exactly one of template and text. Identify a template by
-   * exactly one of id, slug or name.
+   * Body param: SDK-style template reference: resolve by id, by slug or by name
+   * (exactly one), with optional parameters.
    */
-  template?: TemplatesAPI.TemplateRef | unknown | null;
+  template?: TemplatesAPI.TemplateRef | null;
 
   /**
    * Body param: Plain-text (free-form) message body. Provide either Template or

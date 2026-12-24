@@ -14,7 +14,7 @@ import { path } from '../internal/utils/path';
  *
  * One endpoint sends on any channel: pass `channel: "sent"` and we pick between SMS, WhatsApp and RCS per recipient using your routing rules, or name a channel to pin it. A send is accepted asynchronously — `POST /v3/messages` returns an id, and delivery is reported through `GET /v3/messages/{id}`, its activities, or a webhook.
  *
- * **A message needs a sender.** What you can send, where, and at what cost is decided by the markets under **Channels** — so a recipient in a country you hold no sender for is refused here rather than queued.
+ * **A message needs a sender.** What you can send, where, and at what cost is decided by the markets under **Channels**. A `202` can be followed by a routing failure if there is no sender for the destination. Check the individual message status.
  *
  * **A message can be resent.** `POST /v3/messages/{id}/resend` sends a finished message — typically one BLOCKED for insufficient balance — again, as a new message with its own id. It is a new send, not a free retry: every policy runs again, the new message is billed, and its status webhooks fire for its own id. A FILTERED message is never resendable.
  *
@@ -38,10 +38,9 @@ export class Messages extends APIResource {
    * **Cancelling is free**, and nothing was charged for the hold in the first place
    * — a scheduled message is only priced and billed at release.
    *
-   * **A cancellation fires `message.cancelled`** on your webhook, exactly once,
-   * carrying the `scheduled_at` that was called off so a consumer can un-record the
-   * send it was expecting. Cancelling the same message again returns this same
-   * response and fires no second event. `Idempotency-Key` is honoured.
+   * **The `message.cancelled` event** carries the original `scheduled_at`. Repeating
+   * the cancellation returns `200` without creating another event. Webhook delivery
+   * can retry. `Idempotency-Key` is honoured.
    *
    * A cancelled message cannot be resent — send a new one.
    *
@@ -50,11 +49,9 @@ export class Messages extends APIResource {
    * `scheduled_at` is the time it would have gone out. `GET /v3/messages/{id}` keeps
    * reporting both afterwards.
    *
-   * `events` is the message lifecycle as it stood immediately before the
-   * cancellation: the CANCELLED entry is written asynchronously and lands a moment
-   * later, so read `status` for the outcome. If you need the entry itself, re-fetch
-   * the message after a few seconds — `GET /v3/messages/{id}` is cached briefly, so
-   * an immediate re-fetch can still show the pre-cancellation state.
+   * Sent writes CANCELLED before reading the timeline, so the returned `events`
+   * includes the cancellation. A separate cached message lookup can briefly show the
+   * previous state.
    *
    * @example
    * ```ts
@@ -106,14 +103,14 @@ export class Messages extends APIResource {
    * A message still in flight (QUEUED, PROCESSED, ROUTED), held for quiet hours
    * (SCHEDULED), or SENT less than 15 minutes ago returns 409. A message can be
    * resent more than once, one resend at a time: while an earlier resend of it is
-   * still in flight, a new resend returns 409, so a double click or a retried
-   * request does not send it twice. Each accepted resend is another new message. A
-   * resend can itself be resent; the new message's parent is still the original.
+   * still in flight, a new resend returns 409. Each accepted resend is another new
+   * message. A resend can itself be resent; the new message's parent is still the
+   * original.
    *
    * The resend keeps the channel the message was originally requested on; the
-   * channel cannot be changed on a resend — send a new message instead.
-   * `Idempotency-Key` is honoured, so a retried request replays the first accepted
-   * response instead of resending twice.
+   * channel cannot be changed on a resend. To change channels, send a new message.
+   * An identical retry with the same `Idempotency-Key` can replay a stored success.
+   * Check the outcome before retrying to avoid duplicate sends.
    *
    * The response has the same shape as `POST /v3/messages`: `recipients` has a
    * single entry whose `message_id` is the new message's id.
@@ -142,9 +139,10 @@ export class Messages extends APIResource {
 
   /**
    * Retrieves the activity log for a specific message. Activities track the message
-   * lifecycle including acceptance, processing, sending, delivery, and any errors. A
-   * SCHEDULED entry carries scheduled_at, the release instant in UTC as it stood at
-   * that moment. Other entries have no scheduled_at key.
+   * lifecycle including acceptance, processing, sending, delivery, and any errors.
+   * Only the newest entry per status is returned, including SCHEDULED, CANCELLED,
+   * FILTERED and BLOCKED. SCHEDULED and CANCELLED can carry scheduled_at, the latest
+   * hold's due time. Prices are message totals repeated on each activity.
    *
    * @example
    * ```ts
@@ -202,7 +200,8 @@ export class Messages extends APIResource {
   }
 
   /**
-   * Sends a message to one or more recipients using a template. Supports
+   * Sends a template or plain text to one or more recipients. A `202` confirms
+   * acceptance. A missing SMS route can cause a later delivery failure. Supports
    * multi-channel broadcast — when multiple channels are specified (e.g. ["sms",
    * "whatsapp"]), a separate message is created for each (recipient, channel) pair.
    * To choose which of your own numbers a send goes out from, use 'channels':
@@ -213,38 +212,48 @@ export class Messages extends APIResource {
    * on your account. Like the other account-level preconditions below, that is
    * checked per message rather than when the request is received: the request is
    * still accepted with 202, and each affected message is reported as BLOCKED with
-   * error code BUSINESS_029 on GET /messages/{id} and the message.blocked webhook.
-   * Each channel's numbers restrict which numbers that channel may use; it does not
-   * choose channels — 'channel' does, and the two can be combined. With 'channel'
-   * left at auto-detect, a recipient best served by a channel you listed no numbers
-   * for still goes out on it. Where several of the listed numbers could serve a
-   * recipient, routing prefers the one whose area code matches theirs. Keys: sms,
-   * whatsapp, rcs, mms. Returns immediately with per-recipient message IDs for async
-   * tracking via webhooks or the GET /messages/{id} endpoint. Sends gated before any
-   * delivery attempt do not reject the request — an account-level precondition such
-   * as insufficient balance, a template not approved for sending, or free-form
-   * content with no open conversation with the contact. The send is accepted with
-   * 202 and the affected messages are reported as BLOCKED on GET /messages/{id} and
-   * the message.blocked webhook. To send later, set scheduled_at (ISO-8601 with an
-   * explicit UTC offset; a value without one is rejected) between 1 minute and 30
-   * days ahead: the response is a ScheduledSendMessageResponse (the same fields plus
-   * scheduled_at; status is still QUEUED), each message then moves to SCHEDULED, is
-   * held and released at that time (within a few minutes), and a message.scheduled
-   * webhook fires once it is held. Balance and template approval are evaluated at
-   * release, not at acceptance. Quiet hours are not checked when the request is
-   * accepted: if the time falls inside a legally protected quiet-hours window for a
-   * recipient, that message is moved to the next allowed time at release and a
-   * second message.scheduled webhook reports the new scheduled_at. An account may
-   * hold at most 1,000,000 scheduled messages at once: a message scheduled past that
-   * is reported as BLOCKED (LIMIT_001) instead of being held.
+   * error code BUSINESS_029 on GET /v3/messages/{id} and the message.blocked
+   * webhook. Each channel's numbers restrict which numbers that channel may use; it
+   * does not choose channels — 'channel' does, and the two can be combined. With
+   * 'channel' left at auto-detect, a recipient best served by a channel you listed
+   * no numbers for still goes out on it. Where several of the listed numbers could
+   * serve a recipient, routing prefers the one whose area code matches theirs. Keys:
+   * sms, whatsapp, rcs, mms. Returns immediately with per-recipient message IDs for
+   * async tracking via webhooks or the GET /v3/messages/{id} endpoint. Use sandbox:
+   * true to simulate without template lookup, message storage, queueing, callbacks
+   * or charges. An omitted or false flag allows delivery. On a live send, an unknown
+   * template returns 404 (RESOURCE_002), and an explicitly requested channel without
+   * template approval can return 400 (BUSINESS_012). Later preconditions include
+   * insufficient balance, a template not approved for sending, or free-form content
+   * with no open conversation with the contact. These later gates can produce
+   * BLOCKED after 202 on GET /v3/messages/{id} and the message.blocked webhook. To
+   * send later, set scheduled_at (ISO-8601 with an explicit UTC offset; a value
+   * without one is rejected) between 1 minute and 30 days ahead: the response is a
+   * ScheduledSendMessageResponse (the same fields plus scheduled_at; status is still
+   * QUEUED). A message held as SCHEDULED becomes eligible for asynchronous release
+   * at that time, and a message.scheduled webhook fires once it is held. Balance and
+   * template approval are evaluated at release, not at acceptance. Quiet hours are
+   * not checked when the request is accepted: if the time falls inside a legally
+   * protected quiet-hours window for a recipient, that message is moved to the next
+   * allowed time at release and a second message.scheduled webhook reports the new
+   * scheduled_at. An account may hold at most 1,000,000 scheduled messages at once:
+   * a message scheduled past that is reported as BLOCKED (LIMIT_001) instead of
+   * being held. Pass an optional agent_id (UUID of one of your non-retired Sent
+   * Agents) to hand off each recipient to that agent once their message is accepted
+   * by the provider (SENT). For scheduled messages, enrollment runs after release
+   * when the message is sent; cancelled, blocked, or failed sends (including carrier
+   * failures received before enrollment runs) are not enrolled, and a carrier
+   * failure arriving after enrollment ends the newly created instance if no turn has
+   * started yet. The agent's configured mode governs routing and wakes, and the
+   * transactional send does not count against the agent's spend cap.
    *
    * @example
    * ```ts
    * const messageSendResponse = await client.messages.send({
    *   channel: ['sms', 'whatsapp'],
+   *   sandbox: true,
    *   template: {
    *     id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-   *     name: 'order_confirmation',
    *     parameters: { name: 'John Doe', order_id: '12345' },
    *   },
    *   to: ['+14155551234', '+14155555678'],
@@ -357,7 +366,7 @@ export interface APIResponseOfMessageActivities {
  * ScheduledMessageResponse, and the endpoint decides which of the two to answer
  * with. From always returns this type.
  */
-export interface CancelledMessage extends Message {
+export interface CancelledMessage extends Omit<Message, 'scheduled_at'> {
   /**
    * The send time that was called off, in UTC — the scheduled_at the message was
    * being held for, whether you set it or the recipient's quiet hours moved it
@@ -435,6 +444,11 @@ export interface Message {
 
   region_code?: string;
 
+  /**
+   * UTC release time when the message was scheduled. Omitted for immediate sends.
+   */
+  scheduled_at?: string;
+
   status?: string;
 
   template_category?: string | null;
@@ -467,14 +481,12 @@ export interface MessageActivities {
 /**
  * A single message activity event for v3 API.
  *
- * The activity list mixes statuses, so unlike a message it is one shape rather
- * than two: a SCHEDULED entry carries scheduled_at, and every other entry has no
- * such key.
+ * SCHEDULED and CANCELLED can carry scheduled_at.
  */
 export interface MessageActivity {
   /**
-   * Active contact markup applied on top of the channel cost, formatted to 4 decimal
-   * places.
+   * Total active contact markup for the message, repeated on each activity to four
+   * decimal places.
    */
   active_contact_price?: string | null;
 
@@ -491,8 +503,8 @@ export interface MessageActivity {
   from?: string | null;
 
   /**
-   * Channel cost for this activity (e.g., SMS/WhatsApp provider cost), formatted to
-   * 4 decimal places.
+   * Total channel cost for the message, repeated on each activity to four decimal
+   * places.
    */
   price?: string | null;
 
@@ -512,18 +524,15 @@ export interface MessageActivity {
   reason_code?: string | null;
 
   /**
-   * SCHEDULED and CANCELLED activities only, in UTC: on a SCHEDULED entry, when the
-   * held message will be released for delivery; on a CANCELLED entry, the instant
-   * that was called off. Same wire name as on the send response, the message and the
-   * webhook. Omitted on every other activity. A message that quiet hours moved at
-   * release has two SCHEDULED entries, each carrying the instant as it stood at that
-   * moment.
+   * Due time in UTC on SCHEDULED or the time called off on CANCELLED. If quiet hours
+   * move the hold, the timeline returns only the later SCHEDULED entry.
    */
   scheduled_at?: string | null;
 
   /**
    * Activity status. Outbound: QUEUED, PROCESSED, ROUTED, SCHEDULED, SENT,
-   * DELIVERED, READ, FAILED. Inbound (from contact): RECEIVED (terminal).
+   * DELIVERED, READ, FAILED, CANCELLED, FILTERED, BLOCKED. Inbound (from contact):
+   * RECEIVED (terminal).
    */
   status?: string;
 
@@ -547,7 +556,34 @@ export interface MessageActivity {
 export interface MessageBody {
   buttons?: Array<MessageButton> | null;
 
+  /**
+   * How many RCS rich cards the message sent in its card message: one is a
+   * standalone card, more is a carousel. Null on every other message, and on a card
+   * message recorded before it was kept (RcsBillingUnits then counts CardMedia).
+   * CardMedia cannot say it, as a card needs no image.
+   */
+  cardCount?: number | null;
+
+  /**
+   * The images and videos of the RCS rich cards a message sent, in card order; null
+   * on every other message. The cards' titles and descriptions are lines of Content
+   * and their suggestions are in Buttons, so history and the inbox show them as they
+   * show any message.
+   *
+   * Not Media: a replay resends that as the request's attachments
+   * (MessageReplayCommandBuilder), which would turn a card's picture into an MMS
+   * attachment or a WhatsApp header on the next attempt.
+   */
+  cardMedia?: Array<MessageMedia> | null;
+
   content?: string;
+
+  /**
+   * The answers to a WhatsApp Flow, with the message the contact answered. The
+   * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
+   * which only the customer who built the Flow knows the meaning of.
+   */
+  flowResponse?: MessageBody.FlowResponse | null;
 
   footer?: string | null;
 
@@ -559,8 +595,8 @@ export interface MessageBody {
   headerMedia?: MessageHeaderMedia | null;
 
   /**
-   * MMS attachments, as the publicly fetchable URLs handed to the carrier. Null on
-   * every other channel.
+   * Media recorded with the message, including MMS attachments, RCS files and
+   * template media, and captured inbound attachments.
    *
    * Persisted rather than derived because a resend and a curfew release rebuild the
    * send from the stored row — MessageReplayCommandBuilder reads templateId and
@@ -575,7 +611,46 @@ export interface MessageBody {
   subject?: string | null;
 }
 
+export namespace MessageBody {
+  /**
+   * The answers to a WhatsApp Flow, with the message the contact answered. The
+   * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
+   * which only the customer who built the Flow knows the meaning of.
+   */
+  export interface FlowResponse {
+    answers?: unknown;
+
+    /**
+     * The Flow the message's button opened, as the message recorded it.
+     */
+    flowId?: string | null;
+
+    /**
+     * The message whose Flow was submitted; null when the reply names none this
+     * customer sent.
+     */
+    inReplyTo?: string | null;
+
+    /**
+     * The template that message was sent from.
+     */
+    templateId?: string | null;
+  }
+}
+
 export interface MessageButton {
+  /**
+   * The event a calendar button adds: title, start and end as ISO 8601 date-times,
+   * and a description.
+   */
+  event?: MessageButton.Event | null;
+
+  /**
+   * The place a view_location button shows: its coordinates, and the label on the
+   * pin.
+   */
+  location?: MessageButton.Location | null;
+
   postbackData?: string | null;
 
   text?: string | null;
@@ -583,6 +658,40 @@ export interface MessageButton {
   type?: string;
 
   value?: string;
+
+  /**
+   * A url button whose page RCS opens inside the chat: FULL, HALF or TALL, as Google
+   * names the sizes. Null opens it in the browser.
+   */
+  webview?: string | null;
+}
+
+export namespace MessageButton {
+  /**
+   * The event a calendar button adds: title, start and end as ISO 8601 date-times,
+   * and a description.
+   */
+  export interface Event {
+    description?: string | null;
+
+    end?: string;
+
+    start?: string;
+
+    title?: string;
+  }
+
+  /**
+   * The place a view_location button shows: its coordinates, and the label on the
+   * pin.
+   */
+  export interface Location {
+    label?: string | null;
+
+    latitude?: string;
+
+    longitude?: string;
+  }
 }
 
 /**
@@ -616,7 +725,8 @@ export interface MessageChannelOptions {
  */
 export interface MessageHeaderMedia {
   /**
-   * "image", "video" or "document" — taken from the header's media variable.
+   * image, video, document, gif (legacy WhatsApp header) or animation (content
+   * template).
    */
   type?: string;
 
@@ -673,6 +783,12 @@ export interface MessageMedia {
   sourceHashSha256?: string | null;
 
   /**
+   * Outbound RCS only: the picture the phone shows while the file loads. Null when
+   * none was given.
+   */
+  thumbnailUrl?: string | null;
+
+  /**
    * Where the file lives. Outbound: the URL the customer gave us and the carrier
    * fetched. Inbound: the URL the carrier hosts it at, relayed unchanged.
    */
@@ -684,13 +800,14 @@ export interface MessageMedia {
  */
 export interface MessageRecipient {
   /**
-   * Resolved template body for this recipient's channel, or null when the channel is
-   * auto-detected.
+   * Body preview when available. Automatic routing can show an SMS preview before
+   * the final channel is selected. Simulated recipients can omit it.
    */
   body?: string | null;
 
   /**
-   * Channel this message will be sent on — sms, whatsapp — or null to auto-detect.
+   * Requested channel: sms, whatsapp, rcs or mms. Automatic routing returns sent on
+   * live requests and can be null in sandbox.
    */
   channel?: string | null;
 
@@ -700,7 +817,7 @@ export interface MessageRecipient {
   message_id?: string;
 
   /**
-   * Phone number in E.164 format.
+   * Recipient as supplied, which can omit the leading plus.
    */
   to?: string;
 }
@@ -759,6 +876,11 @@ export interface MessageSendResult {
   recipients?: Array<MessageRecipient>;
 
   /**
+   * UTC release time when the message was scheduled. Omitted for immediate sends.
+   */
+  scheduled_at?: string;
+
+  /**
    * QUEUED: the batch is accepted. A request that carried scheduled_at is QUEUED
    * here too; each message moves to SCHEDULED once it is held, as GET
    * /v3/messages/{id} and the message.scheduled webhook report.
@@ -796,65 +918,78 @@ export interface MessageStatusEvent {
 
 export interface MessageCancelParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MessageResendParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MessageRetrieveActivitiesParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MessageRetrieveStatusParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface MessageSendParams {
+  /**
+   * Body param: Optional Sent Agent ID to hand this conversation off to. The agent
+   * must belong to your account and must not be stopped or archived. Each recipient
+   * is enrolled with the agent asynchronously once their message is accepted by the
+   * provider (SENT), including when a scheduled message is released, and the agent's
+   * configured mode governs routing and wakes. Cancelled, blocked, or failed sends
+   * (including carrier failures received before enrollment runs) are not enrolled,
+   * and a carrier failure arriving after enrollment ends the newly created instance
+   * if no turn has started yet. Transactional sends with agent_id do not count
+   * against the agent's spend cap or billing.
+   */
+  agent_id?: string | null;
+
   /**
    * Body param: Channels to broadcast on, e.g. ["whatsapp", "sms"]. Each channel
    * produces a separate message per recipient. "sent" = auto-detect. Defaults to
@@ -910,8 +1045,8 @@ export interface MessageSendParams {
   media_urls?: Array<string> | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -921,11 +1056,11 @@ export interface MessageSendParams {
    * without an offset is rejected (400) rather than read in the server's zone. The
    * offset only fixes the instant: it is stored and echoed in UTC as scheduled_at.
    * Omit to send now. Must be at least one minute ahead and at most 30 days ahead.
-   * Accepted messages report SCHEDULED and are released for delivery at this time.
-   * Quiet hours, balance and template approval are evaluated at release, not at
-   * acceptance: a message whose time falls inside a recipient's protected
-   * quiet-hours window is moved to the next allowed time and a second
-   * message.scheduled webhook reports the new scheduled_at.
+   * The initial response is QUEUED. A held message becomes SCHEDULED and eligible
+   * for asynchronous release at that time. Quiet hours, balance and template
+   * approval are evaluated at release, not at acceptance: a message whose time falls
+   * inside a recipient's protected quiet-hours window is moved to the next allowed
+   * time and a second message.scheduled webhook reports the new scheduled_at.
    */
   scheduled_at?: string | null;
 
@@ -949,22 +1084,23 @@ export interface MessageSendParams {
   text?: string | null;
 
   /**
-   * Body param: List of recipient phone numbers in E.164 format (multi-recipient
-   * fan-out)
+   * Body param: Recipient numbers that can be normalized to E.164. Responses can
+   * echo the input without a leading plus. The deployment's recipient limit applies
+   * (default 1,000 per request).
    */
   to?: Array<string>;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

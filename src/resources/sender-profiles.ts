@@ -285,10 +285,9 @@ export class SenderProfiles extends APIResource {
    * a vet that has none yet. A profile on your organization's brand reads your
    * organization's vetting.
    *
-   * **There is no `campaigns` array.** Brand, campaign, and compliance documents are
-   * reported at the profile root in `compliance`. A profile running on your
-   * organization's campaign is asked for none of the campaign fields, so
-   * `compliance.campaign` carries `{ "inherit": true }` with no campaign data.
+   * Read the brand, documents and `campaigns` array under the profile's `compliance`
+   * object. Inherited campaigns can include a description, message flow and use
+   * cases from the organization.
    *
    * `api_key` is **never** returned here. It is shown once, by create.
    *
@@ -318,14 +317,11 @@ export class SenderProfiles extends APIResource {
    * provisions a sender. Folding them in here would give those fields two writers
    * and no way to say which one wins.
    *
-   * Omitting a field leaves it alone; sending `null` clears it. Those are different
-   * requests, so `{}` changes nothing and is refused rather than silently accepted —
-   * a caller who misspelt every field would otherwise get a `200` and an unchanged
-   * profile.
-   *
-   * `name` and `short_name` cannot be cleared: `short_name` is the SMS sender id, so
-   * a supplied value must be 3–11 characters of letters, numbers and spaces with at
-   * least one letter.
+   * Supply at least one change. Omitted fields keep their values. Only `description`
+   * can be cleared with `null`. A supplied `name` must be nonblank and at most 200
+   * characters. `notifications` cannot be cleared. `short_name` is the SMS sender
+   * ID, so a supplied value must be 3–11 characters of letters, numbers and spaces
+   * with at least one letter.
    *
    * Returns the profile as `GET /v3/sender-profiles/{id}` would, so the result of
    * the change needs no second call to see.
@@ -390,6 +386,10 @@ export class SenderProfiles extends APIResource {
   }
 
   /**
+   * To simulate deletion, use
+   * `client.senderProfiles.delete(id, { body: { sandbox: true } })`. A top-level
+   * `sandbox` option is ignored and the deletion is live.
+   *
    * Deletes one of your sender profiles and returns `204`.
    *
    * The delete is **soft**: the profile stops being usable and stops appearing in
@@ -398,12 +398,14 @@ export class SenderProfiles extends APIResource {
    *
    * ## What it releases
    *
-   * Anything the profile still held goes with it. A **phone number** returns to our
-   * inventory and can be given to whoever asks next — it does not stay reserved for
-   * you, and getting the same number back afterwards is not something we can
-   * promise. A **WhatsApp account of its own** is deregistered from Meta. Its
-   * routing rules stop being used, so nothing sends through the profile after this
-   * call.
+   * Resource cleanup is best effort. Released numbers can be reassigned. A number
+   * can stay assigned if cleanup fails. WhatsApp deregistration at Meta is attempted
+   * only for the last live account using the number and can fail independently.
+   *
+   * To simulate deletion, send `sandbox: true` in a JSON body or use
+   * `?sandbox=true`. True in either place checks profile ownership and skips
+   * deletion and cleanup. A successful simulation returns `204` with
+   * `X-Sandbox: true`. Omit both for a live deletion.
    *
    * A profile that only inherits from its organization holds nothing of its own and
    * releases nothing.
@@ -641,15 +643,10 @@ export interface SenderProfileBillingRequest {
  */
 export interface SenderProfileChannels {
   /**
-   * Asks for an RCS agent of the profile's own, optionally with the full order form
-   * inline.
-   *
-   * Two modes, distinguished by whether any field is populated: "rcs": {} — intent
-   * only. Records that the profile wants its own agent; the order form is submitted
-   * separately through POST /v3/channels/rcs once the fields are ready. "rcs": {
-   * ...fields... } — full form. All required fields must be present; the agent is
-   * created alongside the profile in one call. Omitting opt_in_screenshot_url is
-   * allowed.
+   * An empty object or an object with only null values defers setup. For a full
+   * application supply every field except hosting_region, billing_category and
+   * opt_in_screenshot_url. Supply nonblank text, a complete official address, HTTP
+   * or HTTPS URLs and at least one sample message.
    */
   rcs?: SenderProfileRcs | null;
 
@@ -702,23 +699,26 @@ export interface SenderProfileChannels {
 }
 
 /**
- * Asks for an RCS agent of the profile's own, optionally with the full order form
- * inline.
- *
- * Two modes, distinguished by whether any field is populated: "rcs": {} — intent
- * only. Records that the profile wants its own agent; the order form is submitted
- * separately through POST /v3/channels/rcs once the fields are ready. "rcs": {
- * ...fields... } — full form. All required fields must be present; the agent is
- * created alongside the profile in one call. Omitting opt_in_screenshot_url is
- * allowed.
+ * An empty object or an object with only null values defers setup. For a full
+ * application supply every field except hosting_region, billing_category and
+ * opt_in_screenshot_url. Supply nonblank text, a complete official address, HTTP
+ * or HTTPS URLs and at least one sample message.
  */
 export interface SenderProfileRcs {
   description: string;
 
+  /**
+   * Use case after trimming, case-insensitive: VERIFICATION, NOTIFICATIONS,
+   * MARKETING, MULTI_USE.
+   */
   agent_use_case?: string | null;
 
   banner_url?: string | null;
 
+  /**
+   * Billing category after trimming, case-insensitive: CONVERSATIONAL,
+   * SINGLE_MESSAGE, BASIC_MESSAGE.
+   */
   billing_category?: string | null;
 
   brand_color?: string | null;
@@ -745,12 +745,16 @@ export interface SenderProfileRcs {
 
   help_message?: string | null;
 
+  /**
+   * Region after trimming, case-insensitive: us, eu.
+   */
   hosting_region?: string | null;
 
   logo_url?: string | null;
 
   /**
-   * The registered address of the company behind the agent.
+   * For a new application supply street, city, state, postal_code and country. Older
+   * records may omit address fields.
    */
   official_address?: RcsAPI.RcsAddress | null;
 
@@ -792,14 +796,14 @@ export interface SenderProfileRcs {
  */
 export interface SenderProfileSMS {
   /**
-   * ISO 3166-1 alpha-2 country the sender operates in, e.g. US.
+   * Two-letter country code after trimming.
    */
   country: string;
 
   /**
    * The area codes to put this sender in, in your own order of preference, e.g.
-   * ["415", "628"] for the US or ["20"] for London. Omit it and a number is claimed
-   * anywhere in the country.
+   * ["415", "628"] for the US or ["20"] for London. An empty list is treated as
+   * absent. Blank entries are dropped.
    *
    * Ordered, and the order is the request. The claim tries each code in turn and
    * stops at the first that yields a number. Nothing sorts the list and a code
@@ -826,8 +830,8 @@ export interface SenderProfileSMS {
   area_codes?: Array<string> | null;
 
   /**
-   * Sender type: LOCAL, MOBILE, TEN_DLC, TOLL_FREE, SHORT_CODE or ALPHANUMERIC.
-   * 10DLC is accepted as a synonym of TEN_DLC. Availability varies by country.
+   * Sender type, case-insensitive: TEN_DLC, 10DLC, LOCAL or ALPHANUMERIC.
+   * Availability depends on the market.
    */
   number_type?: string | null;
 
@@ -841,7 +845,8 @@ export interface SenderProfileSMS {
    * validated against country the same way area_codes is and may appear once, and at
    * most one entry may leave area_code out. US TEN_DLC numbers are assigned when the
    * campaign is approved, not at request time. Not available when the profile
-   * inherits the organization's campaign.
+   * inherits the organization's campaign. The sum of all quantities must not
+   * exceed 49.
    */
   numbers?: Array<SMSAPI.SMSNumberRequest> | null;
 
@@ -961,8 +966,8 @@ export interface SenderProfileCreateParams {
 
   /**
    * Body param: The compliance values a market registers with. `brand` and
-   * `campaign` apply to US `TEN_DLC`; other markets fill this map with the document
-   * keys their own requirements name.
+   * `campaign` apply to US `TEN_DLC`; other markets use keys from their own
+   * requirements for answers. Upload files separately.
    */
   compliance?: SMSAPI.MarketCompliance;
 
@@ -984,21 +989,22 @@ export interface SenderProfileCreateParams {
   notifications?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Body param: Short name, which is also the SMS sender id — required. 3–11
-   * characters of letters, numbers and spaces, with at least one letter.
+   * Body param: SMS sender ID. After trimming, use 3–11 ASCII letters, digits or
+   * spaces with at least one letter.
    */
   short_name?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }
@@ -1022,20 +1028,22 @@ export interface SenderProfileUpdateParams {
   notifications?: string | null;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Body param
+   * Body param: SMS sender ID. After trimming, use 3–11 ASCII letters, digits or
+   * spaces with at least one letter.
    */
   short_name?: string | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 }

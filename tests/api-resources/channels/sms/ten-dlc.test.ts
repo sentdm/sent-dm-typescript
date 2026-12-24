@@ -12,22 +12,22 @@ describe('resource tenDlc', () => {
   test.skip('addCampaign: only required params', async () => {
     const responsePromise = client.channels.sms.tenDlc.addCampaign({
       description: 'Appointment reminders for patients who opted in when booking.',
-      help_keywords: 'help_keywords',
-      help_message: 'xxxxxxxxxxxxxxxxxxxx',
+      help_keywords: 'HELP',
+      help_message: 'Example Clinic: Call +12125550100 for help. Reply STOP to opt out.',
       message_flow: 'Patients opt in on the booking form by checking a consent box.',
-      opt_in_keywords: 'opt_in_keywords',
-      opt_in_message: 'xxxxxxxxxxxxxxxxxxxx',
-      opt_out_keywords: 'opt_out_keywords',
-      opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
-      privacy_policy_link: 'privacy_policy_link',
-      terms_and_conditions_link: 'terms_and_conditions_link',
+      opt_in_keywords: 'START',
+      opt_in_message: 'Example Clinic: You are subscribed to reminders. Reply STOP to opt out.',
+      opt_out_keywords: 'STOP',
+      opt_out_message: 'Example Clinic: You have unsubscribed from reminders.',
+      privacy_policy_link: 'https://example.com/privacy',
+      terms_and_conditions_link: 'https://example.com/terms',
       use_cases: [
         {
           sample_messages: ['Reminder: your appointment is tomorrow at 10:00. Reply STOP to opt out.'],
           use_case: 'ACCOUNT_NOTIFICATION',
         },
       ],
-      volume: 'volume',
+      volume: '1000',
       'Idempotency-Key': 'req_abc123_retry1',
     });
     const rawResponse = await responsePromise.asResponse();
@@ -43,22 +43,22 @@ describe('resource tenDlc', () => {
   test.skip('addCampaign: required and optional params', async () => {
     const response = await client.channels.sms.tenDlc.addCampaign({
       description: 'Appointment reminders for patients who opted in when booking.',
-      help_keywords: 'help_keywords',
-      help_message: 'xxxxxxxxxxxxxxxxxxxx',
+      help_keywords: 'HELP',
+      help_message: 'Example Clinic: Call +12125550100 for help. Reply STOP to opt out.',
       message_flow: 'Patients opt in on the booking form by checking a consent box.',
-      opt_in_keywords: 'opt_in_keywords',
-      opt_in_message: 'xxxxxxxxxxxxxxxxxxxx',
-      opt_out_keywords: 'opt_out_keywords',
-      opt_out_message: 'xxxxxxxxxxxxxxxxxxxx',
-      privacy_policy_link: 'privacy_policy_link',
-      terms_and_conditions_link: 'terms_and_conditions_link',
+      opt_in_keywords: 'START',
+      opt_in_message: 'Example Clinic: You are subscribed to reminders. Reply STOP to opt out.',
+      opt_out_keywords: 'STOP',
+      opt_out_message: 'Example Clinic: You have unsubscribed from reminders.',
+      privacy_policy_link: 'https://example.com/privacy',
+      terms_and_conditions_link: 'https://example.com/terms',
       use_cases: [
         {
           sample_messages: ['Reminder: your appointment is tomorrow at 10:00. Reply STOP to opt out.'],
           use_case: 'ACCOUNT_NOTIFICATION',
         },
       ],
-      volume: 'volume',
+      volume: '1000',
       'Idempotency-Key': 'req_abc123_retry1',
       sandbox: false,
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',

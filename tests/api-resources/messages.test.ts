@@ -81,8 +81,16 @@ describe('resource messages', () => {
   });
 
   // Mock server tests are disabled
-  test.skip('send', async () => {
-    const responsePromise = client.messages.send({});
+  test.skip('send: only required params', async () => {
+    const responsePromise = client.messages.send({
+      body: {
+        template: {
+          id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+          name: 'order_confirmation',
+          parameters: { name: 'John Doe', order_id: '12345' },
+        },
+      },
+    });
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -90,5 +98,38 @@ describe('resource messages', () => {
     const dataAndResponse = await responsePromise.withResponse();
     expect(dataAndResponse.data).toBe(response);
     expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('send: required and optional params', async () => {
+    const response = await client.messages.send({
+      body: {
+        sandbox: true,
+        template: {
+          id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+          name: 'order_confirmation',
+          parameters: { name: 'John Doe', order_id: '12345' },
+          slug: 'slug',
+        },
+        agent_id: null,
+        channel: ['sms', 'whatsapp'],
+        channels: {
+          foo: [
+            {
+              country: 'country',
+              from: ['S?oC"5"7pRt9'],
+              strategy: 'strategy',
+            },
+          ],
+        },
+        media_urls: ['string'],
+        scheduled_at: null,
+        subject: null,
+        text: null,
+        to: ['+14155551234', '+14155555678'],
+      },
+      'Idempotency-Key': 'req_abc123_retry1',
+      'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+    });
   });
 });

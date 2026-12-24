@@ -129,7 +129,12 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Deletes a webhook for the authenticated customer.
+   * Deletes a webhook you own. Omit the body for a live deletion. Set
+   * `sandbox: true` in an application/json body or use `?sandbox=true` to simulate.
+   * True in either place prevents deletion and returns 204 with `X-Sandbox: true`.
+   * Malformed JSON, unsupported body types and invalid or repeated sandbox query
+   * values are refused. Inherited webhooks return 409 CONFLICT_016. Use the owning
+   * organization's credentials.
    *
    * @example
    * ```ts
@@ -143,8 +148,9 @@ export class Webhooks extends APIResource {
     params: WebhookDeleteParams | null | undefined = {},
     options?: RequestOptions,
   ): APIPromise<void> {
-    const { 'x-profile-id': xProfileID } = params ?? {};
+    const { 'x-profile-id': xProfileID, ...body } = params ?? {};
     return this._client.delete(path`/v3/webhooks/${id}`, {
+      body,
       ...options,
       headers: buildHeaders([
         { Accept: '*/*', ...(xProfileID != null ? { 'x-profile-id': xProfileID } : undefined) },
@@ -177,11 +183,10 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Retrieves a paginated list of delivery events for the specified webhook, newest
-   * first. If the webhook is inheritable by your sender profiles (is_inheritable),
-   * the list includes their events; read payload.account_id to tell whose event it
-   * is. A sender profile may read its organization's inheritable webhook too, and
-   * gets the events about itself.
+   * Pages through a window of up to 1,000 delivery events. Totals and `has_more`
+   * refer to that window. `event_data` can be null if the payload is no longer
+   * available. For an inheritable webhook, the organization can distinguish profiles
+   * by `payload.account_id`. Each profile sees only its own events.
    *
    * @example
    * ```ts
@@ -210,10 +215,9 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Generates a new signing secret for the specified webhook. Deliveries are signed
-   * with the new secret at once, and with the old one as well for the next 24 hours,
-   * so a receiver can switch over without rejecting any; after that the old secret
-   * no longer verifies.
+   * Generates a new signing secret for a webhook you own. Update your receiver
+   * promptly and allow both secrets during the transition. Inherited webhooks return
+   * 409 CONFLICT_016. Use the owning organization's credentials.
    *
    * @example
    * ```ts
@@ -275,7 +279,8 @@ export class Webhooks extends APIResource {
   }
 
   /**
-   * Activates or deactivates a webhook for the authenticated customer.
+   * Activates or deactivates a webhook you own. Inherited webhooks return 409
+   * CONFLICT_016. Use the owning organization's credentials.
    *
    * @example
    * ```ts
@@ -335,7 +340,9 @@ export interface AgentEvent {
   payload?: AgentEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -404,8 +411,8 @@ export interface AgentEventPayload {
   contact_phone_number?: string | null;
 
   /**
-   * The event's own fields (outcome, reason, ...), exactly as the agent service
-   * recorded them.
+   * Event fields. For a pending plan decision with an ID, Sent can add the
+   * decision's reasoning.
    */
   data?: unknown;
 
@@ -632,7 +639,9 @@ export interface CallEvent {
   payload?: CallEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -758,7 +767,7 @@ export interface ChannelEvent {
    * status; a market does. Country, NumberType and SenderValue name which one, so a
    * customer terminating only to Kosovo never receives an event about US 10DLC.
    *
-   * Status is the stable half of the contract. It is the same four-value set GET
+   * Status is the stable half of the contract. It is the same five-value set GET
    * /v3/channels publishes, computed through the same code, so an event and a read
    * of the same market cannot disagree. A subscriber that reads nothing but the
    * status and the subject fields is a correct subscriber. The sub-type on the
@@ -773,7 +782,9 @@ export interface ChannelEvent {
   payload?: ChannelEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -795,7 +806,7 @@ export interface ChannelEvent {
  * status; a market does. Country, NumberType and SenderValue name which one, so a
  * customer terminating only to Kosovo never receives an event about US 10DLC.
  *
- * Status is the stable half of the contract. It is the same four-value set GET
+ * Status is the stable half of the contract. It is the same five-value set GET
  * /v3/channels publishes, computed through the same code, so an event and a read
  * of the same market cannot disagree. A subscriber that reads nothing but the
  * status and the subject fields is a correct subscriber. The sub-type on the
@@ -809,10 +820,9 @@ export interface ChannelEvent {
  */
 export interface ChannelEventPayload {
   /**
-   * The market's destination country as an ISO 3166-1 alpha-2 code, for example XK.
-   * Always present, and the property that identifies this payload among the
-   * delivered envelopes — see DeliveredWebhookEvents. Every event in this family
-   * reports one market, and a market has a country.
+   * ISO 3166-1 alpha-2 destination, e.g. XK. An empty string means the source
+   * supplied no country, which can occur on rejection, deactivation and WhatsApp
+   * events.
    */
   country: string;
 
@@ -863,7 +873,8 @@ export interface ChannelEventPayload {
   /**
    * Why the market reached this state, as a sentence to show a person: the specific
    * explanation when one was given (a correction explained, a campaign lapse),
-   * otherwise what reason_code means for this market. Not a value to branch on.
+   * otherwise what reason_code means for this market. WhatsApp includes a reason
+   * only when one was supplied. Use the code when available.
    */
   reason?: string | null;
 
@@ -871,7 +882,7 @@ export interface ChannelEventPayload {
    * Why the market is not ACTIVE, as a stable code: an ErrorCodes CHANNEL_xxx value
    * such as CHANNEL_001 (something you owe) or CHANNEL_002 (a correction was
    * requested). The same code the channels resource reports for the market. Switch
-   * on this rather than on reason. Omitted while ACTIVE.
+   * on this rather than on reason. Omitted while ACTIVE and on WhatsApp events.
    */
   reason_code?: string | null;
 
@@ -953,7 +964,9 @@ export interface ContactEvent {
   payload?: ContactEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -1004,8 +1017,9 @@ export interface ContactEventPayload {
   /**
    * How the signal reached us. INBOUND_KEYWORD means the contact sent a message
    * whose text matched one of the keywords; PROVIDER_SIGNAL means the network
-   * reported it. A provider signal usually carries no message_id or text, so read
-   * both for null rather than inferring them from this field.
+   * reported it; AGENT means a Sent agent opted the contact out. A provider signal
+   * usually carries no message_id or text, so read both for null rather than
+   * inferring them from this field.
    */
   source: string;
 
@@ -1019,10 +1033,8 @@ export interface ContactEventPayload {
    * The RCS agent the signal reached, when it reached one.
    *
    * Omitted entirely on channels that have no agent, rather than sent as null — an
-   * SMS or WhatsApp payload does not carry this key at all. On RCS it is the
-   * counterpart to To: a contact reaches an agent rather than a number, so exactly
-   * one of the two is populated and never both. If you run more than one agent, this
-   * is what tells you which of them the contact acted on.
+   * SMS or WhatsApp payload does not carry this key at all. On RCS, To is null. An
+   * agent-triggered opt-out can also omit the RCS agent ID.
    */
   agent_id?: string | null;
 
@@ -1179,7 +1191,9 @@ export interface InboundMessageEvent {
   payload?: InboundMessageEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -1223,7 +1237,8 @@ export interface InboundMessageEventPayload {
 
   /**
    * Attachments the contact sent, present only on channels that carry them (mms
-   * today) and omitted entirely otherwise.
+   * today) and omitted otherwise. Some inbound MMS routes forward text only: their
+   * attachments are unavailable both here and on the stored message.
    *
    * Each url points at the carrier's own copy of the file — sent.dm records where
    * the attachment is, not the attachment itself. The link is unauthenticated and
@@ -1338,7 +1353,9 @@ export interface LinkEvent {
   payload?: LinkEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -1521,14 +1538,15 @@ export interface MessageEvent {
   field?: string;
 
   /**
-   * Body of an outbound message lifecycle event. Delivered once per status change,
-   * so a single message produces several of these as it moves toward a terminal
-   * status.
+   * Outbound lifecycle event or message charge. A positive inbound charge also
+   * generates message.charged with status RECEIVED.
    */
   payload?: MessageEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -1541,9 +1559,8 @@ export interface MessageEvent {
 }
 
 /**
- * Body of an outbound message lifecycle event. Delivered once per status change,
- * so a single message produces several of these as it moves toward a terminal
- * status.
+ * Outbound lifecycle event or message charge. A positive inbound charge also
+ * generates message.charged with status RECEIVED.
  */
 export interface MessageEventPayload {
   /**
@@ -1688,8 +1705,8 @@ export interface MessageEventPayload {
 
 export interface MutationRequest {
   /**
-   * Sandbox flag - when true, the operation is simulated without side effects Useful
-   * for testing integrations without actual execution
+   * Set to true to simulate this change. Validation can read live data. Rate limits
+   * and replay handling still apply.
    */
   sandbox?: boolean;
 }
@@ -1763,13 +1780,14 @@ export interface TemplateEvent {
   field?: string;
 
   /**
-   * Body of a template status event. Delivered when a template's review outcome
-   * changes, so you can react without polling.
+   * Template review, category change, quality change or deletion.
    */
   payload?: TemplateEventPayload | null;
 
   /**
-   * The event-specific body.
+   * Groups every delivery that came from one action, so a subscriber can batch
+   * without the feed having to send an aggregate event that averages several states.
+   * Omitted on families that do not set it.
    */
   request_id?: string | null;
 
@@ -1782,12 +1800,12 @@ export interface TemplateEvent {
 }
 
 /**
- * Body of a template status event. Delivered when a template's review outcome
- * changes, so you can react without polling.
+ * Template review, category change, quality change or deletion.
  */
 export interface TemplateEventPayload {
   /**
-   * The review status the template just reached, for example APPROVED or REJECTED.
+   * Review outcome such as APPROVED or REJECTED, or CATEGORY_UPDATED,
+   * QUALITY_UPDATED or DELETED.
    */
   status: string;
 
@@ -1842,8 +1860,8 @@ export interface TemplateEventPayload {
   language?: string;
 
   /**
-   * Why the template reached Status, when a reason was given. Populated on a
-   * rejection.
+   * Explanation when available, including rejection reasons and category or quality
+   * changes.
    */
   reason?: string | null;
 
@@ -1870,8 +1888,8 @@ export interface WebhookDelivery {
   error_message?: string | null;
 
   /**
-   * The exact event body that was delivered, or attempted, for this record. One of
-   * the eight webhook envelopes:
+   * The original event body, or null when the delivery provider no longer has it.
+   * One of the eight webhook envelopes:
    *
    * message — an outbound message changed status. message with event:
    * message.received — someone replied to you. templates — a template was approved,
@@ -1898,7 +1916,8 @@ export interface WebhookDelivery {
     | ContactEvent
     | LinkEvent
     | CallEvent
-    | AgentEvent;
+    | AgentEvent
+    | null;
 
   event_type?: string;
 
@@ -1973,8 +1992,8 @@ export interface WebhookResponse {
   created_at?: string;
 
   /**
-   * Which customer owns this — the key's own, or the profile named in x-profile-id.
-   * Says whose resource this is, which the resource's own id does not.
+   * Customer that owns the webhook. An inherited webhook belongs to the
+   * organization, even when a sender profile reads it.
    */
   customer_id?: string;
 
@@ -2045,6 +2064,9 @@ export interface WebhookSenderProfile {
  * webhook once received.
  */
 export interface WebhookSenderProfileConfig {
+  /**
+   * Keys must be recognized customer event parents. Values are subtype lists.
+   */
   event_filters?: { [key: string]: Array<string> } | null;
 
   event_types?: Array<string>;
@@ -2086,12 +2108,13 @@ export interface WebhookCreateParams {
   display_name?: string;
 
   /**
-   * Body param
+   * Body param: Supply an absolute HTTP or HTTPS URL.
    */
   endpoint_url?: string;
 
   /**
-   * Body param
+   * Body param: Keys must be recognized customer event parents. Values are subtype
+   * lists.
    */
   event_filters?: { [key: string]: Array<string> } | null;
 
@@ -2114,8 +2137,8 @@ export interface WebhookCreateParams {
   retry_count?: number;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -2136,24 +2159,24 @@ export interface WebhookCreateParams {
   webhook_version?: number | null;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface WebhookRetrieveParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -2165,12 +2188,13 @@ export interface WebhookUpdateParams {
   display_name?: string;
 
   /**
-   * Body param
+   * Body param: Supply an absolute HTTP or HTTPS URL.
    */
   endpoint_url?: string;
 
   /**
-   * Body param
+   * Body param: Keys must be recognized customer event parents. Values are subtype
+   * lists.
    */
   event_filters?: { [key: string]: Array<string> } | null;
 
@@ -2192,8 +2216,8 @@ export interface WebhookUpdateParams {
   retry_count?: number;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -2209,16 +2233,16 @@ export interface WebhookUpdateParams {
   timeout_seconds?: number;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -2240,25 +2264,30 @@ export interface WebhookListParams extends WebhooksPageParams {
   search?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface WebhookDeleteParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
+   */
+  sandbox?: boolean;
+
+  /**
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface WebhookListEventTypesParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -2270,31 +2299,30 @@ export interface WebhookListEventsParams extends WebhookEventsPageParams {
   search?: string | null;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface WebhookRotateSecretParams {
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -2306,22 +2334,22 @@ export interface WebhookTestParams {
   event_type?: string;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
@@ -2333,22 +2361,22 @@ export interface WebhookToggleStatusParams {
   is_active?: boolean;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

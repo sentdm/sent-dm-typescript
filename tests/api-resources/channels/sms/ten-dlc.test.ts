@@ -60,7 +60,7 @@ describe('resource tenDlc', () => {
       ],
       volume: 'volume',
       'Idempotency-Key': 'req_abc123_retry1',
-      sandbox: false,
+      sandbox: true,
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });
   });

@@ -27,13 +27,13 @@ const client = new Sent({
 });
 
 const messageSendResponse = await client.messages.send({
-  channel: ['sms', 'whatsapp'],
-  template: {
-    id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-    name: 'order_confirmation',
-    parameters: { name: 'John Doe', order_id: '12345' },
+  body: {
+    template: {
+      id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+      name: 'order_confirmation',
+      parameters: { name: 'John Doe', order_id: '12345' },
+    },
   },
-  to: ['+14155551234', '+14155555678'],
 });
 
 console.log(messageSendResponse.data);
@@ -52,13 +52,13 @@ const client = new Sent({
 });
 
 const params: Sent.MessageSendParams = {
-  channel: ['sms'],
-  template: {
-    id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-    name: 'order_confirmation',
-    parameters: { name: 'John Doe', order_id: '12345' },
+  body: {
+    template: {
+      id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+      name: 'order_confirmation',
+      parameters: { name: 'John Doe', order_id: '12345' },
+    },
   },
-  to: ['+14155551234'],
 };
 const messageSendResponse: Sent.MessageSendResponse = await client.messages.send(params);
 ```
@@ -75,13 +75,13 @@ a subclass of `APIError` will be thrown:
 ```ts
 const messageSendResponse = await client.messages
   .send({
-    channel: ['sms'],
-    template: {
-      id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-      name: 'order_confirmation',
-      parameters: { name: 'John Doe', order_id: '12345' },
+    body: {
+      template: {
+        id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+        name: 'order_confirmation',
+        parameters: { name: 'John Doe', order_id: '12345' },
+      },
     },
-    to: ['+14155551234'],
   })
   .catch(async (err) => {
     if (err instanceof Sent.APIError) {
@@ -123,15 +123,11 @@ const client = new Sent({
 });
 
 // Or, configure per-request:
-await client.messages.send({
-  channel: ['sms'],
-  template: {
+await client.messages.send({ body: { template: {
   id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
   name: 'order_confirmation',
   parameters: { name: 'John Doe', order_id: '12345' },
-},
-  to: ['+14155551234'],
-}, {
+} } }, {
   maxRetries: 5,
 });
 ```
@@ -148,15 +144,11 @@ const client = new Sent({
 });
 
 // Override per-request:
-await client.messages.send({
-  channel: ['sms'],
-  template: {
+await client.messages.send({ body: { template: {
   id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
   name: 'order_confirmation',
   parameters: { name: 'John Doe', order_id: '12345' },
-},
-  to: ['+14155551234'],
-}, {
+} } }, {
   timeout: 5 * 1000,
 });
 ```
@@ -212,13 +204,13 @@ const client = new Sent();
 
 const response = await client.messages
   .send({
-    channel: ['sms'],
-    template: {
-      id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-      name: 'order_confirmation',
-      parameters: { name: 'John Doe', order_id: '12345' },
+    body: {
+      template: {
+        id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+        name: 'order_confirmation',
+        parameters: { name: 'John Doe', order_id: '12345' },
+      },
     },
-    to: ['+14155551234'],
   })
   .asResponse();
 console.log(response.headers.get('X-My-Header'));
@@ -226,13 +218,13 @@ console.log(response.statusText); // access the underlying Response object
 
 const { data: messageSendResponse, response: raw } = await client.messages
   .send({
-    channel: ['sms'],
-    template: {
-      id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-      name: 'order_confirmation',
-      parameters: { name: 'John Doe', order_id: '12345' },
+    body: {
+      template: {
+        id: '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+        name: 'order_confirmation',
+        parameters: { name: 'John Doe', order_id: '12345' },
+      },
     },
-    to: ['+14155551234'],
   })
   .withResponse();
 console.log(raw.headers.get('X-My-Header'));

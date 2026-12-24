@@ -76,8 +76,8 @@ describe('resource templates', () => {
         {
           category: 'category',
           is_welcome_playground: true,
-          page: 0,
-          page_size: 0,
+          page: 1,
+          page_size: 1,
           search: 'search',
           status: 'status',
           'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
@@ -89,7 +89,7 @@ describe('resource templates', () => {
 
   // Mock server tests are disabled
   test.skip('delete', async () => {
-    const responsePromise = client.templates.delete('7ba7b820-9dad-11d1-80b4-00c04fd430c8', {});
+    const responsePromise = client.templates.delete('7ba7b820-9dad-11d1-80b4-00c04fd430c8');
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -97,5 +97,21 @@ describe('resource templates', () => {
     const dataAndResponse = await responsePromise.withResponse();
     expect(dataAndResponse.data).toBe(response);
     expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('delete: request options and params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.templates.delete(
+        '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
+        {
+          delete_from_meta: false,
+          sandbox: false,
+          'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+        },
+        { path: '/_stainless_unknown_path' },
+      ),
+    ).rejects.toThrow(Sent.NotFoundError);
   });
 });

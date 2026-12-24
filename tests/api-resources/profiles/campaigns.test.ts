@@ -60,7 +60,7 @@ describe('resource campaigns', () => {
         optoutMessage: 'You have been unsubscribed. Reply START to opt back in.',
         privacyPolicyLink: 'https://acmecorp.com/privacy',
         termsAndConditionsLink: 'https://acmecorp.com/terms',
-        volume: 'volume',
+        volume: '\n\t\r\r \t',
       },
       sandbox: false,
       'Idempotency-Key': 'req_abc123_retry1',
@@ -122,7 +122,7 @@ describe('resource campaigns', () => {
         optoutMessage: 'optoutMessage',
         privacyPolicyLink: 'https://example.com',
         termsAndConditionsLink: 'https://example.com',
-        volume: 'volume',
+        volume: '\n\t\r\r \t',
       },
       sandbox: false,
       'Idempotency-Key': 'req_abc123_retry1',
@@ -172,7 +172,7 @@ describe('resource campaigns', () => {
   test.skip('delete: required and optional params', async () => {
     const response = await client.profiles.campaigns.delete('b2c3d4e5-f6a7-8901-bcde-f12345678901', {
       profileId: '770e8400-e29b-41d4-a716-446655440002',
-      sandbox: false,
+      sandbox: true,
       'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
     });
   });

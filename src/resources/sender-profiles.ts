@@ -32,15 +32,14 @@ export class SenderProfiles extends APIResource {
    *
    * `{ "name": "Example Retail", "short_name": "Example" }`. `short_name` is the SMS
    * sender id and is required. Inbox and opt-out list come from your organization.
-   * Its brand and campaign are your organization's only where `compliance` says
-   * `{ "inherit": true }` — omitted, the profile has neither. Billing defaults to
-   * the profile's own balance, with your organization covering what it cannot.
+   * This minimal request creates a profile without a brand or campaign. Billing
+   * defaults to the profile's own balance, with your organization covering what it
+   * cannot.
    *
-   * **A sender is not one of them.** The brand and the campaign can be inherited; a
-   * number cannot. A profile either has a sender of its own — `channels.sms` — or it
-   * has none and reaches only the countries Sent runs a shared route for. The US has
-   * none: without a `TEN_DLC` number of its own, a profile's SMS to US numbers ends
-   * as `FAILED` with `DELIVERY_003`.
+   * A profile cannot inherit a phone number. It either has its own sender in
+   * `channels.sms` or reaches only the countries Sent runs a shared route for. The
+   * US has none: without a `TEN_DLC` number of its own, a profile's SMS to US
+   * numbers ends as `FAILED` with `DELIVERY_003`.
    *
    * ## Saying what a profile owns
    *
@@ -56,20 +55,12 @@ export class SenderProfiles extends APIResource {
    * Inheriting needs no id. A customer has exactly one brand, so `brand` resolves
    * without one.
    *
-   * **The campaign has no block of its own.** It is only ever a registration, and
-   * every field of one is something a specific market demands — so it lives in
-   * `compliance`, alongside the rest of what that market asks for, and it says whose
-   * it is there too: `"compliance": { "campaign": { "inherit": true } }` runs the
-   * profile on your organization's campaign and brand, and stops this call asking
-   * for any campaign field. `"brand": { "inherit": true }` alone inherits the brand
-   * only: the campaign is then the profile's own. Inheriting takes _all_ of your
-   * organization's, because inheritance resolves an owner rather than a single row.
-   *
-   * A profile with a `brand` of its own **cannot** inherit the campaign, and asking
-   * is refused with `400`: a campaign is filed against a brand registration, and
-   * your organization's campaign is filed against your organization's brand rather
-   * than this profile's. Inherit both, own both, or inherit the brand and own the
-   * campaign.
+   * For US `TEN_DLC`, you must include `compliance.brand`. Supply the business
+   * identity or send `{"inherit":true}` to use your organization's brand. Put the
+   * profile's own campaign fields in `compliance.campaign`. To inherit both the
+   * brand and campaigns, send `{"inherit":true}` in each object. Omitting
+   * `compliance.brand` or inheriting a campaign with the profile's own brand returns
+   * `400`.
    *
    * `channels.sms` is the market the profile starts in — one `country` and
    * `number_type`. It decides what else this call asks for: the compliance catalog
@@ -79,59 +70,42 @@ export class SenderProfiles extends APIResource {
    * **Several numbers in that market**: `channels.sms.numbers` lists them, one entry
    * per area code, e.g. `[{"area_code": "212", "quantity": 2}, {"quantity": 1}]` for
    * two in 212 and one in any area code. `quantity` defaults to 1, an entry without
-   * `area_code` means any area code, and the total is at most 49. The market is
-   * created with **one campaign**, the one in `compliance.campaign`, and a US
-   * `TEN_DLC` market's numbers are stored on it and assigned when it is approved. A
-   * profile inheriting your organization's campaign keeps one number. Every number
-   * is listed in `channels.sms[].numbers` with its area code and status.
+   * `area_code` means any area code, and the total is at most 49. For US `TEN_DLC`,
+   * the requested numbers belong to the campaign in `compliance.campaign` and are
+   * assigned when it is approved. A profile inheriting your organization's campaign
+   * keeps one number. Every number is listed in `channels.sms[].numbers` with its
+   * area code and status.
    *
    * A profile is a tenant, not a market, so it can go on to send in several — but
    * through `POST /v3/channels/sms` with the `x-profile-id` header, one market and
    * its compliance at a time. Reads return every market as `channels.sms[]`, so the
    * read shape is a list even where this one is not.
    *
-   * `brand` is required when `number_type` is `TEN_DLC` — inherited or its own. A
-   * 10DLC registration has nothing to attach to without one, and no later call can
-   * supply it, so omitting it is refused with `400` rather than reported as
-   * outstanding.
-   *
    * ## Use cases and volume
    *
-   * A TCR campaign declares one to five `use_cases`, each with its own
-   * `sample_messages` — TCR attributes samples to the use case they illustrate, so
-   * they travel together.
+   * For a new campaign, send `volume` as the expected number of messages per day.
+   * Use a positive whole number in a string, e.g. `"1000"`. Below 2000 messages per
+   * day, the campaign registers as `LOW_VOLUME`. At or above that threshold, the
+   * standard tier applies: one use case registers directly and several register as
+   * `MIXED`. Sent derives `LOW_VOLUME` and `MIXED` and rejects both as `use_case`
+   * values. Submission to The Campaign Registry (TCR) locks the tier. Sole
+   * proprietor brands pay a fixed campaign fee regardless of volume.
    *
-   * How that set registers is derived from `volume` and never declared. Below the
-   * low-volume threshold the campaign registers as `LOW_VOLUME` with every entry as
-   * a sub-use-case; above it, one entry registers as that use case outright and
-   * several register as `MIXED` with sub-use-cases. `MIXED` and `LOW_VOLUME` are
-   * therefore refused as `use_case` values: they describe the shape of a set, which
-   * is ours to work out.
-   *
-   * **Leaving `volume` out is accepted and costs more.** An absent value registers
-   * the campaign at the standard tier, which carries the higher fee — so say so when
-   * a campaign is low volume. Sole proprietor brands are the exception: their fee is
-   * fixed by entity type, and volume only decides the use case.
+   * Supply one to five entries in `use_cases`, each with at least one
+   * `sample_messages` entry and at most 5 samples across the campaign. A standard
+   * campaign with one use case needs at least two samples. If you choose `M2M`, the
+   * campaign must be standard and `M2M` must be its only use case.
    *
    * ## Compliance
    *
-   * `brand` is captured identically in every country. Everything a specific market
-   * demands on top of it — including every field of the campaign — goes in
-   * `compliance`, as key/value entries whose keys depend on the sender's country and
-   * type. US `TEN_DLC` registers with The Campaign Registry and asks for a
-   * substantial set; an alphanumeric sender may pre-register with documents, or need
-   * nothing at all.
+   * Call `GET /v3/channels/sms/{country}/compliance` before choosing a sender. Find
+   * the sender type in `data.number_types` and check its fields, options and
+   * documents. Profile creation can provision `LOCAL`, `TEN_DLC` (also `10DLC`) and
+   * `ALPHANUMERIC` where available. `MOBILE`, `TOLL_FREE` and `SHORT_CODE` return
+   * `422`.
    *
-   * You do not have to know any of it. Omit `compliance` and the response lists
-   * exactly what is outstanding, with types and accepted values — or call
-   * `GET /v3/compliance/requirements` first. Anything Sent supplies on your behalf
-   * is never asked for, and is rejected if sent.
-   *
-   * Requirements can be conditional, and the condition is published as
-   * `required_when` so you can render a form from it rather than discover the rule
-   * by being rejected. Every US `TEN_DLC` campaign field carries
-   * `compliance.inherit != true` — send `"inherit": true` and none of them is asked
-   * for or accepted, because the profile is running on your organization's campaign.
+   * In the response, look for the profile's brand, campaigns and documents under
+   * `data.compliance`. Check each SMS market's status in `data.channels.sms`.
    *
    * ## Uploading documents
    *
@@ -167,9 +141,8 @@ export class SenderProfiles extends APIResource {
    * ```
    *
    * `business_registration` and `letter_of_authorization` are illustrative. The real
-   * field names are whatever that market configures, so read them from
-   * `GET /v3/compliance/requirements`, which lists documents separately from the
-   * values — under `attachments`, each with the `field_name` to put the file under.
+   * field names are the document keys for the selected sender type in
+   * `GET /v3/channels/sms/{country}/compliance`.
    *
    * A document has no JSON form, so naming one in `compliance` is refused with `400`
    * rather than ignored: accepting it would report the requirement as satisfied
@@ -232,9 +205,8 @@ export class SenderProfiles extends APIResource {
    *
    * ## Responses
    *
-   * `201` when the profile is complete on return — the fully-inherited case, where
-   * nothing needs registering. `202` when something is still provisioning, with
-   * per-capability status and outstanding requirements. `409` when the WhatsApp
+   * `201` when the profile is complete on return. `202` when something is still
+   * provisioning. Check the channel status before sending. `409` when the WhatsApp
    * account supplied is already recorded. `400` covers a wrong value as well as a
    * missing one: a missing brand under `TEN_DLC`, a brand or campaign inherited
    * under `TEN_DLC` that your organization does not have yet, an unknown compliance

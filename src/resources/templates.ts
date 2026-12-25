@@ -722,70 +722,28 @@ export interface TemplateMmsBodyContent extends TemplateBodyContent {
  * SDK-style template reference: resolve by id, by slug or by name (exactly one),
  * with optional parameters.
  */
-export type TemplateRef = TemplateRef.UnionMember0 | TemplateRef.UnionMember1 | TemplateRef.UnionMember2;
+export interface TemplateRef {
+  /**
+   * Template ID (mutually exclusive with slug and name)
+   */
+  id?: string | null;
 
-export namespace TemplateRef {
-  export interface UnionMember0 {
-    id: string;
+  /**
+   * Template name (mutually exclusive with id and slug)
+   */
+  name?: string | null;
 
-    /**
-     * Template name (mutually exclusive with id and slug)
-     */
-    name?: string | null;
+  /**
+   * Values by variable name. Omit or leave blank to use a configured default.
+   * Missing media slots are required only when all resolved channels are WhatsApp.
+   */
+  parameters?: { [key: string]: string } | null;
 
-    /**
-     * Values by variable name. Omit or leave blank to use a configured default.
-     * Missing media slots are required only when all resolved channels are WhatsApp.
-     */
-    parameters?: { [key: string]: string } | null;
-
-    /**
-     * Trimmed and lowercased. If nonblank, use up to 100 letters, digits and
-     * underscores, starting with a letter or digit. A UUID must be supplied as id.
-     */
-    slug?: string | null;
-  }
-
-  export interface UnionMember1 {
-    slug: string;
-
-    /**
-     * Template ID (mutually exclusive with slug and name)
-     */
-    id?: string | null;
-
-    /**
-     * Template name (mutually exclusive with id and slug)
-     */
-    name?: string | null;
-
-    /**
-     * Values by variable name. Omit or leave blank to use a configured default.
-     * Missing media slots are required only when all resolved channels are WhatsApp.
-     */
-    parameters?: { [key: string]: string } | null;
-  }
-
-  export interface UnionMember2 {
-    name: string;
-
-    /**
-     * Template ID (mutually exclusive with slug and name)
-     */
-    id?: string | null;
-
-    /**
-     * Values by variable name. Omit or leave blank to use a configured default.
-     * Missing media slots are required only when all resolved channels are WhatsApp.
-     */
-    parameters?: { [key: string]: string } | null;
-
-    /**
-     * Trimmed and lowercased. If nonblank, use up to 100 letters, digits and
-     * underscores, starting with a letter or digit. A UUID must be supplied as id.
-     */
-    slug?: string | null;
-  }
+  /**
+   * Trimmed and lowercased. If nonblank, use up to 100 letters, digits and
+   * underscores, starting with a letter or digit. A UUID must be supplied as id.
+   */
+  slug?: string | null;
 }
 
 export interface TemplateVariable {

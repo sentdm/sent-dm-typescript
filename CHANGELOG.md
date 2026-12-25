@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.58.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.57.0...v0.58.0) (2026-12-25)
+
+
+### Features
+
+* **api:** messages return scheduled_at and take agent_id, and numbers return sender_id ([1a53add](https://github.com/sentdm/sent-dm-typescript/commit/1a53add2270a342248f25b008c7ce5254e8b0f91))
+
+
+### Chores
+
+* **deps:** repair dangling lru-cache entry in pnpm-lock.yaml ([e4b1382](https://github.com/sentdm/sent-dm-typescript/commit/e4b1382fc393ebd6415911e7765b669f4d425c66))
+* **deps:** repair dangling lru-cache entry in pnpm-lock.yaml ([b58379c](https://github.com/sentdm/sent-dm-typescript/commit/b58379caa6ade43a2faa3f6f725f833b04cbb08c))
+
 ## [0.57.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.56.0...v0.57.0) (2026-12-11)
 
 

@@ -66,14 +66,16 @@ export class Voice extends APIResource {
    * ```ts
    * const apiResponseOfVoiceNumberCreated =
    *   await client.channels.voice.create({
-   *     body: { callback_url: 'https://example.com/voice' },
+   *     callback_url: 'https://example.com/voice',
+   *     number: '+12125550100',
+   *     sandbox: true,
    *   });
    * ```
    */
   create(params: VoiceCreateParams, options?: RequestOptions): APIPromise<APIResponseOfVoiceNumberCreated> {
-    const { body, 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID } = params;
+    const { 'Idempotency-Key': idempotencyKey, 'x-profile-id': xProfileID, ...body } = params;
     return this._client.post('/v3/channels/voice', {
-      body: body,
+      body,
       ...options,
       headers: buildHeaders([
         {
@@ -606,20 +608,54 @@ export interface VoiceSecret {
 
 export interface VoiceCreateParams {
   /**
-   * Body param: Turns phone calls on for a number: one you already hold, or a new
-   * one.
-   *
-   * Voice is per number the way SMS is per market: each number you hold can carry
-   * calls on its own, and each has its own callback URL, where Sent asks what to do
-   * with every call on it, or a voice agent that answers calls to it. The first
-   * number you turn voice on for becomes the line app-originated calls are placed
-   * from when a voice token names no number.
-   *
-   * Send number to add calls to a number you already hold, or leave it out to be
-   * given a new US number — optionally in a particular area_code. The two are
-   * alternatives, not a pair.
+   * Body param: One of your voice agents (GET /v3/voice/agents), such as
+   * agent_9f2ab000-0000-4000-8000-000000000001, to answer calls to this number. It
+   * wins over callback_url for calls to the number, and both may be sent; calls your
+   * app places from the number still follow your app. Send it instead of
+   * callback_url for a number only an agent answers.
    */
-  body: VoiceCreateParams.Body;
+  agent_id?: string | null;
+
+  /**
+   * Body param: The US area code a new number should be in, as 212. Only for a
+   * request that leaves number out — sending both says two different things about
+   * which number to use, and is refused. Omit it too and the number comes from
+   * anywhere in the country.
+   */
+  area_code?: string | null;
+
+  /**
+   * Body param: Where Sent asks what to do with each call on this number: an
+   * absolute HTTP or HTTPS URL on a public host. A signed question is POSTed here
+   * when a call arrives or a caller presses a key, and the answer decides the call.
+   * Every question is signed with the callback_secret the response returns, the same
+   * way your webhooks are signed. Turning the number on again with a different URL
+   * replaces it and keeps the secret. Required unless agent_id is sent.
+   */
+  callback_url?: string | null;
+
+  /**
+   * Body param: Make this the line app-originated calls are placed from when a voice
+   * token names no number. Omit it and your first voice number takes that role; a
+   * later one leaves it where it is.
+   */
+  default_for_app_calls?: boolean | null;
+
+  /**
+   * Body param: One of your phone numbers, in E.164 format. Leave the field out
+   * entirely to be given a new one instead; sending it empty is a refused request
+   * rather than a request for a new number. A new number carries calls only, with no
+   * SMS campaign: to call and text from one number, get it on one of your campaigns
+   * with POST /v3/channels/sms/US/TEN_DLC/numbers first and send it here once it has
+   * a sender_value.
+   */
+  number?: string | null;
+
+  /**
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
+   */
+  sandbox?: boolean;
 
   /**
    * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
@@ -634,23 +670,6 @@ export interface VoiceCreateParams {
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
-}
-
-export namespace VoiceCreateParams {
-  /**
-   * Turns phone calls on for a number: one you already hold, or a new one.
-   *
-   * Voice is per number the way SMS is per market: each number you hold can carry
-   * calls on its own, and each has its own callback URL, where Sent asks what to do
-   * with every call on it, or a voice agent that answers calls to it. The first
-   * number you turn voice on for becomes the line app-originated calls are placed
-   * from when a voice token names no number.
-   *
-   * Send number to add calls to a number you already hold, or leave it out to be
-   * given a new US number — optionally in a particular area_code. The two are
-   * alternatives, not a pair.
-   */
-  export interface Body extends WebhooksAPI.MutationRequest {}
 }
 
 export interface VoiceRetrieveParams {

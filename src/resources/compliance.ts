@@ -21,10 +21,8 @@ export class Compliance extends APIResource {
    * and expect this to be removed in a future release. It answers exactly as before,
    * so nothing needs to change today.
    *
-   * **Call this first.** It returns what a channel, country and sender type demand
-   * before you can send there — and `setup[]`, the calls that satisfy those demands,
-   * in order, each with a body you can copy and send as it stands. You never have to
-   * track forty countries' rules yourself.
+   * Returns the requirements for a channel, country and sender type. Use `setup[]`
+   * to build the request and fill in the required values before sending it.
    *
    * ## Channel
    *
@@ -45,22 +43,17 @@ export class Compliance extends APIResource {
    *
    * ## `setup[]` — what to do
    *
-   * **One step.** `POST /v3/channels/sms` adds the market and records everything it
-   * registers with — the identity in `compliance.brand`, the programme in
-   * `compliance.campaign`. There were three, in a load-bearing order, while the
-   * identity and the campaign were resources of their own; they are members of this
-   * call's body now, so there is nothing to sequence.
+   * `POST /v3/channels/sms` adds a market. For US 10DLC, supply the brand in
+   * `compliance.brand` and optionally a campaign in `compliance.campaign`.
    *
-   * Correct any of it afterwards with `PATCH /v3/channels/sms/{country}/{type}`,
-   * which takes the same `compliance` object one key at a time.
+   * Use `PATCH /v3/channels/sms/{country}/{type}` for brand corrections, answers and
+   * documents. To change a campaign you own, use its `id` from
+   * `compliance.campaigns` and send the changed fields at the top level of
+   * `PATCH /v3/channels/sms/US/TEN_DLC/campaigns/{campaignId}`.
    *
-   * Each step's `body` has every key that market wants already present, with the
-   * values left **blank**. Blank rather than filled with placeholders, because the
-   * body is meant to be sent: a null value counts as not supplied, so posting a step
-   * verbatim comes back naming every blank you left. `attachments[]` lists files to
-   * send as multipart on the channel call, each under the field name given — a file
-   * cannot be a JSON value, so documents are never listed in the `compliance`
-   * object.
+   * Each step's `body` starts with blank values. `attachments[]` lists files to send
+   * as multipart, each under the field name given — a file cannot be a JSON value,
+   * so documents are never listed in the `compliance` object.
    *
    * Every step is a call for whoever holds the key. To set a **sender profile** up
    * instead, send the same requests with the `x-profile-id` header naming it; there

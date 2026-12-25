@@ -165,8 +165,7 @@ export interface ChannelsState {
   customer_id?: string | null;
 
   /**
-   * The markets this profile can send MMS in, one entry per country, or empty when
-   * none.
+   * One entry per MMS sender. Several senders can share a country. Empty when none.
    *
    * Appears alongside sms rather than replacing an entry in it: the two are separate
    * senders on the same number and a caller needs to see both — a market can be live
@@ -203,7 +202,8 @@ export interface ChannelsState {
   voice?: Array<VoiceAPI.VoiceNumber>;
 
   /**
-   * The profile's WhatsApp account. Its status is Meta's verification state.
+   * Local WhatsApp status. An active row is ACTIVE. Otherwise, a missing account or
+   * phone number ID means ACTION_NEEDED, and having both means PROVISIONING.
    */
   whatsapp?: WhatsappAPI.WhatsappChannel | null;
 }
@@ -241,8 +241,8 @@ export interface MmsMarket {
 
 export interface ChannelListParams {
   /**
-   * Profile UUID to scope the request to a child profile. Only organization API keys
-   * can use this header. The profile must belong to the calling organization.
+   * An organization can select one of its profiles. The caller's own UUID leaves
+   * scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

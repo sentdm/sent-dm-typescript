@@ -68,10 +68,9 @@ export class Rcs extends APIResource {
    * Returns **the agent** — the form as stored, plus `id` and `status`. Not your
    * other channels, which this call cannot have changed.
    *
-   * `status` is `PROVISIONING` until the agent is handed to the carriers and
-   * approved. **`GET /v3/channels` reports `rcs: null` until then** — a channel row
-   * is what routing reads to decide you are sendable, and writing one for an
-   * unapproved agent would claim a channel that cannot carry traffic.
+   * The agent starts in `PROVISIONING`. It can appear in `GET /v3/channels` at
+   * carrier handoff, with `PENDING_REVIEW` during verification or launch. Wait for
+   * `ACTIVE` before sending.
    *
    * Send `x-profile-id` with an organization key to ask for one of your profiles'
    * agents.
@@ -136,7 +135,8 @@ export interface APIResponseOfRcsAgent {
 }
 
 /**
- * The registered address of the company behind the agent.
+ * For a new application supply street, city, state, postal_code and country. Older
+ * records may omit address fields.
  */
 export interface RcsAddress {
   city?: string | null;
@@ -211,7 +211,8 @@ export interface RcsAgent {
   help_message?: string | null;
 
   /**
-   * The registered address of the company behind the agent.
+   * For a new application supply street, city, state, postal_code and country. Older
+   * records may omit address fields.
    */
   official_address?: RcsAddress | null;
 
@@ -267,10 +268,7 @@ export interface RcsAgent {
    * - `ACTIVE` - Can carry traffic now. A channel a sender profile runs on its
    *   organization's reads `ACTIVE` too — it sends, which is what the field is
    *   about.
-   * - `INACTIVE` - **It had a working sender and no longer does** — the number was
-   *   released, or the campaign it carried lapsed. Distinct from `PROVISIONING`,
-   *   which means it has never sent yet: the same absence of a sender, opposite
-   *   news. Sends will fail until it returns to `ACTIVE`.
+   * - `INACTIVE` - Legacy value retained for compatibility.
    */
   status?: 'PROVISIONING' | 'ACTION_NEEDED' | 'PENDING_REVIEW' | 'ACTIVE' | 'INACTIVE' | null;
 
@@ -325,9 +323,9 @@ export interface RcCreateParams {
   brand_name?: string;
 
   /**
-   * Body param: The brand's own number. Also becomes the agent's canonical sending
-   * number for routing, which is why it is normalised to E.164 rather than stored as
-   * sent.
+   * Body param: Brand number with surrounding whitespace trimmed. The routing
+   * phone_number also gets a leading plus when missing. Embedded spaces and
+   * punctuation are preserved.
    */
   brand_phone_number?: string;
 
@@ -385,7 +383,8 @@ export interface RcCreateParams {
   logo_url?: string;
 
   /**
-   * Body param: The registered address of the company behind the agent.
+   * Body param: For a new application supply street, city, state, postal_code and
+   * country. Older records may omit address fields.
    */
   official_address?: RcsAddress;
 
@@ -411,8 +410,8 @@ export interface RcCreateParams {
   sample_messages?: Array<string>;
 
   /**
-   * Body param: Sandbox flag - when true, the operation is simulated without side
-   * effects Useful for testing integrations without actual execution
+   * Body param: Set to true to simulate this change. Validation can read live data.
+   * Rate limits and replay handling still apply.
    */
   sandbox?: boolean;
 
@@ -437,16 +436,16 @@ export interface RcCreateParams {
   website_url?: string;
 
   /**
-   * Header param: Unique key to ensure idempotent request processing. Must be 1-255
-   * alphanumeric characters, hyphens, or underscores. Responses are cached for 24
-   * hours per key per customer.
+   * Header param: Use a fresh key per operation. Use 1–255 letters, decimal digits,
+   * hyphens or underscores (ASCII recommended; the server also accepts Unicode
+   * letters and decimal digits in a single UTF-16 unit). Other keys are ignored.
+   * Eligible stored successes replay for 24 hours; see Idempotency.
    */
   'Idempotency-Key'?: string;
 
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

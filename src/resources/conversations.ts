@@ -18,8 +18,8 @@ import { path } from '../internal/utils/path';
  */
 export class Conversations extends APIResource {
   /**
-   * Retrieves a paginated list of the authenticated customer's messages across all
-   * conversations, ordered by created date (most recent first).
+   * Lists messages across conversations, newest first. Recent messages can take a
+   * moment to appear. Excludes WhatsApp Business app echoes and imported history.
    *
    * @example
    * ```ts
@@ -45,8 +45,8 @@ export class Conversations extends APIResource {
   }
 
   /**
-   * Retrieves a paginated list of the messages in a single conversation (scoped to
-   * the authenticated customer), ordered by created date (most recent first).
+   * Lists the authenticated customer's messages in one conversation, newest first.
+   * Excludes WhatsApp Business app echoes and imported history.
    *
    * @example
    * ```ts
@@ -117,18 +117,16 @@ export interface ConversationMessagesList {
 
 export interface ConversationListParams extends ConversationsPageParams {
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }
 
 export interface ConversationListMessagesParams extends ConversationsPageParams {
   /**
-   * Header param: Profile UUID to scope the request to a child profile. Only
-   * organization API keys can use this header. The profile must belong to the
-   * calling organization.
+   * Header param: An organization can select one of its profiles. The caller's own
+   * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
 }

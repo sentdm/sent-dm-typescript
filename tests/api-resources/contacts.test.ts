@@ -85,8 +85,8 @@ describe('resource contacts', () => {
       client.contacts.list(
         {
           channel: 'channel',
-          page: 0,
-          page_size: 0,
+          page: 1,
+          page_size: 1,
           phone: 'phone',
           search: 'search',
           'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
@@ -98,7 +98,7 @@ describe('resource contacts', () => {
 
   // Mock server tests are disabled
   test.skip('delete', async () => {
-    const responsePromise = client.contacts.delete('6ba7b810-9dad-11d1-80b4-00c04fd430c8', {});
+    const responsePromise = client.contacts.delete('6ba7b810-9dad-11d1-80b4-00c04fd430c8');
     const rawResponse = await responsePromise.asResponse();
     expect(rawResponse).toBeInstanceOf(Response);
     const response = await responsePromise;
@@ -106,6 +106,18 @@ describe('resource contacts', () => {
     const dataAndResponse = await responsePromise.withResponse();
     expect(dataAndResponse.data).toBe(response);
     expect(dataAndResponse.response).toBe(rawResponse);
+  });
+
+  // Mock server tests are disabled
+  test.skip('delete: request options and params are passed correctly', async () => {
+    // ensure the request options are being passed correctly by passing an invalid HTTP method in order to cause an error
+    await expect(
+      client.contacts.delete(
+        '6ba7b810-9dad-11d1-80b4-00c04fd430c8',
+        { sandbox: true, 'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' },
+        { path: '/_stainless_unknown_path' },
+      ),
+    ).rejects.toThrow(Sent.NotFoundError);
   });
 
   // Mock server tests are disabled

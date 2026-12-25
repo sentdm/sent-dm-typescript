@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.59.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.58.0...v0.59.0) (2026-12-25)
+
+
+### Features
+
+* **api:** sync OpenAPI spec from production ([e241159](https://github.com/sentdm/sent-dm-typescript/commit/e2411591b76c8db1cb4ad779144e32447bfb7ea1))
+
 ## [0.58.0](https://github.com/sentdm/sent-dm-typescript/compare/v0.57.0...v0.58.0) (2026-12-25)
 
 

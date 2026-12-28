@@ -1236,6 +1236,11 @@ export interface InboundMessageEventPayload {
   currency?: string | null;
 
   /**
+   * The answers to a WhatsApp Flow and the message whose Flow was submitted.
+   */
+  flow_response?: InboundMessageEventPayload.FlowResponse | null;
+
+  /**
    * Attachments the contact sent, present only on channels that carry them (mms
    * today) and omitted otherwise. Some inbound MMS routes forward text only: their
    * attachments are unavailable both here and on the stored message.
@@ -1307,6 +1312,28 @@ export interface InboundMessageEventPayload {
    * ReceivedAt, kept for envelope consistency with outbound events.
    */
   updated_at?: string;
+}
+
+export namespace InboundMessageEventPayload {
+  /**
+   * The answers to a WhatsApp Flow and the message whose Flow was submitted.
+   */
+  export interface FlowResponse {
+    /**
+     * The answers as WhatsApp returns them, keyed by the Flow's own field names.
+     */
+    answers?: unknown;
+
+    flow_id?: string | null;
+
+    /**
+     * The Sent message whose Flow was submitted; null when the reply names none this
+     * account sent.
+     */
+    in_reply_to?: string | null;
+
+    template_id?: string | null;
+  }
 }
 
 /**
@@ -1667,8 +1694,9 @@ export interface MessageEventPayload {
   scheduled_at?: string | null;
 
   /**
-   * The SMS segments Price was charged for; 1 on every other channel. Sent with
-   * price and omitted with it or when not known.
+   * The units Price was charged for: SMS segments, the units of every content type
+   * of an outbound RCS message, 1 on every other channel. Sent with price and
+   * omitted with it or when not known.
    */
   segments?: number | null;
 
@@ -1874,6 +1902,13 @@ export interface TemplateEventPayload {
    * The template's display name.
    */
   template_name?: string;
+
+  /**
+   * The template version the event is about: the edit a review decided, while an
+   * approved version keeps sending until each channel approves the edit. Omitted
+   * when the event is not about a version.
+   */
+  version?: number | null;
 }
 
 export interface WebhookDelivery {

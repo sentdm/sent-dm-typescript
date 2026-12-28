@@ -80,6 +80,7 @@ Types:
 - <code><a href="./src/resources/templates.ts">AuthenticationConfig</a></code>
 - <code><a href="./src/resources/templates.ts">StlDocument</a></code>
 - <code><a href="./src/resources/templates.ts">StlList</a></code>
+- <code><a href="./src/resources/templates.ts">StlTemplate</a></code>
 - <code><a href="./src/resources/templates.ts">Template</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateBody</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateBodyContent</a></code>

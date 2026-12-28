@@ -142,6 +142,7 @@ export {
   type AuthenticationConfig,
   type StlDocument,
   type StlList,
+  type StlTemplate,
   type Template,
   type TemplateBody,
   type TemplateBodyContent,

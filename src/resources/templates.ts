@@ -437,7 +437,7 @@ export interface StlDocument {
    * free-form channels read only its variables. Leave it out for a free-form
    * message.
    */
-  template?: StlDocument.Template;
+  template?: StlTemplate;
 }
 
 export namespace StlDocument {
@@ -1240,66 +1240,6 @@ export namespace StlDocument {
      */
     expiry?: unknown | string;
   }
-
-  /**
-   * Aliases: Message template, Templates. Group: Approved templates and free-form
-   * messages. Usage: Map it to the channel's template object where one exists
-   * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-   * free-form channels read only its variables. Leave it out for a free-form
-   * message.
-   */
-  export interface Template {
-    /**
-     * Aliases: Template category. Group: Approved templates and free-form messages.
-     * Usage: Map it to the template category for review, and check category-only
-     * features against it (a carousel is marketing only; a location header is utility
-     * and marketing only). Drop it on free-form channels.
-     */
-    category?: 'marketing' | 'utility' | 'authentication';
-
-    /**
-     * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-     * Map it to the template name when submitting for approval. Not used on free-form
-     * channels; drop it there.
-     */
-    name?: string;
-
-    /**
-     * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-     * Read it to find each {{name}} in the text and its example value; send the
-     * examples for template review and fill the real values at send time. Keep it on
-     * every channel that sends personalized text.
-     */
-    variables?: { [key: string]: Template.Variables };
-  }
-
-  export namespace Template {
-    export interface Variables {
-      /**
-       * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-       * Send it as the variable's sample for template review, and show it in previews.
-       * Not needed on free-form channels.
-       */
-      example: string;
-
-      /**
-       * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-       * messages. Usage: Fill the variable with it when a send gives no value, so the
-       * variable is optional; a send that gives one overrides it. Leave it out to make
-       * every send give a value.
-       */
-      default?: string;
-
-      /**
-       * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-       * messages. Usage: Refuse a send whose value for the variable does not match this
-       * regular expression, which is not anchored: write ^ and $ to match the whole
-       * value. The example and the default must match it. Only for a variable standing
-       * for text; a file's address, a coordinate or a date-time has its own format.
-       */
-      pattern?: string;
-    }
-  }
 }
 
 /**
@@ -1369,6 +1309,66 @@ export namespace StlList {
        */
       subtitle?: string;
     }
+  }
+}
+
+/**
+ * Aliases: Message template, Templates. Group: Approved templates and free-form
+ * messages. Usage: Map it to the channel's template object where one exists
+ * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
+ * free-form channels read only its variables. Leave it out for a free-form
+ * message.
+ */
+export interface StlTemplate {
+  /**
+   * Aliases: Template category. Group: Approved templates and free-form messages.
+   * Usage: Map it to the template category for review, and check category-only
+   * features against it (a carousel is marketing only; a location header is utility
+   * and marketing only). Drop it on free-form channels.
+   */
+  category?: 'marketing' | 'utility' | 'authentication';
+
+  /**
+   * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
+   * Map it to the template name when submitting for approval. Not used on free-form
+   * channels; drop it there.
+   */
+  name?: string;
+
+  /**
+   * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
+   * Read it to find each {{name}} in the text and its example value; send the
+   * examples for template review and fill the real values at send time. Keep it on
+   * every channel that sends personalized text.
+   */
+  variables?: { [key: string]: StlTemplate.Variables };
+}
+
+export namespace StlTemplate {
+  export interface Variables {
+    /**
+     * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
+     * Send it as the variable's sample for template review, and show it in previews.
+     * Not needed on free-form channels.
+     */
+    example: string;
+
+    /**
+     * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
+     * messages. Usage: Fill the variable with it when a send gives no value, so the
+     * variable is optional; a send that gives one overrides it. Leave it out to make
+     * every send give a value.
+     */
+    default?: string;
+
+    /**
+     * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
+     * messages. Usage: Refuse a send whose value for the variable does not match this
+     * regular expression, which is not anchored: write ^ and $ to match the whole
+     * value. The example and the default must match it. Only for a variable standing
+     * for text; a file's address, a coordinate or a date-time has its own format.
+     */
+    pattern?: string;
   }
 }
 
@@ -2434,6 +2434,7 @@ export declare namespace Templates {
     type AuthenticationConfig as AuthenticationConfig,
     type StlDocument as StlDocument,
     type StlList as StlList,
+    type StlTemplate as StlTemplate,
     type Template as Template,
     type TemplateBody as TemplateBody,
     type TemplateBodyContent as TemplateBodyContent,

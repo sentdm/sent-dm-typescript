@@ -556,7 +556,34 @@ export interface MessageActivity {
 export interface MessageBody {
   buttons?: Array<MessageButton> | null;
 
+  /**
+   * How many RCS rich cards the message sent in its card message: one is a
+   * standalone card, more is a carousel. Null on every other message, and on a card
+   * message recorded before it was kept (RcsBillingUnits then counts CardMedia).
+   * CardMedia cannot say it, as a card needs no image.
+   */
+  cardCount?: number | null;
+
+  /**
+   * The images and videos of the RCS rich cards a message sent, in card order; null
+   * on every other message. The cards' titles and descriptions are lines of Content
+   * and their suggestions are in Buttons, so history and the inbox show them as they
+   * show any message.
+   *
+   * Not Media: a replay resends that as the request's attachments
+   * (MessageReplayCommandBuilder), which would turn a card's picture into an MMS
+   * attachment or a WhatsApp header on the next attempt.
+   */
+  cardMedia?: Array<MessageMedia> | null;
+
   content?: string;
+
+  /**
+   * The answers to a WhatsApp Flow, with the message the contact answered. The
+   * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
+   * which only the customer who built the Flow knows the meaning of.
+   */
+  flowResponse?: MessageBody.FlowResponse | null;
 
   footer?: string | null;
 
@@ -584,7 +611,46 @@ export interface MessageBody {
   subject?: string | null;
 }
 
+export namespace MessageBody {
+  /**
+   * The answers to a WhatsApp Flow, with the message the contact answered. The
+   * answers are kept as WhatsApp returned them, keyed by the Flow's own field names,
+   * which only the customer who built the Flow knows the meaning of.
+   */
+  export interface FlowResponse {
+    answers?: unknown;
+
+    /**
+     * The Flow the message's button opened, as the message recorded it.
+     */
+    flowId?: string | null;
+
+    /**
+     * The message whose Flow was submitted; null when the reply names none this
+     * customer sent.
+     */
+    inReplyTo?: string | null;
+
+    /**
+     * The template that message was sent from.
+     */
+    templateId?: string | null;
+  }
+}
+
 export interface MessageButton {
+  /**
+   * The event a calendar button adds: title, start and end as ISO 8601 date-times,
+   * and a description.
+   */
+  event?: MessageButton.Event | null;
+
+  /**
+   * The place a view_location button shows: its coordinates, and the label on the
+   * pin.
+   */
+  location?: MessageButton.Location | null;
+
   postbackData?: string | null;
 
   text?: string | null;
@@ -592,6 +658,40 @@ export interface MessageButton {
   type?: string;
 
   value?: string;
+
+  /**
+   * A url button whose page RCS opens inside the chat: FULL, HALF or TALL, as Google
+   * names the sizes. Null opens it in the browser.
+   */
+  webview?: string | null;
+}
+
+export namespace MessageButton {
+  /**
+   * The event a calendar button adds: title, start and end as ISO 8601 date-times,
+   * and a description.
+   */
+  export interface Event {
+    description?: string | null;
+
+    end?: string;
+
+    start?: string;
+
+    title?: string;
+  }
+
+  /**
+   * The place a view_location button shows: its coordinates, and the label on the
+   * pin.
+   */
+  export interface Location {
+    label?: string | null;
+
+    latitude?: string;
+
+    longitude?: string;
+  }
 }
 
 /**
@@ -681,6 +781,12 @@ export interface MessageMedia {
    * on an attachment nobody here has read.
    */
   sourceHashSha256?: string | null;
+
+  /**
+   * Outbound RCS only: the picture the phone shows while the file loads. Null when
+   * none was given.
+   */
+  thumbnailUrl?: string | null;
 
   /**
    * Where the file lives. Outbound: the URL the customer gave us and the carrier

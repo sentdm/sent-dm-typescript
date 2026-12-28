@@ -38,7 +38,7 @@ describe('resource templates', () => {
     await expect(
       client.templates.retrieve(
         '7ba7b820-9dad-11d1-80b4-00c04fd430c8',
-        { 'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' },
+        { version: 0, 'x-profile-id': '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e' },
         { path: '/_stainless_unknown_path' },
       ),
     ).rejects.toThrow(Sent.NotFoundError);

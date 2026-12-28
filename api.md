@@ -78,20 +78,26 @@ Types:
 - <code><a href="./src/resources/templates.ts">APIResponseOfTemplatesList</a></code>
 - <code><a href="./src/resources/templates.ts">APIResponseTemplate</a></code>
 - <code><a href="./src/resources/templates.ts">AuthenticationConfig</a></code>
+- <code><a href="./src/resources/templates.ts">StlDocument</a></code>
+- <code><a href="./src/resources/templates.ts">StlList</a></code>
 - <code><a href="./src/resources/templates.ts">Template</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateBody</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateBodyContent</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateButton</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateButtonProps</a></code>
+- <code><a href="./src/resources/templates.ts">TemplateChannelStatus</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateDefinition</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateFooter</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateHeader</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateHeaderLocation</a></code>
+- <code><a href="./src/resources/templates.ts">TemplateListItem</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateMediaItem</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateMmsBodyContent</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateRef</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateVariable</a></code>
 - <code><a href="./src/resources/templates.ts">TemplateVariableProps</a></code>
+- <code><a href="./src/resources/templates.ts">TemplateVersion</a></code>
+- <code><a href="./src/resources/templates.ts">TemplateVersionChannel</a></code>
 - <code><a href="./src/resources/templates.ts">TemplatesList</a></code>
 
 Methods:
@@ -99,7 +105,7 @@ Methods:
 - <code title="post /v3/templates">client.templates.<a href="./src/resources/templates.ts">create</a>({ ...params }) -> APIResponseTemplate</code>
 - <code title="get /v3/templates/{id}">client.templates.<a href="./src/resources/templates.ts">retrieve</a>(id, { ...params }) -> APIResponseTemplate</code>
 - <code title="put /v3/templates/{id}">client.templates.<a href="./src/resources/templates.ts">update</a>(id, { ...params }) -> APIResponseTemplate</code>
-- <code title="get /v3/templates">client.templates.<a href="./src/resources/templates.ts">list</a>({ ...params }) -> TemplatesTemplatesPage</code>
+- <code title="get /v3/templates">client.templates.<a href="./src/resources/templates.ts">list</a>({ ...params }) -> TemplateListItemsTemplatesPage</code>
 - <code title="delete /v3/templates/{id}">client.templates.<a href="./src/resources/templates.ts">delete</a>(id, { ...params }) -> void</code>
 
 # Profiles

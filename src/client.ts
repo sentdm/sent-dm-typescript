@@ -154,7 +154,7 @@ import {
   TemplateVariableProps,
   Templates,
   TemplatesList,
-  TemplatesTemplatesPage,
+  TemplatesListTemplatesTemplatesPage,
 } from './resources/templates';
 import {
   APIResponseOfUser,
@@ -1258,7 +1258,7 @@ export declare namespace Sent {
     type TemplateVariable as TemplateVariable,
     type TemplateVariableProps as TemplateVariableProps,
     type TemplatesList as TemplatesList,
-    type TemplatesTemplatesPage as TemplatesTemplatesPage,
+    type TemplatesListTemplatesTemplatesPage as TemplatesListTemplatesTemplatesPage,
     type TemplateCreateParams as TemplateCreateParams,
     type TemplateRetrieveParams as TemplateRetrieveParams,
     type TemplateUpdateParams as TemplateUpdateParams,

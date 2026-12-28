@@ -160,7 +160,7 @@ export {
   type TemplateUpdateParams,
   type TemplateListParams,
   type TemplateDeleteParams,
-  type TemplatesTemplatesPage,
+  type TemplatesListTemplatesTemplatesPage,
 } from './templates';
 export {
   Users,

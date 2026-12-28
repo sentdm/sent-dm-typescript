@@ -137,6 +137,7 @@ export {
 } from './sender-profiles';
 export {
   Templates,
+  type AnyTemplateDefinition,
   type APIResponseOfTemplatesList,
   type APIResponseTemplate,
   type AuthenticationConfig,

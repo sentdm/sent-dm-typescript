@@ -132,6 +132,7 @@ import {
 import {
   APIResponseOfTemplatesList,
   APIResponseTemplate,
+  AnyTemplateDefinition,
   AuthenticationConfig,
   StlDocument,
   StlList,
@@ -1247,6 +1248,7 @@ export declare namespace Sent {
 
   export {
     Templates as Templates,
+    type AnyTemplateDefinition as AnyTemplateDefinition,
     type APIResponseOfTemplatesList as APIResponseOfTemplatesList,
     type APIResponseTemplate as APIResponseTemplate,
     type AuthenticationConfig as AuthenticationConfig,

@@ -75,6 +75,7 @@ Methods:
 
 Types:
 
+- <code><a href="./src/resources/templates.ts">AnyTemplateDefinition</a></code>
 - <code><a href="./src/resources/templates.ts">APIResponseOfTemplatesList</a></code>
 - <code><a href="./src/resources/templates.ts">APIResponseTemplate</a></code>
 - <code><a href="./src/resources/templates.ts">AuthenticationConfig</a></code>

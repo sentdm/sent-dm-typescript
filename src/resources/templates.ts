@@ -248,6 +248,12 @@ export class Templates extends APIResource {
 export type TemplateListItemsTemplatesPage = TemplatesPage<TemplateListItem>;
 
 /**
+ * What a template sends: a legacy definition, or an STL document (an object with
+ * `stlVersion`).
+ */
+export type AnyTemplateDefinition = TemplateDefinition | StlDocument;
+
+/**
  * Standard API response envelope for all v3 endpoints
  */
 export interface APIResponseOfTemplatesList {
@@ -1449,13 +1455,10 @@ export interface Template {
   created_at?: string;
 
   /**
-   * What the template sends, in the shape a create or an update takes, so a caller
-   * can read what the template says before it sends it. For a template written as
-   * content (STL), the document of the newest version some channel sends, null while
-   * none does. versions on GET /v3/templates/{id} has each version's, and says which
-   * one a channel sends.
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
    */
-  definition?: TemplateDefinition | StlDocument | null;
+  definition?: AnyTemplateDefinition | null;
 
   /**
    * Whether the template is published and active
@@ -1947,13 +1950,10 @@ export interface TemplateListItem {
   created_at?: string;
 
   /**
-   * What the template sends, in the shape a create or an update takes, so a caller
-   * can read what the template says before it sends it. For a template written as
-   * content (STL), the document of the newest version some channel sends, null while
-   * none does. versions on GET /v3/templates/{id} has each version's, and says which
-   * one a channel sends.
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
    */
-  definition?: TemplateDefinition | StlDocument | null;
+  definition?: AnyTemplateDefinition | null;
 
   /**
    * Whether the template is published and active
@@ -2139,7 +2139,7 @@ export interface TemplateVersion {
    * their own, by channel. A channel not listed uses definition. Omitted when there
    * is none.
    */
-  channel_definitions?: { [key: string]: TemplateDefinition | StlDocument } | null;
+  channel_definitions?: { [key: string]: AnyTemplateDefinition } | null;
 
   /**
    * The review on each channel, in canonical order: sms, whatsapp, rcs, mms. A
@@ -2149,9 +2149,10 @@ export interface TemplateVersion {
   channels?: Array<TemplateVersionChannel>;
 
   /**
-   * The version's content
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
    */
-  definition?: TemplateDefinition | StlDocument | null;
+  definition?: AnyTemplateDefinition | null;
 
   /**
    * DRAFT for an edit not submitted yet, PENDING while it is in review, APPROVED
@@ -2252,12 +2253,10 @@ export interface TemplateCreateParams {
   creation_source?: string | null;
 
   /**
-   * Body param: A legacy definition, or an STL document (an object with
-   * `stlVersion`, see stl.schema.json). Legacy definitions are deprecated and stop
-   * being accepted on 1 March 2027; write templates as STL (an object with
-   * `stlVersion`).
+   * Body param: What a template sends: a legacy definition, or an STL document (an
+   * object with `stlVersion`).
    */
-  definition?: TemplateDefinition | StlDocument;
+  definition?: AnyTemplateDefinition;
 
   /**
    * Body param: Template language code (e.g., en_US) (optional, auto-detected if not
@@ -2329,13 +2328,10 @@ export interface TemplateUpdateParams {
   channel_definitions?: { [key: string]: unknown } | null;
 
   /**
-   * Body param: A legacy definition (header, body, footer, buttons), or an STL
-   * document (an object with `stlVersion`, see stl.schema.json). An STL document is
-   * accepted on an STL template only. Legacy definitions are deprecated and stop
-   * being accepted on 1 March 2027; write templates as STL (an object with
-   * `stlVersion`).
+   * Body param: What a template sends: a legacy definition, or an STL document (an
+   * object with `stlVersion`).
    */
-  definition?: TemplateDefinition | StlDocument | null;
+  definition?: AnyTemplateDefinition | null;
 
   /**
    * Body param: Template language code (e.g., en_US)
@@ -2429,6 +2425,7 @@ export interface TemplateDeleteParams {
 
 export declare namespace Templates {
   export {
+    type AnyTemplateDefinition as AnyTemplateDefinition,
     type APIResponseOfTemplatesList as APIResponseOfTemplatesList,
     type APIResponseTemplate as APIResponseTemplate,
     type AuthenticationConfig as AuthenticationConfig,

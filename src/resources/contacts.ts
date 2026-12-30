@@ -99,9 +99,9 @@ export class Contacts extends APIResource {
   }
 
   /**
-   * Lists contacts by search term and channel. A nonblank `phone` selects a single
-   * contact instead, bypassing those filters and paging. An unmatched phone
-   * returns 404.
+   * Lists contacts by search term, channel and the agent that created them. A
+   * nonblank `phone` selects a single contact instead, bypassing those filters and
+   * paging. An unmatched phone returns 404.
    *
    * @example
    * ```ts
@@ -317,6 +317,12 @@ export interface ContactResponse {
   created_at?: string;
 
   /**
+   * The agent that created this contact, or null when no agent is recorded, which
+   * includes every contact from before this was recorded. Read-only.
+   */
+  created_by_agent_id?: string | null;
+
+  /**
    * Which customer owns this — the key's own, or the profile named in x-profile-id.
    * Says whose resource this is, which the resource's own id does not.
    */
@@ -467,6 +473,12 @@ export interface ContactListParams extends ContactsPageParams {
    * Query param: Optional channel filter (sms, whatsapp)
    */
   channel?: string | null;
+
+  /**
+   * Query param: Only contacts this agent created. Use `none` for contacts with no
+   * agent recorded.
+   */
+  created_by_agent_id?: string | null;
 
   /**
    * Query param: Optional phone number filter (alternative to list view)

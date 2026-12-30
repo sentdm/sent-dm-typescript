@@ -1,7 +1,6 @@
 // File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
 import { APIResource } from '../core/resource';
-import * as TemplatesAPI from './templates';
 import * as WebhooksAPI from './webhooks';
 import { APIPromise } from '../core/api-promise';
 import { PagePromise, TemplatesPage, type TemplatesPageParams } from '../core/pagination';
@@ -31,7 +30,22 @@ export class Templates extends APIResource {
    * the next version submitted. An STL document that is not valid answers 400
    * VALIDATION_001 with `details` keyed by the path inside it (for example
    * `definition.buttons.0.url`, or `channel_definitions.sms.body` for a channel's
-   * own).
+   * own). `created_by_agent_id` in the answer is read-only and not a request field:
+   * Sent sets it to the deployed agent whose conversation creates the template (or
+   * to the agent the Composer is building), and to null for anyone else. It is a
+   * label, not a limit: every agent of the account can see and use every template.
+   *
+   * To create an auto-reply, the fixed answer to a keyword a contact sends, set
+   * `auto_reply_action` and give `auto_reply_keywords`. A template created without
+   * `auto_reply_action` is an ordinary one: it never answers a keyword, whatever its
+   * name or text says, and cannot be turned into an auto-reply afterwards. An
+   * auto-reply takes a legacy `definition` only (for example
+   * `{"body": {"multiChannel": {"type": "text", "template": "We are open 9 to 5."}}}`),
+   * its text cannot use variables, and it is reviewed by Sent on every channel once
+   * submitted and answers only when approved. Left without `name` it is called
+   * `Auto-Reply (ACTION)`, for example `Auto-Reply (HELP)`, and left without
+   * `category` it is `UTILITY`. The advice below to write templates as STL is not
+   * for auto-replies yet.
    *
    * Legacy definitions are deprecated and stop being accepted on 1 March 2027; write
    * templates as STL (an object with `stlVersion`). A request whose `definition` is
@@ -73,8 +87,9 @@ export class Templates extends APIResource {
    * `content_format: content`), `definition` is the STL document, null until a
    * version is approved. `versions` lists the latest version and each older one a
    * channel still needs, newest first, with its content and its review on each
-   * channel: `live` says which version a channel sends. An edit not submitted yet is
-   * listed as `DRAFT`. The `version` query parameter returns that version alone in
+   * channel: `live` says which version a channel sends, and `reviewer` who a channel
+   * in review is waiting on (`meta` or `sent`). An edit not submitted yet is listed
+   * as `DRAFT`. The `version` query parameter returns that version alone in
    * `versions` (404 when the template has no such version, 400 for a number below
    * 1). A legacy template keeps no earlier versions and lists the current one as
    * version 1. Example:
@@ -105,10 +120,11 @@ export class Templates extends APIResource {
 
   /**
    * Updates an existing template's name, category, language, definition, or submits
-   * it for review. While a legacy template is in review (status PENDING, or any
-   * channel awaiting a verdict) its definition, category and language are frozen and
-   * a resubmission is refused — those requests answer 409 CONFLICT_006. The display
-   * name stays editable throughout.
+   * it for review. `created_by_agent_id` is read-only: no update changes it. While a
+   * legacy template is in review (status PENDING, or any channel awaiting a verdict)
+   * its definition, category and language are frozen and a resubmission is refused —
+   * those requests answer 409 CONFLICT_006. The display name stays editable
+   * throughout.
    *
    * A legacy template's `definition`, `category` and `language` are editable only
    * from status DRAFT, REJECTED or APPROVED. An edit to any of them on a legacy
@@ -119,12 +135,14 @@ export class Templates extends APIResource {
    * answers 200, but opens no review and does not move the status — only the
    * reviewer can reinstate it.
    *
-   * For legacy templates, save edits first and request review separately.
-   * `submit_for_review: true` submits the stored version and can return 200 without
-   * applying other edits. Changes to approved content take effect immediately.
-   * Channels in re-review stop sending until approved again. A requested
-   * AUTHENTICATION category becomes UTILITY when the new or retained definition has
-   * a header.
+   * For DRAFT and REJECTED legacy templates, save edits first and request review
+   * separately. `submit_for_review: true` submits the stored version and can return
+   * 200 without applying other edits. A change to the `definition`, `category` or
+   * `language` of an APPROVED legacy template is always submitted for review, also
+   * without `submit_for_review`: the template stops sending until it is approved
+   * again. An edit that cannot be submitted is refused, and the template keeps
+   * sending what was approved. A requested AUTHENTICATION category becomes UTILITY
+   * when the new or retained definition has a header.
    *
    * Protected onboarding templates can return 400 BUSINESS*030. Legacy display names
    * reserve the `sent*` prefix.
@@ -187,12 +205,15 @@ export class Templates extends APIResource {
    * `channel_statuses` says where it stands on each channel it was submitted for;
    * `definition` is what the template sends now, null for a template written as
    * content (STL) until a version is approved. `GET /v3/templates/{id}` has its
-   * versions and their content.
+   * versions and their content. `created_by_agent_id` lists the templates one agent
+   * created; `created_by_agent_id=none` lists the templates no agent created. Every
+   * caller, a deployed agent included, lists and can use every template of its
+   * account; the filter only narrows the list.
    *
    * @example
    * ```ts
    * // Automatically fetches more pages as needed.
-   * for await (const template of client.templates.list()) {
+   * for await (const templateListItem of client.templates.list()) {
    *   // ...
    * }
    * ```
@@ -200,9 +221,9 @@ export class Templates extends APIResource {
   list(
     params: TemplateListParams | null | undefined = {},
     options?: RequestOptions,
-  ): PagePromise<TemplatesListTemplatesTemplatesPage, TemplatesList.Template> {
+  ): PagePromise<TemplateListItemsTemplatesPage, TemplateListItem> {
     const { 'x-profile-id': xProfileID, ...query } = params ?? {};
-    return this._client.getAPIList('/v3/templates', TemplatesPage<TemplatesList.Template>, {
+    return this._client.getAPIList('/v3/templates', TemplatesPage<TemplateListItem>, {
       query,
       ...options,
       headers: buildHeaders([
@@ -246,7 +267,13 @@ export class Templates extends APIResource {
   }
 }
 
-export type TemplatesListTemplatesTemplatesPage = TemplatesPage<TemplatesList.Template>;
+export type TemplateListItemsTemplatesPage = TemplatesPage<TemplateListItem>;
+
+/**
+ * What a template sends: a legacy definition, or an STL document (an object with
+ * `stlVersion`).
+ */
+export type AnyTemplateDefinition = TemplateDefinition | StlDocument;
 
 /**
  * Standard API response envelope for all v3 endpoints
@@ -316,350 +343,386 @@ export interface AuthenticationConfig {
 }
 
 /**
- * Template response for v3 API
+ * One message written in STL. Shared properties work on every channel that has the
+ * feature; x\_<channel> blocks hold features only one channel has. Channel limits
+ * live in the descriptions, not in the shared properties, because they differ per
+ * channel. Extension blocks do encode their channel's limits.
  */
-export interface Template {
+export interface StlDocument {
   /**
-   * Which customer owns this — the key's own, or the profile named in x-profile-id.
-   * Says whose resource this is, which the resource's own id does not.
+   * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
+   * Group: Text and length limits. Usage: Map it to the channel's main text field
+   * (body, text, caption, card description or list prompt). Show the main message
+   * text; every channel supports it, so never remove it.
    */
-  customer_id: string;
-
-  /**
-   * Unique template identifier
-   */
-  id?: string;
+  body: string;
 
   /**
-   * Which consent keyword this template answers, when it is one of Sent's
-   * auto-replies: OPT_IN, OPT_OUT, HELP, or OTHER for a customer-defined keyword.
-   * Null for an ordinary template, and omitted from the response, so its presence is
-   * the answer to "is this an auto-reply".
-   *
-   * Deliberately not required, unlike CustomerId, even though the same "no single
-   * mapper" argument applies: NJsonSchema publishes a C# required member in the
-   * schema's required array, so the contract would have advertised a field this
-   * response omits for every ordinary template, and a generated client could refuse
-   * the common case. A compile-time guard is not worth a wrong published contract.
-   * Every mapping site sets it explicitly, and TemplateResponseSchemaTests pins the
-   * field as optional so it cannot be reintroduced.
+   * Aliases: none. Group: none (document). Usage: Read it first to choose the
+   * parsing rules for the rest of the message. Never remove it.
    */
-  auto_reply_action?: string | null;
+  stlVersion: '1.0';
 
   /**
-   * Where the auto-reply applies, with auto_reply_number_type and auto_reply_sender:
-   * the channel (sms, whatsapp, rcs), on sms narrowed to one number type or one of
-   * the account's own numbers. All absent: the whole account. Read-only here; set in
-   * the dashboard.
+   * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
+   * it to the WhatsApp authentication template or an RCS one-time code read by the
+   * SMS Retriever API. Give the recipient a one-time code; where a channel has no
+   * code feature, a good candidate to fall back to a code in the body.
    */
-  auto_reply_channel?: string | null;
-
-  auto_reply_number_type?: string | null;
-
-  auto_reply_sender?: string | null;
+  auth?: StlDocument.Auth;
 
   /**
-   * Template category: MARKETING, UTILITY, AUTHENTICATION
+   * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
+   * and suggested replies. Usage: Map each item to the channel's buttons,
+   * suggestions, keyboard or quick replies. Let the recipient reply or act in one
+   * tap; past a channel's limit, drop the last items first. Where a channel lacks a
+   * type, put its link, number or code in the body, or drop it.
    */
-  category?: string;
+  buttons?: Array<StlDocument.Button>;
+
+  card?: StlDocument.Card;
 
   /**
-   * The channels this template's definition can render on, in canonical order: sms,
-   * whatsapp, rcs, mms.
-   *
-   * Derived from the definition's body, mirroring each channel's send-time fallback
-   * chain, so a channel is listed only when a real body would be produced for it:
-   * SMS reads sms ?? multiChannel, WhatsApp reads whatsapp ?? multiChannel, and RCS
-   * and MMS read rcs ?? multiChannel ?? sms and mms ?? multiChannel ?? sms. A
-   * multiChannel body therefore reports all four, and the extra SMS fallback is why
-   * an sms/whatsapp pair reports RCS and MMS too.
-   *
-   * This says what the content can render on, not what may be sent: sending also
-   * needs the template approved for that channel, and MMS needs an attachment, from
-   * media_urls or the template's mms body.
+   * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
+   * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
+   * carousel or a Telegram media group or slideshow. Show several cards to swipe
+   * through; where a channel has no carousel, a good candidate to cut to its first
+   * card or to turn into a list.
    */
-  channels?: Array<string> | null;
+  carousel?: StlDocument.Carousel;
+
+  contact?: StlDocument.Contact;
 
   /**
-   * legacy for a template with a definition, or content for one written as content
-   * (STL)
+   * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
+   * short static note under the body; a good candidate for removal, or for folding
+   * into the body, elsewhere.
    */
-  content_format?: string;
+  footer?: string;
 
   /**
-   * When the template was created
+   * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
+   * to turn STL marks in the text into the channel's markup. Where a channel has no
+   * formatting, strip the marks and keep the words; a good candidate to simplify to
+   * plain.
    */
-  created_at?: string;
+  format?: 'plain' | 'markdown';
 
   /**
-   * What the template sends, in the shape a create or an update takes, so a caller
-   * can read what the template says before it sends it. For a template written as
-   * content (STL), the document of the newest version some channel sends, null while
-   * none does. versions on GET /v3/templates/{id} has each version's, and says which
-   * one a channel sends.
+   * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
+   * header, the RCS card title, or the Apple bubble title (on a text message, its
+   * bold subject). Show a short title above the body; a good candidate to fold into
+   * the first line of the body where a channel has no header.
    */
-  definition?: TemplateDefinition | Template.StlMessage | unknown | null;
+  header?: string;
 
   /**
-   * Whether the template is published and active
+   * Aliases: Link preview, Rich link, URL message. Group: Other message types.
+   * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
+   * Show a web page as a tappable preview; elsewhere a good candidate to simplify
+   * into the URL in the body.
    */
-  is_published?: boolean;
+  link?: StlDocument.Link;
 
   /**
-   * Template language code (e.g., en_US)
+   * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
+   * the Viber list message or the Apple list picker; the body is the list's prompt.
+   * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
+   * reply buttons or numbered lines in the body.
    */
-  language?: string;
+  list?: StlList;
+
+  location?: StlDocument.Location;
 
   /**
-   * Template display name
+   * Aliases: Media, Attachments, Header media, Media group. Group: Media
+   * attachments. Usage: Map each item to the channel's media field (header media,
+   * attachment, picture, file, or a Telegram media group). Show files with the
+   * message; where a channel takes fewer items, send the rest as messages of their
+   * own or drop them.
    */
-  name?: string;
+  media?: Array<StlDocument.Media>;
 
   /**
-   * The template's slug: a stable, URL-safe name a send can use in place of the id
-   * (template.slug on POST /v3/messages). Given at creation from the name and never
-   * changed.
+   * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
+   * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
+   * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
+   * candidate to simplify into a date in the body.
    */
-  slug?: string | null;
+  offer?: StlDocument.Offer;
 
   /**
-   * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
-   * REVOKED. A template created with submit_for_review: false starts as DRAFT and
-   * stays there until it is submitted.
-   *
-   * Describes what the template sends, as do channels and variables: while an edit
-   * of an approved template is in review, or after it was rejected, the template
-   * stays APPROVED and keeps sending its approved content, and GET
-   * /v3/templates/{id} lists the edit in versions.
+   * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
+   * line. Show a short line above the message where the channel has a subject;
+   * channels without one ignore it, so never fold it into the body.
    */
-  status?: string;
+  subject?: string;
 
   /**
-   * When the template was last updated
+   * Aliases: Message template, Templates. Group: Approved templates and free-form
+   * messages. Usage: Map it to the channel's template object where one exists
+   * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
+   * free-form channels read only its variables. Leave it out for a free-form
+   * message.
    */
-  updated_at?: string | null;
-
-  /**
-   * Template variables for personalization
-   */
-  variables?: Array<string> | null;
-
-  /**
-   * The template's versions, newest first, with the content of each and its review
-   * on each channel: the latest version, each older one a channel still needs (it
-   * sends it, or its newest review is there) with only those channels, and the draft
-   * when it was not submitted or was edited since. GET /v3/templates/{id}?version=
-   * lists that version alone. A legacy template keeps no earlier versions, so it
-   * lists one, number 1: the template as it is now.
-   */
-  versions?: Array<Template.Version>;
+  template?: StlTemplate;
 }
 
-export namespace Template {
+export namespace StlDocument {
   /**
-   * One message written in STL. Shared properties work on every channel that has the
-   * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-   * live in the descriptions, not in the shared properties, because they differ per
-   * channel. Extension blocks do encode their channel's limits.
+   * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
+   * it to the WhatsApp authentication template or an RCS one-time code read by the
+   * SMS Retriever API. Give the recipient a one-time code; where a channel has no
+   * code feature, a good candidate to fall back to a code in the body.
    */
-  export interface StlMessage {
+  export interface Auth {
     /**
-     * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-     * Group: Text and length limits. Usage: Map it to the channel's main text field
-     * (body, text, caption, card description or list prompt). Show the main message
-     * text; every channel supports it, so never remove it.
+     * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
+     * one-time code (on WhatsApp, the only variable). Give the recipient the code;
+     * never remove it.
      */
-    body: string;
-
-    /**
-     * Aliases: none. Group: none (document). Usage: Read it first to choose the
-     * parsing rules for the rest of the message. Never remove it.
-     */
-    stlVersion: '1.0';
+    code: string;
 
     /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
+     * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
+     * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
      */
-    auth?: StlMessage.Auth;
+    method: 'otp';
 
     /**
-     * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-     * and suggested replies. Usage: Map each item to the channel's buttons,
-     * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-     * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-     * type, put its link, number or code in the body, or drop it.
+     * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
+     * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
+     * one-tap; other channels ignore it today.
      */
-    buttons?: Array<StlMessage.Button>;
-
-    card?: StlMessage.Card;
+    apps?: Array<Auth.App>;
 
     /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
+     * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
+     * authentication. Usage: Map it to the WhatsApp authentication button type. Let
+     * the recipient copy or autofill the code in one tap; drop it on channels without
+     * code buttons.
      */
-    carousel?: StlMessage.Carousel;
-
-    contact?: StlMessage.Contact;
+    delivery?: 'copyCode' | 'oneTap';
 
     /**
-     * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-     * short static note under the body; a good candidate for removal, or for folding
-     * into the body, elsewhere.
+     * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
+     * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
+     * minutes."). Say how long the code lasts; other channels ignore it, since their
+     * text is the body.
      */
-    footer?: string;
+    expiryMinutes?: number;
 
     /**
-     * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-     * to turn STL marks in the text into the channel's markup. Where a channel has no
-     * formatting, strip the marks and keep the words; a good candidate to simplify to
-     * plain.
+     * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
+     * label of the code button. Name the action; channels that set their own label
+     * ignore it.
      */
-    format?: 'plain' | 'markdown';
+    label?: string;
 
     /**
-     * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-     * header, the RCS card title, or the Apple bubble title (on a text message, its
-     * bold subject). Show a short title above the body; a good candidate to fold into
-     * the first line of the body where a channel has no header.
+     * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
+     * it to the security line WhatsApp adds after the code ("For your security, do not
+     * share this code."). Warn the recipient not to share the code; other channels
+     * ignore it, since their text is the body.
      */
-    header?: string;
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    link?: StlMessage.Link;
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    list?: StlMessage.List;
-
-    location?: StlMessage.Location;
-
-    /**
-     * Aliases: Media, Attachments, Header media, Media group. Group: Media
-     * attachments. Usage: Map each item to the channel's media field (header media,
-     * attachment, picture, file, or a Telegram media group). Show files with the
-     * message; where a channel takes fewer items, send the rest as messages of their
-     * own or drop them.
-     */
-    media?: Array<StlMessage.Media>;
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    offer?: StlMessage.Offer;
-
-    /**
-     * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-     * line. Show a short line above the message where the channel has a subject;
-     * channels without one ignore it, so never fold it into the body.
-     */
-    subject?: string;
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    template?: StlMessage.Template;
+    securityNote?: boolean;
   }
 
-  export namespace StlMessage {
+  export namespace Auth {
+    export interface App {
+      /**
+       * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
+       * Android package name of the app that fills in the code. Name the app; never
+       * remove it.
+       */
+      packageName: string;
+
+      /**
+       * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
+       * to the app's 11-character signing-key hash, the one Android's SMS Retriever
+       * uses. Prove the app is the one named; never remove it.
+       */
+      signatureHash: string;
+    }
+  }
+
+  export interface Button {
     /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
+     * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
+     * the button's text. Name the action; never remove it, and shorten it to the
+     * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
      */
-    export interface Auth {
+    label: string;
+
+    /**
+     * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
+     * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
+     * code (copyCode); Share location, Request location (shareLocation); View location
+     * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
+     * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
+     * Do the right thing on tap; drop the button where a channel lacks the kind.
+     */
+    type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
+
+    /**
+     * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
+     * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
+     * clipboard; required for copyCode.
+     */
+    code?: string;
+
+    /**
+     * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
+     * the event an RCS create-calendar-event action adds. Save the event to the
+     * recipient's calendar; required for calendar.
+     */
+    event?: Button.Event;
+
+    /**
+     * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
+     * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
+     * published on the WhatsApp account that sends the template. Open the Flow;
+     * required for flow. Only WhatsApp shows a flow button; drop it on every other
+     * channel.
+     */
+    flowId?: string;
+
+    location?: Button.Location;
+
+    /**
+     * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
+     * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
+     * the page in a browser or inside the chat; where a channel opens a browser only,
+     * a good candidate to remove.
+     */
+    open?: 'browser' | 'webview';
+
+    /**
+     * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
+     * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
+     * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
+     * label only, a good candidate to remove.
+     */
+    payload?: string;
+
+    /**
+     * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
+     * number a call button dials (WhatsApp 20 characters). Start a phone call;
+     * required for call.
+     */
+    phone?: string;
+
+    /**
+     * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
+     * the RCS webview mode. Size the in-chat page; drop it on every other channel.
+     */
+    size?: 'full' | 'half' | 'tall';
+
+    /**
+     * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
+     * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
+     * the end; Viber 1,000). Open the page; required for url.
+     */
+    url?: unknown;
+  }
+
+  export namespace Button {
+    /**
+     * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
+     * the event an RCS create-calendar-event action adds. Save the event to the
+     * recipient's calendar; required for calendar.
+     */
+    export interface Event {
       /**
-       * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-       * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-       * never remove it.
+       * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
+       * event's end time. Place the event in the calendar; never remove it.
        */
-      code: string;
+      end: string;
 
       /**
-       * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-       * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
+       * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
+       * event's start time. Place the event in the calendar; never remove it.
        */
-      method: 'otp';
+      start: string;
 
       /**
-       * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-       * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-       * one-tap; other channels ignore it today.
+       * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
+       * event title (RCS up to 100 characters). Name the event; never remove it.
        */
-      apps?: Array<Auth.App>;
+      title: string;
 
       /**
-       * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-       * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-       * the recipient copy or autofill the code in one tap; drop it on channels without
-       * code buttons.
+       * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
+       * to the event description (RCS up to 500 characters). Describe the event; a good
+       * candidate to remove when space is short.
        */
-      delivery?: 'copyCode' | 'oneTap';
-
-      /**
-       * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-       * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-       * minutes."). Say how long the code lasts; other channels ignore it, since their
-       * text is the body.
-       */
-      expiryMinutes?: number;
-
-      /**
-       * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-       * label of the code button. Name the action; channels that set their own label
-       * ignore it.
-       */
-      label?: string;
-
-      /**
-       * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-       * it to the security line WhatsApp adds after the code ("For your security, do not
-       * share this code."). Warn the recipient not to share the code; other channels
-       * ignore it, since their text is the body.
-       */
-      securityNote?: boolean;
+      body?: string;
     }
 
-    export namespace Auth {
-      export interface App {
-        /**
-         * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-         * Android package name of the app that fills in the code. Name the app; never
-         * remove it.
-         */
-        packageName: string;
+    export interface Location {
+      /**
+       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
+       * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
+       * with a number per send.
+       */
+      latitude: number | string;
 
-        /**
-         * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-         * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-         * uses. Prove the app is the one named; never remove it.
-         */
-        signatureHash: string;
-      }
+      /**
+       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
+       * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
+       * with a number per send.
+       */
+      longitude: number | string;
+
+      /**
+       * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
+       * place's address (a Telegram venue's address). Describe where the place is; drop
+       * it where a channel shows the pin only.
+       */
+      address?: string;
+
+      /**
+       * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
+       * the place's name (a Telegram venue's title). Name the place; drop it where a
+       * channel shows the pin only.
+       */
+      name?: string;
     }
+  }
 
+  export interface Card {
+    /**
+     * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
+     * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
+     * recommended). Describe the card; shorten it to the channel's limit.
+     */
+    body?: string;
+
+    /**
+     * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
+     * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
+     * on this card; past the limit, drop the last items.
+     */
+    buttons?: Array<Card.Button>;
+
+    /**
+     * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
+     * card's orientation and media height. Arrange the card; drop it on every other
+     * channel.
+     */
+    layout?: Card.Layout;
+
+    media?: Card.Media;
+
+    /**
+     * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
+     * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
+     * card text where a channel has no card title (WhatsApp).
+     */
+    title?: string;
+  }
+
+  export namespace Card {
     export interface Button {
       /**
        * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
@@ -804,6 +867,85 @@ export namespace Template {
       }
     }
 
+    /**
+     * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
+     * card's orientation and media height. Arrange the card; drop it on every other
+     * channel.
+     */
+    export interface Layout {
+      /**
+       * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
+       * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
+       */
+      mediaHeight?: 'short' | 'medium' | 'tall';
+
+      /**
+       * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
+       * orientation. Put the media above or beside the text; drop it elsewhere.
+       */
+      orientation?: 'vertical' | 'horizontal';
+    }
+
+    export interface Media {
+      /**
+       * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
+       * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
+       * kind. Show the file the right way; where a channel lacks the kind, fall back
+       * (voice and videoNote to audio and video, livePhoto to image, animation to video)
+       * or drop the item.
+       */
+      type:
+        | 'image'
+        | 'video'
+        | 'audio'
+        | 'document'
+        | 'animation'
+        | 'sticker'
+        | 'voice'
+        | 'videoNote'
+        | 'livePhoto';
+
+      /**
+       * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
+       * the file for the channel. Point to the file; never remove it. May be a variable
+       * alone ({{name}}) or contain variables, filled per send, so an approved template
+       * can send a different file each time.
+       */
+      url: unknown | string;
+
+      /**
+       * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
+       * or the Viber video thumbnail. Show a preview while the file loads; drop it where
+       * a channel makes its own.
+       */
+      thumbnail?: string;
+    }
+  }
+
+  /**
+   * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
+   * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
+   * carousel or a Telegram media group or slideshow. Show several cards to swipe
+   * through; where a channel has no carousel, a good candidate to cut to its first
+   * card or to turn into a list.
+   */
+  export interface Carousel {
+    /**
+     * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
+     * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
+     * drop the last cards.
+     */
+    cards: Array<Carousel.Card>;
+
+    /**
+     * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
+     * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
+     * channel.
+     */
+    width?: 'small' | 'medium';
+  }
+
+  export namespace Carousel {
     export interface Card {
       /**
        * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
@@ -818,13 +960,6 @@ export namespace Template {
        * on this card; past the limit, drop the last items.
        */
       buttons?: Array<Card.Button>;
-
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      layout?: Card.Layout;
 
       media?: Card.Media;
 
@@ -981,25 +1116,6 @@ export namespace Template {
         }
       }
 
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      export interface Layout {
-        /**
-         * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-         * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-         */
-        mediaHeight?: 'short' | 'medium' | 'tall';
-
-        /**
-         * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-         * orientation. Put the media above or beside the text; drop it elsewhere.
-         */
-        orientation?: 'vertical' | 'horizontal';
-      }
-
       export interface Media {
         /**
          * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
@@ -1035,2719 +1151,403 @@ export namespace Template {
         thumbnail?: string;
       }
     }
+  }
+
+  export interface Contact {
+    /**
+     * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
+     * name. Name the contact; never remove it.
+     */
+    name: string;
 
     /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
+     * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
+     * phone number. Let the recipient save or call the number; keep it where the
+     * channel's card takes one.
      */
-    export interface Carousel {
-      /**
-       * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-       * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-       * drop the last cards.
-       */
-      cards: Array<Carousel.Card>;
-
-      /**
-       * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-       * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-       * channel.
-       */
-      width?: 'small' | 'medium';
-    }
-
-    export namespace Carousel {
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
-    }
-
-    export interface Contact {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * name. Name the contact; never remove it.
-       */
-      name: string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * phone number. Let the recipient save or call the number; keep it where the
-       * channel's card takes one.
-       */
-      phone?: string;
-    }
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    export interface Link {
-      /**
-       * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-       * address. Open the page; never remove it.
-       */
-      url: string;
-    }
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    export interface List {
-      /**
-       * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-       * list picker section; Viber takes one section. Group the options; merge them into
-       * one section where a channel has no sections.
-       */
-      sections: Array<List.Section>;
-    }
-
-    export namespace List {
-      export interface Section {
-        /**
-         * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-         * item to one list option. Show the options to pick from; past a channel's count
-         * (Viber 2–5), drop the last items.
-         */
-        items: Array<Section.Item>;
-
-        /**
-         * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-         * per-section multi-select flag. Let the recipient pick more than one option;
-         * where a channel allows one pick only, a good candidate to remove.
-         */
-        multiple?: boolean;
-
-        /**
-         * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-         * list picker section title. Name a group of options; drop it where a channel has
-         * no sections.
-         */
-        title?: string;
-      }
-
-      export namespace Section {
-        export interface Item {
-          /**
-           * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-           * the option is picked. Keep it on every channel that has lists.
-           */
-          id: string;
-
-          /**
-           * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-           * text. Name the option; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-           * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-           * it on Viber.
-           */
-          image?: string;
-
-          /**
-           * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-           * list row description (72 characters) or the Apple list picker item subtitle. Add
-           * a second line to the option; drop it on Viber.
-           */
-          subtitle?: string;
-        }
-      }
-    }
-
-    export interface Location {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      latitude: number | string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      longitude: number | string;
-
-      /**
-       * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-       * place's address (a Telegram venue's address). Describe where the place is; drop
-       * it where a channel shows the pin only.
-       */
-      address?: string;
-
-      /**
-       * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-       * the place's name (a Telegram venue's title). Name the place; drop it where a
-       * channel shows the pin only.
-       */
-      name?: string;
-    }
-
-    export interface Media {
-      /**
-       * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-       * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-       * kind. Show the file the right way; where a channel lacks the kind, fall back
-       * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-       * or drop the item.
-       */
-      type:
-        | 'image'
-        | 'video'
-        | 'audio'
-        | 'document'
-        | 'animation'
-        | 'sticker'
-        | 'voice'
-        | 'videoNote'
-        | 'livePhoto';
-
-      /**
-       * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-       * the file for the channel. Point to the file; never remove it. May be a variable
-       * alone ({{name}}) or contain variables, filled per send, so an approved template
-       * can send a different file each time.
-       */
-      url: unknown | string;
-
-      /**
-       * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-       * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-       * a channel makes its own.
-       */
-      thumbnail?: string;
-    }
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    export interface Offer {
-      /**
-       * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-       * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-       * shows no expiry, and an offer without a countdown may leave out expiry.
-       */
-      countdown?: boolean;
-
-      /**
-       * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-       * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-       * an ISO 8601 date-time per send. Required unless countdown is false.
-       */
-      expiry?: unknown | string;
-    }
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    export interface Template {
-      /**
-       * Aliases: Template category. Group: Approved templates and free-form messages.
-       * Usage: Map it to the template category for review, and check category-only
-       * features against it (a carousel is marketing only; a location header is utility
-       * and marketing only). Drop it on free-form channels.
-       */
-      category?: 'marketing' | 'utility' | 'authentication';
-
-      /**
-       * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-       * Map it to the template name when submitting for approval. Not used on free-form
-       * channels; drop it there.
-       */
-      name?: string;
-
-      /**
-       * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-       * Read it to find each {{name}} in the text and its example value; send the
-       * examples for template review and fill the real values at send time. Keep it on
-       * every channel that sends personalized text.
-       */
-      variables?: { [key: string]: Template.Variables };
-    }
-
-    export namespace Template {
-      export interface Variables {
-        /**
-         * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-         * Send it as the variable's sample for template review, and show it in previews.
-         * Not needed on free-form channels.
-         */
-        example: string;
-
-        /**
-         * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-         * messages. Usage: Fill the variable with it when a send gives no value, so the
-         * variable is optional; a send that gives one overrides it. Leave it out to make
-         * every send give a value.
-         */
-        default?: string;
-
-        /**
-         * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-         * messages. Usage: Refuse a send whose value for the variable does not match this
-         * regular expression, which is not anchored: write ^ and $ to match the whole
-         * value. The example and the default must match it. Only for a variable standing
-         * for text; a file's address, a coordinate or a date-time has its own format.
-         */
-        pattern?: string;
-      }
-    }
+    phone?: string;
   }
 
   /**
-   * One version of a template.
+   * Aliases: Link preview, Rich link, URL message. Group: Other message types.
+   * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
+   * Show a web page as a tappable preview; elsewhere a good candidate to simplify
+   * into the URL in the body.
    */
-  export interface Version {
+  export interface Link {
     /**
-     * For a template written as content (STL): the content of the channels that have
-     * their own, by channel. A channel not listed uses definition. Omitted when there
-     * is none.
+     * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
+     * address. Open the page; never remove it.
      */
-    channel_definitions?: { [key: string]: TemplatesAPI.TemplateDefinition | Version.StlMessage } | null;
-
-    /**
-     * The review on each channel, in canonical order: sms, whatsapp, rcs, mms. A
-     * channel whose content did not change is not reviewed again and stays on its
-     * older version, which is listed too.
-     */
-    channels?: Array<Version.Channel>;
-
-    /**
-     * The version's content
-     */
-    definition?: TemplatesAPI.TemplateDefinition | Version.StlMessage | unknown | null;
-
-    /**
-     * DRAFT for an edit not submitted yet, PENDING while it is in review, APPROVED
-     * once at least one channel approved it, REJECTED when no channel approved it or
-     * is reviewing it, or SUPERSEDED when a newer version replaced it before it was
-     * decided. A legacy template's is the template's own status.
-     */
-    status?: string;
-
-    /**
-     * When it was submitted for review. Null for a draft, and for a legacy template,
-     * which does not record it.
-     */
-    submitted_at?: string | null;
-
-    /**
-     * 1 for the first version, counting up
-     */
-    version?: number;
+    url: string;
   }
 
-  export namespace Version {
+  export interface Location {
     /**
-     * One message written in STL. Shared properties work on every channel that has the
-     * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-     * live in the descriptions, not in the shared properties, because they differ per
-     * channel. Extension blocks do encode their channel's limits.
+     * Aliases: none. Group: Location and contact. Usage: Map it to the location's
+     * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
+     * with a number per send.
      */
-    export interface StlMessage {
-      /**
-       * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-       * Group: Text and length limits. Usage: Map it to the channel's main text field
-       * (body, text, caption, card description or list prompt). Show the main message
-       * text; every channel supports it, so never remove it.
-       */
-      body: string;
-
-      /**
-       * Aliases: none. Group: none (document). Usage: Read it first to choose the
-       * parsing rules for the rest of the message. Never remove it.
-       */
-      stlVersion: '1.0';
-
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      auth?: StlMessage.Auth;
-
-      /**
-       * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-       * and suggested replies. Usage: Map each item to the channel's buttons,
-       * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-       * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-       * type, put its link, number or code in the body, or drop it.
-       */
-      buttons?: Array<StlMessage.Button>;
-
-      card?: StlMessage.Card;
-
-      /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
-       */
-      carousel?: StlMessage.Carousel;
-
-      contact?: StlMessage.Contact;
-
-      /**
-       * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-       * short static note under the body; a good candidate for removal, or for folding
-       * into the body, elsewhere.
-       */
-      footer?: string;
-
-      /**
-       * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-       * to turn STL marks in the text into the channel's markup. Where a channel has no
-       * formatting, strip the marks and keep the words; a good candidate to simplify to
-       * plain.
-       */
-      format?: 'plain' | 'markdown';
-
-      /**
-       * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-       * header, the RCS card title, or the Apple bubble title (on a text message, its
-       * bold subject). Show a short title above the body; a good candidate to fold into
-       * the first line of the body where a channel has no header.
-       */
-      header?: string;
-
-      /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
-       */
-      link?: StlMessage.Link;
-
-      /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
-       */
-      list?: StlMessage.List;
-
-      location?: StlMessage.Location;
-
-      /**
-       * Aliases: Media, Attachments, Header media, Media group. Group: Media
-       * attachments. Usage: Map each item to the channel's media field (header media,
-       * attachment, picture, file, or a Telegram media group). Show files with the
-       * message; where a channel takes fewer items, send the rest as messages of their
-       * own or drop them.
-       */
-      media?: Array<StlMessage.Media>;
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      offer?: StlMessage.Offer;
-
-      /**
-       * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-       * line. Show a short line above the message where the channel has a subject;
-       * channels without one ignore it, so never fold it into the body.
-       */
-      subject?: string;
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      template?: StlMessage.Template;
-    }
-
-    export namespace StlMessage {
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      export interface Auth {
-        /**
-         * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-         * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-         * never remove it.
-         */
-        code: string;
-
-        /**
-         * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-         * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
-         */
-        method: 'otp';
-
-        /**
-         * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-         * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-         * one-tap; other channels ignore it today.
-         */
-        apps?: Array<Auth.App>;
-
-        /**
-         * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-         * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-         * the recipient copy or autofill the code in one tap; drop it on channels without
-         * code buttons.
-         */
-        delivery?: 'copyCode' | 'oneTap';
-
-        /**
-         * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-         * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-         * minutes."). Say how long the code lasts; other channels ignore it, since their
-         * text is the body.
-         */
-        expiryMinutes?: number;
-
-        /**
-         * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-         * label of the code button. Name the action; channels that set their own label
-         * ignore it.
-         */
-        label?: string;
-
-        /**
-         * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-         * it to the security line WhatsApp adds after the code ("For your security, do not
-         * share this code."). Warn the recipient not to share the code; other channels
-         * ignore it, since their text is the body.
-         */
-        securityNote?: boolean;
-      }
-
-      export namespace Auth {
-        export interface App {
-          /**
-           * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-           * Android package name of the app that fills in the code. Name the app; never
-           * remove it.
-           */
-          packageName: string;
-
-          /**
-           * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-           * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-           * uses. Prove the app is the one named; never remove it.
-           */
-          signatureHash: string;
-        }
-      }
-
-      export interface Button {
-        /**
-         * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-         * the button's text. Name the action; never remove it, and shorten it to the
-         * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-         */
-        label: string;
-
-        /**
-         * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-         * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-         * code (copyCode); Share location, Request location (shareLocation); View location
-         * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-         * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-         * Do the right thing on tap; drop the button where a channel lacks the kind.
-         */
-        type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-        /**
-         * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-         * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-         * clipboard; required for copyCode.
-         */
-        code?: string;
-
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        event?: Button.Event;
-
-        /**
-         * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-         * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-         * published on the WhatsApp account that sends the template. Open the Flow;
-         * required for flow. Only WhatsApp shows a flow button; drop it on every other
-         * channel.
-         */
-        flowId?: string;
-
-        location?: Button.Location;
-
-        /**
-         * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-         * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-         * the page in a browser or inside the chat; where a channel opens a browser only,
-         * a good candidate to remove.
-         */
-        open?: 'browser' | 'webview';
-
-        /**
-         * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-         * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-         * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-         * label only, a good candidate to remove.
-         */
-        payload?: string;
-
-        /**
-         * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-         * number a call button dials (WhatsApp 20 characters). Start a phone call;
-         * required for call.
-         */
-        phone?: string;
-
-        /**
-         * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-         * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-         */
-        size?: 'full' | 'half' | 'tall';
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-         * the end; Viber 1,000). Open the page; required for url.
-         */
-        url?: unknown;
-      }
-
-      export namespace Button {
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        export interface Event {
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's end time. Place the event in the calendar; never remove it.
-           */
-          end: string;
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's start time. Place the event in the calendar; never remove it.
-           */
-          start: string;
-
-          /**
-           * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-           * event title (RCS up to 100 characters). Name the event; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-           * to the event description (RCS up to 500 characters). Describe the event; a good
-           * candidate to remove when space is short.
-           */
-          body?: string;
-        }
-
-        export interface Location {
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          latitude: number | string;
-
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          longitude: number | string;
-
-          /**
-           * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-           * place's address (a Telegram venue's address). Describe where the place is; drop
-           * it where a channel shows the pin only.
-           */
-          address?: string;
-
-          /**
-           * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-           * the place's name (a Telegram venue's title). Name the place; drop it where a
-           * channel shows the pin only.
-           */
-          name?: string;
-        }
-      }
-
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        layout?: Card.Layout;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        export interface Layout {
-          /**
-           * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-           * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-           */
-          mediaHeight?: 'short' | 'medium' | 'tall';
-
-          /**
-           * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-           * orientation. Put the media above or beside the text; drop it elsewhere.
-           */
-          orientation?: 'vertical' | 'horizontal';
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
-
-      /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
-       */
-      export interface Carousel {
-        /**
-         * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-         * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-         * drop the last cards.
-         */
-        cards: Array<Carousel.Card>;
-
-        /**
-         * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-         * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-         * channel.
-         */
-        width?: 'small' | 'medium';
-      }
-
-      export namespace Carousel {
-        export interface Card {
-          /**
-           * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-           * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-           * recommended). Describe the card; shorten it to the channel's limit.
-           */
-          body?: string;
-
-          /**
-           * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-           * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-           * on this card; past the limit, drop the last items.
-           */
-          buttons?: Array<Card.Button>;
-
-          media?: Card.Media;
-
-          /**
-           * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-           * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-           * card text where a channel has no card title (WhatsApp).
-           */
-          title?: string;
-        }
-
-        export namespace Card {
-          export interface Button {
-            /**
-             * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-             * the button's text. Name the action; never remove it, and shorten it to the
-             * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-             */
-            label: string;
-
-            /**
-             * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-             * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-             * code (copyCode); Share location, Request location (shareLocation); View location
-             * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-             * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-             * Do the right thing on tap; drop the button where a channel lacks the kind.
-             */
-            type:
-              | 'reply'
-              | 'url'
-              | 'call'
-              | 'copyCode'
-              | 'shareLocation'
-              | 'viewLocation'
-              | 'calendar'
-              | 'flow';
-
-            /**
-             * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-             * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-             * clipboard; required for copyCode.
-             */
-            code?: string;
-
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            event?: Button.Event;
-
-            /**
-             * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-             * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-             * published on the WhatsApp account that sends the template. Open the Flow;
-             * required for flow. Only WhatsApp shows a flow button; drop it on every other
-             * channel.
-             */
-            flowId?: string;
-
-            location?: Button.Location;
-
-            /**
-             * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-             * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-             * the page in a browser or inside the chat; where a channel opens a browser only,
-             * a good candidate to remove.
-             */
-            open?: 'browser' | 'webview';
-
-            /**
-             * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-             * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-             * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-             * label only, a good candidate to remove.
-             */
-            payload?: string;
-
-            /**
-             * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-             * number a call button dials (WhatsApp 20 characters). Start a phone call;
-             * required for call.
-             */
-            phone?: string;
-
-            /**
-             * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-             * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-             */
-            size?: 'full' | 'half' | 'tall';
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-             * the end; Viber 1,000). Open the page; required for url.
-             */
-            url?: unknown;
-          }
-
-          export namespace Button {
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            export interface Event {
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's end time. Place the event in the calendar; never remove it.
-               */
-              end: string;
-
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's start time. Place the event in the calendar; never remove it.
-               */
-              start: string;
-
-              /**
-               * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-               * event title (RCS up to 100 characters). Name the event; never remove it.
-               */
-              title: string;
-
-              /**
-               * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-               * to the event description (RCS up to 500 characters). Describe the event; a good
-               * candidate to remove when space is short.
-               */
-              body?: string;
-            }
-
-            export interface Location {
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              latitude: number | string;
-
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              longitude: number | string;
-
-              /**
-               * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-               * place's address (a Telegram venue's address). Describe where the place is; drop
-               * it where a channel shows the pin only.
-               */
-              address?: string;
-
-              /**
-               * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-               * the place's name (a Telegram venue's title). Name the place; drop it where a
-               * channel shows the pin only.
-               */
-              name?: string;
-            }
-          }
-
-          export interface Media {
-            /**
-             * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-             * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-             * kind. Show the file the right way; where a channel lacks the kind, fall back
-             * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-             * or drop the item.
-             */
-            type:
-              | 'image'
-              | 'video'
-              | 'audio'
-              | 'document'
-              | 'animation'
-              | 'sticker'
-              | 'voice'
-              | 'videoNote'
-              | 'livePhoto';
-
-            /**
-             * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-             * the file for the channel. Point to the file; never remove it. May be a variable
-             * alone ({{name}}) or contain variables, filled per send, so an approved template
-             * can send a different file each time.
-             */
-            url: unknown | string;
-
-            /**
-             * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-             * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-             * a channel makes its own.
-             */
-            thumbnail?: string;
-          }
-        }
-      }
-
-      export interface Contact {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * name. Name the contact; never remove it.
-         */
-        name: string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * phone number. Let the recipient save or call the number; keep it where the
-         * channel's card takes one.
-         */
-        phone?: string;
-      }
-
-      /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
-       */
-      export interface Link {
-        /**
-         * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-         * address. Open the page; never remove it.
-         */
-        url: string;
-      }
-
-      /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
-       */
-      export interface List {
-        /**
-         * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-         * list picker section; Viber takes one section. Group the options; merge them into
-         * one section where a channel has no sections.
-         */
-        sections: Array<List.Section>;
-      }
-
-      export namespace List {
-        export interface Section {
-          /**
-           * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-           * item to one list option. Show the options to pick from; past a channel's count
-           * (Viber 2–5), drop the last items.
-           */
-          items: Array<Section.Item>;
-
-          /**
-           * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-           * per-section multi-select flag. Let the recipient pick more than one option;
-           * where a channel allows one pick only, a good candidate to remove.
-           */
-          multiple?: boolean;
-
-          /**
-           * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-           * list picker section title. Name a group of options; drop it where a channel has
-           * no sections.
-           */
-          title?: string;
-        }
-
-        export namespace Section {
-          export interface Item {
-            /**
-             * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-             * the option is picked. Keep it on every channel that has lists.
-             */
-            id: string;
-
-            /**
-             * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-             * text. Name the option; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-             * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-             * it on Viber.
-             */
-            image?: string;
-
-            /**
-             * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-             * list row description (72 characters) or the Apple list picker item subtitle. Add
-             * a second line to the option; drop it on Viber.
-             */
-            subtitle?: string;
-          }
-        }
-      }
-
-      export interface Location {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        latitude: number | string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        longitude: number | string;
-
-        /**
-         * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-         * place's address (a Telegram venue's address). Describe where the place is; drop
-         * it where a channel shows the pin only.
-         */
-        address?: string;
-
-        /**
-         * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-         * the place's name (a Telegram venue's title). Name the place; drop it where a
-         * channel shows the pin only.
-         */
-        name?: string;
-      }
-
-      export interface Media {
-        /**
-         * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-         * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-         * kind. Show the file the right way; where a channel lacks the kind, fall back
-         * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-         * or drop the item.
-         */
-        type:
-          | 'image'
-          | 'video'
-          | 'audio'
-          | 'document'
-          | 'animation'
-          | 'sticker'
-          | 'voice'
-          | 'videoNote'
-          | 'livePhoto';
-
-        /**
-         * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-         * the file for the channel. Point to the file; never remove it. May be a variable
-         * alone ({{name}}) or contain variables, filled per send, so an approved template
-         * can send a different file each time.
-         */
-        url: unknown | string;
-
-        /**
-         * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-         * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-         * a channel makes its own.
-         */
-        thumbnail?: string;
-      }
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      export interface Offer {
-        /**
-         * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-         * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-         * shows no expiry, and an offer without a countdown may leave out expiry.
-         */
-        countdown?: boolean;
-
-        /**
-         * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-         * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-         * an ISO 8601 date-time per send. Required unless countdown is false.
-         */
-        expiry?: unknown | string;
-      }
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      export interface Template {
-        /**
-         * Aliases: Template category. Group: Approved templates and free-form messages.
-         * Usage: Map it to the template category for review, and check category-only
-         * features against it (a carousel is marketing only; a location header is utility
-         * and marketing only). Drop it on free-form channels.
-         */
-        category?: 'marketing' | 'utility' | 'authentication';
-
-        /**
-         * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-         * Map it to the template name when submitting for approval. Not used on free-form
-         * channels; drop it there.
-         */
-        name?: string;
-
-        /**
-         * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-         * Read it to find each {{name}} in the text and its example value; send the
-         * examples for template review and fill the real values at send time. Keep it on
-         * every channel that sends personalized text.
-         */
-        variables?: { [key: string]: Template.Variables };
-      }
-
-      export namespace Template {
-        export interface Variables {
-          /**
-           * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-           * Send it as the variable's sample for template review, and show it in previews.
-           * Not needed on free-form channels.
-           */
-          example: string;
-
-          /**
-           * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-           * messages. Usage: Fill the variable with it when a send gives no value, so the
-           * variable is optional; a send that gives one overrides it. Leave it out to make
-           * every send give a value.
-           */
-          default?: string;
-
-          /**
-           * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-           * messages. Usage: Refuse a send whose value for the variable does not match this
-           * regular expression, which is not anchored: write ^ and $ to match the whole
-           * value. The example and the default must match it. Only for a variable standing
-           * for text; a file's address, a coordinate or a date-time has its own format.
-           */
-          pattern?: string;
-        }
-      }
-    }
+    latitude: number | string;
 
     /**
-     * The review of one version of a template on one channel.
+     * Aliases: none. Group: Location and contact. Usage: Map it to the location's
+     * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
+     * with a number per send.
      */
-    export interface Channel {
-      /**
-       * The channel: sms, whatsapp, rcs or mms
-       */
-      channel?: string;
-
-      /**
-       * Whether this is the version the channel sends, when it sends: approved there and
-       * not stopped by Meta. Whether the account can send on the channel (an active
-       * sender) is not part of it
-       */
-      live?: boolean;
-
-      /**
-       * Why the channel is not approved, when a reason was given
-       */
-      reason?: string | null;
-
-      /**
-       * PENDING, APPROVED, REJECTED, REVOKED when an approval was withdrawn, SUPERSEDED
-       * when a newer version replaced it before a decision, or the state WhatsApp
-       * reports for the template (PAUSED, DISABLED, DELETED and the like)
-       */
-      status?: string;
-
-      /**
-       * When the channel was decided, or submitted while it is in review
-       */
-      updated_at?: string;
-    }
+    longitude: number | string;
 
     /**
-     * One message written in STL. Shared properties work on every channel that has the
-     * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-     * live in the descriptions, not in the shared properties, because they differ per
-     * channel. Extension blocks do encode their channel's limits.
+     * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
+     * place's address (a Telegram venue's address). Describe where the place is; drop
+     * it where a channel shows the pin only.
      */
-    export interface StlMessage {
+    address?: string;
+
+    /**
+     * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
+     * the place's name (a Telegram venue's title). Name the place; drop it where a
+     * channel shows the pin only.
+     */
+    name?: string;
+  }
+
+  export interface Media {
+    /**
+     * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
+     * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
+     * kind. Show the file the right way; where a channel lacks the kind, fall back
+     * (voice and videoNote to audio and video, livePhoto to image, animation to video)
+     * or drop the item.
+     */
+    type:
+      | 'image'
+      | 'video'
+      | 'audio'
+      | 'document'
+      | 'animation'
+      | 'sticker'
+      | 'voice'
+      | 'videoNote'
+      | 'livePhoto';
+
+    /**
+     * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
+     * the file for the channel. Point to the file; never remove it. May be a variable
+     * alone ({{name}}) or contain variables, filled per send, so an approved template
+     * can send a different file each time.
+     */
+    url: unknown | string;
+
+    /**
+     * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
+     * or the Viber video thumbnail. Show a preview while the file loads; drop it where
+     * a channel makes its own.
+     */
+    thumbnail?: string;
+  }
+
+  /**
+   * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
+   * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
+   * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
+   * candidate to simplify into a date in the body.
+   */
+  export interface Offer {
+    /**
+     * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
+     * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
+     * shows no expiry, and an offer without a countdown may leave out expiry.
+     */
+    countdown?: boolean;
+
+    /**
+     * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
+     * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
+     * an ISO 8601 date-time per send. Required unless countdown is false.
+     */
+    expiry?: unknown | string;
+  }
+}
+
+/**
+ * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
+ * the Viber list message or the Apple list picker; the body is the list's prompt.
+ * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
+ * reply buttons or numbered lines in the body.
+ */
+export interface StlList {
+  /**
+   * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
+   * list picker section; Viber takes one section. Group the options; merge them into
+   * one section where a channel has no sections.
+   */
+  sections: Array<StlList.Section>;
+}
+
+export namespace StlList {
+  export interface Section {
+    /**
+     * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
+     * item to one list option. Show the options to pick from; past a channel's count
+     * (Viber 2–5), drop the last items.
+     */
+    items: Array<Section.Item>;
+
+    /**
+     * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
+     * per-section multi-select flag. Let the recipient pick more than one option;
+     * where a channel allows one pick only, a good candidate to remove.
+     */
+    multiple?: boolean;
+
+    /**
+     * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
+     * list picker section title. Name a group of options; drop it where a channel has
+     * no sections.
+     */
+    title?: string;
+  }
+
+  export namespace Section {
+    export interface Item {
       /**
-       * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-       * Group: Text and length limits. Usage: Map it to the channel's main text field
-       * (body, text, caption, card description or list prompt). Show the main message
-       * text; every channel supports it, so never remove it.
+       * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
+       * the option is picked. Keep it on every channel that has lists.
        */
-      body: string;
-
-      /**
-       * Aliases: none. Group: none (document). Usage: Read it first to choose the
-       * parsing rules for the rest of the message. Never remove it.
-       */
-      stlVersion: '1.0';
-
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      auth?: StlMessage.Auth;
-
-      /**
-       * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-       * and suggested replies. Usage: Map each item to the channel's buttons,
-       * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-       * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-       * type, put its link, number or code in the body, or drop it.
-       */
-      buttons?: Array<StlMessage.Button>;
-
-      card?: StlMessage.Card;
-
-      /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
-       */
-      carousel?: StlMessage.Carousel;
-
-      contact?: StlMessage.Contact;
-
-      /**
-       * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-       * short static note under the body; a good candidate for removal, or for folding
-       * into the body, elsewhere.
-       */
-      footer?: string;
-
-      /**
-       * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-       * to turn STL marks in the text into the channel's markup. Where a channel has no
-       * formatting, strip the marks and keep the words; a good candidate to simplify to
-       * plain.
-       */
-      format?: 'plain' | 'markdown';
-
-      /**
-       * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-       * header, the RCS card title, or the Apple bubble title (on a text message, its
-       * bold subject). Show a short title above the body; a good candidate to fold into
-       * the first line of the body where a channel has no header.
-       */
-      header?: string;
-
-      /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
-       */
-      link?: StlMessage.Link;
-
-      /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
-       */
-      list?: StlMessage.List;
-
-      location?: StlMessage.Location;
-
-      /**
-       * Aliases: Media, Attachments, Header media, Media group. Group: Media
-       * attachments. Usage: Map each item to the channel's media field (header media,
-       * attachment, picture, file, or a Telegram media group). Show files with the
-       * message; where a channel takes fewer items, send the rest as messages of their
-       * own or drop them.
-       */
-      media?: Array<StlMessage.Media>;
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      offer?: StlMessage.Offer;
-
-      /**
-       * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-       * line. Show a short line above the message where the channel has a subject;
-       * channels without one ignore it, so never fold it into the body.
-       */
-      subject?: string;
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      template?: StlMessage.Template;
-    }
-
-    export namespace StlMessage {
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      export interface Auth {
-        /**
-         * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-         * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-         * never remove it.
-         */
-        code: string;
-
-        /**
-         * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-         * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
-         */
-        method: 'otp';
-
-        /**
-         * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-         * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-         * one-tap; other channels ignore it today.
-         */
-        apps?: Array<Auth.App>;
-
-        /**
-         * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-         * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-         * the recipient copy or autofill the code in one tap; drop it on channels without
-         * code buttons.
-         */
-        delivery?: 'copyCode' | 'oneTap';
-
-        /**
-         * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-         * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-         * minutes."). Say how long the code lasts; other channels ignore it, since their
-         * text is the body.
-         */
-        expiryMinutes?: number;
-
-        /**
-         * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-         * label of the code button. Name the action; channels that set their own label
-         * ignore it.
-         */
-        label?: string;
-
-        /**
-         * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-         * it to the security line WhatsApp adds after the code ("For your security, do not
-         * share this code."). Warn the recipient not to share the code; other channels
-         * ignore it, since their text is the body.
-         */
-        securityNote?: boolean;
-      }
-
-      export namespace Auth {
-        export interface App {
-          /**
-           * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-           * Android package name of the app that fills in the code. Name the app; never
-           * remove it.
-           */
-          packageName: string;
-
-          /**
-           * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-           * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-           * uses. Prove the app is the one named; never remove it.
-           */
-          signatureHash: string;
-        }
-      }
-
-      export interface Button {
-        /**
-         * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-         * the button's text. Name the action; never remove it, and shorten it to the
-         * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-         */
-        label: string;
-
-        /**
-         * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-         * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-         * code (copyCode); Share location, Request location (shareLocation); View location
-         * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-         * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-         * Do the right thing on tap; drop the button where a channel lacks the kind.
-         */
-        type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-        /**
-         * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-         * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-         * clipboard; required for copyCode.
-         */
-        code?: string;
-
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        event?: Button.Event;
-
-        /**
-         * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-         * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-         * published on the WhatsApp account that sends the template. Open the Flow;
-         * required for flow. Only WhatsApp shows a flow button; drop it on every other
-         * channel.
-         */
-        flowId?: string;
-
-        location?: Button.Location;
-
-        /**
-         * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-         * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-         * the page in a browser or inside the chat; where a channel opens a browser only,
-         * a good candidate to remove.
-         */
-        open?: 'browser' | 'webview';
-
-        /**
-         * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-         * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-         * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-         * label only, a good candidate to remove.
-         */
-        payload?: string;
-
-        /**
-         * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-         * number a call button dials (WhatsApp 20 characters). Start a phone call;
-         * required for call.
-         */
-        phone?: string;
-
-        /**
-         * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-         * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-         */
-        size?: 'full' | 'half' | 'tall';
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-         * the end; Viber 1,000). Open the page; required for url.
-         */
-        url?: unknown;
-      }
-
-      export namespace Button {
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        export interface Event {
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's end time. Place the event in the calendar; never remove it.
-           */
-          end: string;
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's start time. Place the event in the calendar; never remove it.
-           */
-          start: string;
-
-          /**
-           * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-           * event title (RCS up to 100 characters). Name the event; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-           * to the event description (RCS up to 500 characters). Describe the event; a good
-           * candidate to remove when space is short.
-           */
-          body?: string;
-        }
-
-        export interface Location {
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          latitude: number | string;
-
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          longitude: number | string;
-
-          /**
-           * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-           * place's address (a Telegram venue's address). Describe where the place is; drop
-           * it where a channel shows the pin only.
-           */
-          address?: string;
-
-          /**
-           * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-           * the place's name (a Telegram venue's title). Name the place; drop it where a
-           * channel shows the pin only.
-           */
-          name?: string;
-        }
-      }
-
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        layout?: Card.Layout;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        export interface Layout {
-          /**
-           * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-           * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-           */
-          mediaHeight?: 'short' | 'medium' | 'tall';
-
-          /**
-           * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-           * orientation. Put the media above or beside the text; drop it elsewhere.
-           */
-          orientation?: 'vertical' | 'horizontal';
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
+      id: string;
 
       /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
+       * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
+       * text. Name the option; never remove it.
        */
-      export interface Carousel {
-        /**
-         * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-         * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-         * drop the last cards.
-         */
-        cards: Array<Carousel.Card>;
-
-        /**
-         * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-         * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-         * channel.
-         */
-        width?: 'small' | 'medium';
-      }
-
-      export namespace Carousel {
-        export interface Card {
-          /**
-           * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-           * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-           * recommended). Describe the card; shorten it to the channel's limit.
-           */
-          body?: string;
-
-          /**
-           * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-           * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-           * on this card; past the limit, drop the last items.
-           */
-          buttons?: Array<Card.Button>;
-
-          media?: Card.Media;
-
-          /**
-           * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-           * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-           * card text where a channel has no card title (WhatsApp).
-           */
-          title?: string;
-        }
-
-        export namespace Card {
-          export interface Button {
-            /**
-             * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-             * the button's text. Name the action; never remove it, and shorten it to the
-             * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-             */
-            label: string;
-
-            /**
-             * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-             * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-             * code (copyCode); Share location, Request location (shareLocation); View location
-             * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-             * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-             * Do the right thing on tap; drop the button where a channel lacks the kind.
-             */
-            type:
-              | 'reply'
-              | 'url'
-              | 'call'
-              | 'copyCode'
-              | 'shareLocation'
-              | 'viewLocation'
-              | 'calendar'
-              | 'flow';
-
-            /**
-             * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-             * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-             * clipboard; required for copyCode.
-             */
-            code?: string;
-
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            event?: Button.Event;
-
-            /**
-             * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-             * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-             * published on the WhatsApp account that sends the template. Open the Flow;
-             * required for flow. Only WhatsApp shows a flow button; drop it on every other
-             * channel.
-             */
-            flowId?: string;
-
-            location?: Button.Location;
-
-            /**
-             * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-             * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-             * the page in a browser or inside the chat; where a channel opens a browser only,
-             * a good candidate to remove.
-             */
-            open?: 'browser' | 'webview';
-
-            /**
-             * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-             * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-             * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-             * label only, a good candidate to remove.
-             */
-            payload?: string;
-
-            /**
-             * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-             * number a call button dials (WhatsApp 20 characters). Start a phone call;
-             * required for call.
-             */
-            phone?: string;
-
-            /**
-             * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-             * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-             */
-            size?: 'full' | 'half' | 'tall';
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-             * the end; Viber 1,000). Open the page; required for url.
-             */
-            url?: unknown;
-          }
-
-          export namespace Button {
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            export interface Event {
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's end time. Place the event in the calendar; never remove it.
-               */
-              end: string;
-
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's start time. Place the event in the calendar; never remove it.
-               */
-              start: string;
-
-              /**
-               * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-               * event title (RCS up to 100 characters). Name the event; never remove it.
-               */
-              title: string;
-
-              /**
-               * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-               * to the event description (RCS up to 500 characters). Describe the event; a good
-               * candidate to remove when space is short.
-               */
-              body?: string;
-            }
-
-            export interface Location {
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              latitude: number | string;
-
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              longitude: number | string;
-
-              /**
-               * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-               * place's address (a Telegram venue's address). Describe where the place is; drop
-               * it where a channel shows the pin only.
-               */
-              address?: string;
-
-              /**
-               * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-               * the place's name (a Telegram venue's title). Name the place; drop it where a
-               * channel shows the pin only.
-               */
-              name?: string;
-            }
-          }
-
-          export interface Media {
-            /**
-             * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-             * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-             * kind. Show the file the right way; where a channel lacks the kind, fall back
-             * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-             * or drop the item.
-             */
-            type:
-              | 'image'
-              | 'video'
-              | 'audio'
-              | 'document'
-              | 'animation'
-              | 'sticker'
-              | 'voice'
-              | 'videoNote'
-              | 'livePhoto';
-
-            /**
-             * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-             * the file for the channel. Point to the file; never remove it. May be a variable
-             * alone ({{name}}) or contain variables, filled per send, so an approved template
-             * can send a different file each time.
-             */
-            url: unknown | string;
-
-            /**
-             * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-             * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-             * a channel makes its own.
-             */
-            thumbnail?: string;
-          }
-        }
-      }
-
-      export interface Contact {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * name. Name the contact; never remove it.
-         */
-        name: string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * phone number. Let the recipient save or call the number; keep it where the
-         * channel's card takes one.
-         */
-        phone?: string;
-      }
+      title: string;
 
       /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
+       * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
+       * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
+       * it on Viber.
        */
-      export interface Link {
-        /**
-         * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-         * address. Open the page; never remove it.
-         */
-        url: string;
-      }
+      image?: string;
 
       /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
+       * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
+       * list row description (72 characters) or the Apple list picker item subtitle. Add
+       * a second line to the option; drop it on Viber.
        */
-      export interface List {
-        /**
-         * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-         * list picker section; Viber takes one section. Group the options; merge them into
-         * one section where a channel has no sections.
-         */
-        sections: Array<List.Section>;
-      }
-
-      export namespace List {
-        export interface Section {
-          /**
-           * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-           * item to one list option. Show the options to pick from; past a channel's count
-           * (Viber 2–5), drop the last items.
-           */
-          items: Array<Section.Item>;
-
-          /**
-           * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-           * per-section multi-select flag. Let the recipient pick more than one option;
-           * where a channel allows one pick only, a good candidate to remove.
-           */
-          multiple?: boolean;
-
-          /**
-           * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-           * list picker section title. Name a group of options; drop it where a channel has
-           * no sections.
-           */
-          title?: string;
-        }
-
-        export namespace Section {
-          export interface Item {
-            /**
-             * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-             * the option is picked. Keep it on every channel that has lists.
-             */
-            id: string;
-
-            /**
-             * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-             * text. Name the option; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-             * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-             * it on Viber.
-             */
-            image?: string;
-
-            /**
-             * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-             * list row description (72 characters) or the Apple list picker item subtitle. Add
-             * a second line to the option; drop it on Viber.
-             */
-            subtitle?: string;
-          }
-        }
-      }
-
-      export interface Location {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        latitude: number | string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        longitude: number | string;
-
-        /**
-         * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-         * place's address (a Telegram venue's address). Describe where the place is; drop
-         * it where a channel shows the pin only.
-         */
-        address?: string;
-
-        /**
-         * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-         * the place's name (a Telegram venue's title). Name the place; drop it where a
-         * channel shows the pin only.
-         */
-        name?: string;
-      }
-
-      export interface Media {
-        /**
-         * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-         * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-         * kind. Show the file the right way; where a channel lacks the kind, fall back
-         * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-         * or drop the item.
-         */
-        type:
-          | 'image'
-          | 'video'
-          | 'audio'
-          | 'document'
-          | 'animation'
-          | 'sticker'
-          | 'voice'
-          | 'videoNote'
-          | 'livePhoto';
-
-        /**
-         * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-         * the file for the channel. Point to the file; never remove it. May be a variable
-         * alone ({{name}}) or contain variables, filled per send, so an approved template
-         * can send a different file each time.
-         */
-        url: unknown | string;
-
-        /**
-         * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-         * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-         * a channel makes its own.
-         */
-        thumbnail?: string;
-      }
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      export interface Offer {
-        /**
-         * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-         * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-         * shows no expiry, and an offer without a countdown may leave out expiry.
-         */
-        countdown?: boolean;
-
-        /**
-         * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-         * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-         * an ISO 8601 date-time per send. Required unless countdown is false.
-         */
-        expiry?: unknown | string;
-      }
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      export interface Template {
-        /**
-         * Aliases: Template category. Group: Approved templates and free-form messages.
-         * Usage: Map it to the template category for review, and check category-only
-         * features against it (a carousel is marketing only; a location header is utility
-         * and marketing only). Drop it on free-form channels.
-         */
-        category?: 'marketing' | 'utility' | 'authentication';
-
-        /**
-         * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-         * Map it to the template name when submitting for approval. Not used on free-form
-         * channels; drop it there.
-         */
-        name?: string;
-
-        /**
-         * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-         * Read it to find each {{name}} in the text and its example value; send the
-         * examples for template review and fill the real values at send time. Keep it on
-         * every channel that sends personalized text.
-         */
-        variables?: { [key: string]: Template.Variables };
-      }
-
-      export namespace Template {
-        export interface Variables {
-          /**
-           * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-           * Send it as the variable's sample for template review, and show it in previews.
-           * Not needed on free-form channels.
-           */
-          example: string;
-
-          /**
-           * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-           * messages. Usage: Fill the variable with it when a send gives no value, so the
-           * variable is optional; a send that gives one overrides it. Leave it out to make
-           * every send give a value.
-           */
-          default?: string;
-
-          /**
-           * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-           * messages. Usage: Refuse a send whose value for the variable does not match this
-           * regular expression, which is not anchored: write ^ and $ to match the whole
-           * value. The example and the default must match it. Only for a variable standing
-           * for text; a file's address, a coordinate or a date-time has its own format.
-           */
-          pattern?: string;
-        }
-      }
+      subtitle?: string;
     }
   }
+}
+
+/**
+ * Aliases: Message template, Templates. Group: Approved templates and free-form
+ * messages. Usage: Map it to the channel's template object where one exists
+ * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
+ * free-form channels read only its variables. Leave it out for a free-form
+ * message.
+ */
+export interface StlTemplate {
+  /**
+   * Aliases: Template category. Group: Approved templates and free-form messages.
+   * Usage: Map it to the template category for review, and check category-only
+   * features against it (a carousel is marketing only; a location header is utility
+   * and marketing only). Drop it on free-form channels.
+   */
+  category?: 'marketing' | 'utility' | 'authentication';
+
+  /**
+   * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
+   * Map it to the template name when submitting for approval. Not used on free-form
+   * channels; drop it there.
+   */
+  name?: string;
+
+  /**
+   * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
+   * Read it to find each {{name}} in the text and its example value; send the
+   * examples for template review and fill the real values at send time. Keep it on
+   * every channel that sends personalized text.
+   */
+  variables?: { [key: string]: StlTemplate.Variables };
+}
+
+export namespace StlTemplate {
+  export interface Variables {
+    /**
+     * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
+     * Send it as the variable's sample for template review, and show it in previews.
+     * Not needed on free-form channels.
+     */
+    example: string;
+
+    /**
+     * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
+     * messages. Usage: Fill the variable with it when a send gives no value, so the
+     * variable is optional; a send that gives one overrides it. Leave it out to make
+     * every send give a value.
+     */
+    default?: string;
+
+    /**
+     * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
+     * messages. Usage: Refuse a send whose value for the variable does not match this
+     * regular expression, which is not anchored: write ^ and $ to match the whole
+     * value. The example and the default must match it. Only for a variable standing
+     * for text; a file's address, a coordinate or a date-time has its own format.
+     */
+    pattern?: string;
+  }
+}
+
+/**
+ * Template response for v3 API
+ */
+export interface Template {
+  /**
+   * Which customer owns this — the key's own, or the profile named in x-profile-id.
+   * Says whose resource this is, which the resource's own id does not.
+   */
+  customer_id: string;
+
+  /**
+   * Unique template identifier
+   */
+  id?: string;
+
+  /**
+   * Which consent keyword this template answers, when it is one of Sent's
+   * auto-replies: OPT_IN, OPT_OUT, HELP, or OTHER for a customer-defined keyword.
+   * Null for an ordinary template, and omitted from the response, so its presence is
+   * the answer to "is this an auto-reply".
+   *
+   * Deliberately not required, unlike CustomerId, even though the same "no single
+   * mapper" argument applies: NJsonSchema publishes a C# required member in the
+   * schema's required array, so the contract would have advertised a field this
+   * response omits for every ordinary template, and a generated client could refuse
+   * the common case. A compile-time guard is not worth a wrong published contract.
+   * Every mapping site sets it explicitly, and TemplateResponseSchemaTests pins the
+   * field as optional so it cannot be reintroduced.
+   */
+  auto_reply_action?: string | null;
+
+  /**
+   * Where the auto-reply applies, with auto_reply_number_type and auto_reply_sender:
+   * the channel (sms, whatsapp, rcs), on sms narrowed to one number type or one of
+   * the account's own numbers. All absent: the whole account. Set when the
+   * auto-reply is created, and fixed after.
+   */
+  auto_reply_channel?: string | null;
+
+  /**
+   * The words that trigger the auto-reply, in upper case. Omitted for an ordinary
+   * template, like auto_reply_action.
+   */
+  auto_reply_keywords?: Array<string> | null;
+
+  auto_reply_number_type?: string | null;
+
+  auto_reply_sender?: string | null;
+
+  /**
+   * Template category: MARKETING, UTILITY, AUTHENTICATION
+   */
+  category?: string;
+
+  /**
+   * The channels this template's definition can render on, in canonical order: sms,
+   * whatsapp, rcs, mms.
+   *
+   * Derived from the definition's body, mirroring each channel's send-time fallback
+   * chain, so a channel is listed only when a real body would be produced for it:
+   * SMS reads sms ?? multiChannel, WhatsApp reads whatsapp ?? multiChannel, and RCS
+   * and MMS read rcs ?? multiChannel ?? sms and mms ?? multiChannel ?? sms. A
+   * multiChannel body therefore reports all four, and the extra SMS fallback is why
+   * an sms/whatsapp pair reports RCS and MMS too.
+   *
+   * This says what the content can render on, not what may be sent: sending also
+   * needs the template approved for that channel, and MMS needs an attachment, from
+   * media_urls or the template's mms body.
+   */
+  channels?: Array<string> | null;
+
+  /**
+   * legacy for a template with a definition, or content for one written as content
+   * (STL)
+   */
+  content_format?: string;
+
+  /**
+   * When the template was created
+   */
+  created_at?: string;
+
+  /**
+   * The agent that created this template, or null when every agent of the account
+   * can use it. Read-only: set by Sent when a deployed agent, or the Composer for
+   * the agent it builds, creates the template, and never changed afterwards.
+   */
+  created_by_agent_id?: string | null;
+
+  /**
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
+   */
+  definition?: AnyTemplateDefinition | null;
+
+  /**
+   * Whether the template is published and active
+   */
+  is_published?: boolean;
+
+  /**
+   * Template language code (e.g., en_US)
+   */
+  language?: string;
+
+  /**
+   * Template display name
+   */
+  name?: string;
+
+  /**
+   * The template's slug: a stable, URL-safe name a send can use in place of the id
+   * (template.slug on POST /v3/messages). Given at creation from the name and never
+   * changed.
+   */
+  slug?: string | null;
+
+  /**
+   * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
+   * REVOKED. A template created with submit_for_review: false starts as DRAFT and
+   * stays there until it is submitted.
+   *
+   * Describes what the template sends, as do channels and variables: while an edit
+   * of an approved template is in review, or after it was rejected, the template
+   * stays APPROVED and keeps sending its approved content, and GET
+   * /v3/templates/{id} lists the edit in versions.
+   */
+  status?: string;
+
+  /**
+   * When the template was last updated
+   */
+  updated_at?: string | null;
+
+  /**
+   * Template variables for personalization
+   */
+  variables?: Array<string> | null;
+
+  /**
+   * The template's versions, newest first, with the content of each and its review
+   * on each channel: the latest version, each older one a channel still needs (it
+   * sends it, or its newest review is there) with only those channels, and the draft
+   * when it was not submitted or was edited since. GET /v3/templates/{id}?version=
+   * lists that version alone. A legacy template keeps no earlier versions, so it
+   * lists one, number 1: the template as it is now.
+   */
+  versions?: Array<TemplateVersion>;
 }
 
 /**
@@ -3920,6 +1720,41 @@ export interface TemplateButtonProps {
 }
 
 /**
+ * Where a template stands on one channel.
+ */
+export interface TemplateChannelStatus {
+  /**
+   * The channel: sms, whatsapp, rcs or mms
+   */
+  channel?: string;
+
+  /**
+   * Why the channel is not approved, when a reason was given
+   */
+  reason?: string | null;
+
+  /**
+   * Who a channel in review is waiting on: meta once it was submitted to Meta, or
+   * sent for Sent's own review. Null for a channel not in review, and for WhatsApp
+   * while it was not submitted to Meta
+   */
+  reviewer?: string | null;
+
+  /**
+   * APPROVED while the channel sends the template. Otherwise where its review
+   * stands: PENDING while it is in review, REJECTED once it was rejected, REVOKED
+   * when an approval was withdrawn, or the state WhatsApp reports for the template
+   * (PAUSED, DISABLED, DELETED and the like).
+   */
+  status?: string;
+
+  /**
+   * When the channel's status was last decided
+   */
+  updated_at?: string;
+}
+
+/**
  * Complete definition of a message template including header, body, footer, and
  * buttons (the legacy definition). Legacy definitions are deprecated and stop
  * being accepted on 1 March 2027; write templates as STL (an object with
@@ -4071,6 +1906,156 @@ export interface TemplateHeaderLocation {
 }
 
 /**
+ * A template as GET /v3/templates lists it: where it stands on each channel,
+ * without its versions.
+ */
+export interface TemplateListItem {
+  /**
+   * Which customer owns this — the key's own, or the profile named in x-profile-id.
+   * Says whose resource this is, which the resource's own id does not.
+   */
+  customer_id: string;
+
+  /**
+   * Unique template identifier
+   */
+  id?: string;
+
+  /**
+   * Which consent keyword this template answers, when it is one of Sent's
+   * auto-replies: OPT_IN, OPT_OUT, HELP, or OTHER for a customer-defined keyword.
+   * Null for an ordinary template, and omitted from the response, so its presence is
+   * the answer to "is this an auto-reply".
+   *
+   * Deliberately not required, unlike CustomerId, even though the same "no single
+   * mapper" argument applies: NJsonSchema publishes a C# required member in the
+   * schema's required array, so the contract would have advertised a field this
+   * response omits for every ordinary template, and a generated client could refuse
+   * the common case. A compile-time guard is not worth a wrong published contract.
+   * Every mapping site sets it explicitly, and TemplateResponseSchemaTests pins the
+   * field as optional so it cannot be reintroduced.
+   */
+  auto_reply_action?: string | null;
+
+  /**
+   * Where the auto-reply applies, with auto_reply_number_type and auto_reply_sender:
+   * the channel (sms, whatsapp, rcs), on sms narrowed to one number type or one of
+   * the account's own numbers. All absent: the whole account. Set when the
+   * auto-reply is created, and fixed after.
+   */
+  auto_reply_channel?: string | null;
+
+  /**
+   * The words that trigger the auto-reply, in upper case. Omitted for an ordinary
+   * template, like auto_reply_action.
+   */
+  auto_reply_keywords?: Array<string> | null;
+
+  auto_reply_number_type?: string | null;
+
+  auto_reply_sender?: string | null;
+
+  /**
+   * Template category: MARKETING, UTILITY, AUTHENTICATION
+   */
+  category?: string;
+
+  /**
+   * Where the template stands on each channel it was submitted for, in canonical
+   * order (sms, whatsapp, rcs, mms). A channel sends the template only while its
+   * entry is APPROVED, whatever status says of the template as a whole. Empty for a
+   * template that was never submitted. GET /v3/templates/{id} has it per version, in
+   * versions.
+   */
+  channel_statuses?: Array<TemplateChannelStatus>;
+
+  /**
+   * The channels this template's definition can render on, in canonical order: sms,
+   * whatsapp, rcs, mms.
+   *
+   * Derived from the definition's body, mirroring each channel's send-time fallback
+   * chain, so a channel is listed only when a real body would be produced for it:
+   * SMS reads sms ?? multiChannel, WhatsApp reads whatsapp ?? multiChannel, and RCS
+   * and MMS read rcs ?? multiChannel ?? sms and mms ?? multiChannel ?? sms. A
+   * multiChannel body therefore reports all four, and the extra SMS fallback is why
+   * an sms/whatsapp pair reports RCS and MMS too.
+   *
+   * This says what the content can render on, not what may be sent: sending also
+   * needs the template approved for that channel, and MMS needs an attachment, from
+   * media_urls or the template's mms body.
+   */
+  channels?: Array<string> | null;
+
+  /**
+   * legacy for a template with a definition, or content for one written as content
+   * (STL)
+   */
+  content_format?: string;
+
+  /**
+   * When the template was created
+   */
+  created_at?: string;
+
+  /**
+   * The agent that created this template, or null when every agent of the account
+   * can use it. Read-only: set by Sent when a deployed agent, or the Composer for
+   * the agent it builds, creates the template, and never changed afterwards.
+   */
+  created_by_agent_id?: string | null;
+
+  /**
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
+   */
+  definition?: AnyTemplateDefinition | null;
+
+  /**
+   * Whether the template is published and active
+   */
+  is_published?: boolean;
+
+  /**
+   * Template language code (e.g., en_US)
+   */
+  language?: string;
+
+  /**
+   * Template display name
+   */
+  name?: string;
+
+  /**
+   * The template's slug: a stable, URL-safe name a send can use in place of the id
+   * (template.slug on POST /v3/messages). Given at creation from the name and never
+   * changed.
+   */
+  slug?: string | null;
+
+  /**
+   * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
+   * REVOKED. A template created with submit_for_review: false starts as DRAFT and
+   * stays there until it is submitted.
+   *
+   * Describes what the template sends, as do channels and variables: while an edit
+   * of an approved template is in review, or after it was rejected, the template
+   * stays APPROVED and keeps sending its approved content, and GET
+   * /v3/templates/{id} lists the edit in versions.
+   */
+  status?: string;
+
+  /**
+   * When the template was last updated
+   */
+  updated_at?: string | null;
+
+  /**
+   * Template variables for personalization
+   */
+  variables?: Array<string> | null;
+}
+
+/**
  * One attachment on an MMS template body.
  */
 export interface TemplateMediaItem {
@@ -4126,6 +2111,9 @@ export interface TemplateRef {
   /**
    * Values by variable name. Omit or leave blank to use a configured default.
    * Missing media slots are required only when all resolved channels are WhatsApp.
+   * At most 100 values of up to 4,096 characters each, and 32,768 characters over
+   * all names and values. A value is inserted as it is: a placeholder written inside
+   * one is sent as text.
    */
   parameters?: { [key: string]: string } | null;
 
@@ -4201,6 +2189,91 @@ export interface TemplateVariableProps {
 }
 
 /**
+ * One version of a template.
+ */
+export interface TemplateVersion {
+  /**
+   * For a template written as content (STL): the content of the channels that have
+   * their own, by channel. A channel not listed uses definition. Omitted when there
+   * is none.
+   */
+  channel_definitions?: { [key: string]: AnyTemplateDefinition } | null;
+
+  /**
+   * The review on each channel, in canonical order: sms, whatsapp, rcs, mms. A
+   * channel whose content did not change is not reviewed again and stays on its
+   * older version, which is listed too.
+   */
+  channels?: Array<TemplateVersionChannel>;
+
+  /**
+   * What a template sends: a legacy definition, or an STL document (an object with
+   * `stlVersion`).
+   */
+  definition?: AnyTemplateDefinition | null;
+
+  /**
+   * DRAFT for an edit not submitted yet, PENDING while it is in review, APPROVED
+   * once at least one channel approved it, REJECTED when no channel approved it or
+   * is reviewing it, or SUPERSEDED when a newer version replaced it before it was
+   * decided. A legacy template's is the template's own status.
+   */
+  status?: string;
+
+  /**
+   * When it was submitted for review. Null for a draft, and for a legacy template,
+   * which does not record it.
+   */
+  submitted_at?: string | null;
+
+  /**
+   * 1 for the first version, counting up
+   */
+  version?: number;
+}
+
+/**
+ * The review of one version of a template on one channel.
+ */
+export interface TemplateVersionChannel {
+  /**
+   * The channel: sms, whatsapp, rcs or mms
+   */
+  channel?: string;
+
+  /**
+   * Whether this is the version the channel sends, when it sends: approved there and
+   * not stopped by Meta. Whether the account can send on the channel (an active
+   * sender) is not part of it
+   */
+  live?: boolean;
+
+  /**
+   * Why the channel is not approved, when a reason was given
+   */
+  reason?: string | null;
+
+  /**
+   * Who a channel in review is waiting on: meta once it was submitted to Meta, or
+   * sent for Sent's own review. Null for a channel not in review, and for WhatsApp
+   * while it was not submitted to Meta
+   */
+  reviewer?: string | null;
+
+  /**
+   * PENDING, APPROVED, REJECTED, REVOKED when an approval was withdrawn, SUPERSEDED
+   * when a newer version replaced it before a decision, or the state WhatsApp
+   * reports for the template (PAUSED, DISABLED, DELETED and the like)
+   */
+  status?: string;
+
+  /**
+   * When the channel was decided, or submitted while it is in review
+   */
+  updated_at?: string;
+}
+
+/**
  * A paginated list of templates.
  */
 export interface TemplatesList {
@@ -4212,1253 +2285,7 @@ export interface TemplatesList {
   /**
    * The templates on this page.
    */
-  templates?: Array<TemplatesList.Template>;
-}
-
-export namespace TemplatesList {
-  /**
-   * A template as GET /v3/templates lists it: where it stands on each channel,
-   * without its versions.
-   */
-  export interface Template {
-    /**
-     * Which customer owns this — the key's own, or the profile named in x-profile-id.
-     * Says whose resource this is, which the resource's own id does not.
-     */
-    customer_id: string;
-
-    /**
-     * Unique template identifier
-     */
-    id?: string;
-
-    /**
-     * Which consent keyword this template answers, when it is one of Sent's
-     * auto-replies: OPT_IN, OPT_OUT, HELP, or OTHER for a customer-defined keyword.
-     * Null for an ordinary template, and omitted from the response, so its presence is
-     * the answer to "is this an auto-reply".
-     *
-     * Deliberately not required, unlike CustomerId, even though the same "no single
-     * mapper" argument applies: NJsonSchema publishes a C# required member in the
-     * schema's required array, so the contract would have advertised a field this
-     * response omits for every ordinary template, and a generated client could refuse
-     * the common case. A compile-time guard is not worth a wrong published contract.
-     * Every mapping site sets it explicitly, and TemplateResponseSchemaTests pins the
-     * field as optional so it cannot be reintroduced.
-     */
-    auto_reply_action?: string | null;
-
-    /**
-     * Where the auto-reply applies, with auto_reply_number_type and auto_reply_sender:
-     * the channel (sms, whatsapp, rcs), on sms narrowed to one number type or one of
-     * the account's own numbers. All absent: the whole account. Read-only here; set in
-     * the dashboard.
-     */
-    auto_reply_channel?: string | null;
-
-    auto_reply_number_type?: string | null;
-
-    auto_reply_sender?: string | null;
-
-    /**
-     * Template category: MARKETING, UTILITY, AUTHENTICATION
-     */
-    category?: string;
-
-    /**
-     * Where the template stands on each channel it was submitted for, in canonical
-     * order (sms, whatsapp, rcs, mms). A channel sends the template only while its
-     * entry is APPROVED, whatever status says of the template as a whole. Empty for a
-     * template that was never submitted. GET /v3/templates/{id} has it per version, in
-     * versions.
-     */
-    channel_statuses?: Array<Template.ChannelStatus>;
-
-    /**
-     * The channels this template's definition can render on, in canonical order: sms,
-     * whatsapp, rcs, mms.
-     *
-     * Derived from the definition's body, mirroring each channel's send-time fallback
-     * chain, so a channel is listed only when a real body would be produced for it:
-     * SMS reads sms ?? multiChannel, WhatsApp reads whatsapp ?? multiChannel, and RCS
-     * and MMS read rcs ?? multiChannel ?? sms and mms ?? multiChannel ?? sms. A
-     * multiChannel body therefore reports all four, and the extra SMS fallback is why
-     * an sms/whatsapp pair reports RCS and MMS too.
-     *
-     * This says what the content can render on, not what may be sent: sending also
-     * needs the template approved for that channel, and MMS needs an attachment, from
-     * media_urls or the template's mms body.
-     */
-    channels?: Array<string> | null;
-
-    /**
-     * legacy for a template with a definition, or content for one written as content
-     * (STL)
-     */
-    content_format?: string;
-
-    /**
-     * When the template was created
-     */
-    created_at?: string;
-
-    /**
-     * What the template sends, in the shape a create or an update takes, so a caller
-     * can read what the template says before it sends it. For a template written as
-     * content (STL), the document of the newest version some channel sends, null while
-     * none does. versions on GET /v3/templates/{id} has each version's, and says which
-     * one a channel sends.
-     */
-    definition?: TemplatesAPI.TemplateDefinition | Template.StlMessage | unknown | null;
-
-    /**
-     * Whether the template is published and active
-     */
-    is_published?: boolean;
-
-    /**
-     * Template language code (e.g., en_US)
-     */
-    language?: string;
-
-    /**
-     * Template display name
-     */
-    name?: string;
-
-    /**
-     * The template's slug: a stable, URL-safe name a send can use in place of the id
-     * (template.slug on POST /v3/messages). Given at creation from the name and never
-     * changed.
-     */
-    slug?: string | null;
-
-    /**
-     * Template status: DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED or
-     * REVOKED. A template created with submit_for_review: false starts as DRAFT and
-     * stays there until it is submitted.
-     *
-     * Describes what the template sends, as do channels and variables: while an edit
-     * of an approved template is in review, or after it was rejected, the template
-     * stays APPROVED and keeps sending its approved content, and GET
-     * /v3/templates/{id} lists the edit in versions.
-     */
-    status?: string;
-
-    /**
-     * When the template was last updated
-     */
-    updated_at?: string | null;
-
-    /**
-     * Template variables for personalization
-     */
-    variables?: Array<string> | null;
-  }
-
-  export namespace Template {
-    /**
-     * Where a template stands on one channel.
-     */
-    export interface ChannelStatus {
-      /**
-       * The channel: sms, whatsapp, rcs or mms
-       */
-      channel?: string;
-
-      /**
-       * Why the channel is not approved, when a reason was given
-       */
-      reason?: string | null;
-
-      /**
-       * APPROVED while the channel sends the template. Otherwise where its review
-       * stands: PENDING while it is in review, REJECTED once it was rejected, REVOKED
-       * when an approval was withdrawn, or the state WhatsApp reports for the template
-       * (PAUSED, DISABLED, DELETED and the like).
-       */
-      status?: string;
-
-      /**
-       * When the channel's status was last decided
-       */
-      updated_at?: string;
-    }
-
-    /**
-     * One message written in STL. Shared properties work on every channel that has the
-     * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-     * live in the descriptions, not in the shared properties, because they differ per
-     * channel. Extension blocks do encode their channel's limits.
-     */
-    export interface StlMessage {
-      /**
-       * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-       * Group: Text and length limits. Usage: Map it to the channel's main text field
-       * (body, text, caption, card description or list prompt). Show the main message
-       * text; every channel supports it, so never remove it.
-       */
-      body: string;
-
-      /**
-       * Aliases: none. Group: none (document). Usage: Read it first to choose the
-       * parsing rules for the rest of the message. Never remove it.
-       */
-      stlVersion: '1.0';
-
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      auth?: StlMessage.Auth;
-
-      /**
-       * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-       * and suggested replies. Usage: Map each item to the channel's buttons,
-       * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-       * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-       * type, put its link, number or code in the body, or drop it.
-       */
-      buttons?: Array<StlMessage.Button>;
-
-      card?: StlMessage.Card;
-
-      /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
-       */
-      carousel?: StlMessage.Carousel;
-
-      contact?: StlMessage.Contact;
-
-      /**
-       * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-       * short static note under the body; a good candidate for removal, or for folding
-       * into the body, elsewhere.
-       */
-      footer?: string;
-
-      /**
-       * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-       * to turn STL marks in the text into the channel's markup. Where a channel has no
-       * formatting, strip the marks and keep the words; a good candidate to simplify to
-       * plain.
-       */
-      format?: 'plain' | 'markdown';
-
-      /**
-       * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-       * header, the RCS card title, or the Apple bubble title (on a text message, its
-       * bold subject). Show a short title above the body; a good candidate to fold into
-       * the first line of the body where a channel has no header.
-       */
-      header?: string;
-
-      /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
-       */
-      link?: StlMessage.Link;
-
-      /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
-       */
-      list?: StlMessage.List;
-
-      location?: StlMessage.Location;
-
-      /**
-       * Aliases: Media, Attachments, Header media, Media group. Group: Media
-       * attachments. Usage: Map each item to the channel's media field (header media,
-       * attachment, picture, file, or a Telegram media group). Show files with the
-       * message; where a channel takes fewer items, send the rest as messages of their
-       * own or drop them.
-       */
-      media?: Array<StlMessage.Media>;
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      offer?: StlMessage.Offer;
-
-      /**
-       * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-       * line. Show a short line above the message where the channel has a subject;
-       * channels without one ignore it, so never fold it into the body.
-       */
-      subject?: string;
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      template?: StlMessage.Template;
-    }
-
-    export namespace StlMessage {
-      /**
-       * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-       * it to the WhatsApp authentication template or an RCS one-time code read by the
-       * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-       * code feature, a good candidate to fall back to a code in the body.
-       */
-      export interface Auth {
-        /**
-         * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-         * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-         * never remove it.
-         */
-        code: string;
-
-        /**
-         * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-         * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
-         */
-        method: 'otp';
-
-        /**
-         * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-         * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-         * one-tap; other channels ignore it today.
-         */
-        apps?: Array<Auth.App>;
-
-        /**
-         * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-         * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-         * the recipient copy or autofill the code in one tap; drop it on channels without
-         * code buttons.
-         */
-        delivery?: 'copyCode' | 'oneTap';
-
-        /**
-         * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-         * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-         * minutes."). Say how long the code lasts; other channels ignore it, since their
-         * text is the body.
-         */
-        expiryMinutes?: number;
-
-        /**
-         * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-         * label of the code button. Name the action; channels that set their own label
-         * ignore it.
-         */
-        label?: string;
-
-        /**
-         * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-         * it to the security line WhatsApp adds after the code ("For your security, do not
-         * share this code."). Warn the recipient not to share the code; other channels
-         * ignore it, since their text is the body.
-         */
-        securityNote?: boolean;
-      }
-
-      export namespace Auth {
-        export interface App {
-          /**
-           * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-           * Android package name of the app that fills in the code. Name the app; never
-           * remove it.
-           */
-          packageName: string;
-
-          /**
-           * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-           * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-           * uses. Prove the app is the one named; never remove it.
-           */
-          signatureHash: string;
-        }
-      }
-
-      export interface Button {
-        /**
-         * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-         * the button's text. Name the action; never remove it, and shorten it to the
-         * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-         */
-        label: string;
-
-        /**
-         * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-         * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-         * code (copyCode); Share location, Request location (shareLocation); View location
-         * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-         * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-         * Do the right thing on tap; drop the button where a channel lacks the kind.
-         */
-        type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-        /**
-         * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-         * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-         * clipboard; required for copyCode.
-         */
-        code?: string;
-
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        event?: Button.Event;
-
-        /**
-         * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-         * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-         * published on the WhatsApp account that sends the template. Open the Flow;
-         * required for flow. Only WhatsApp shows a flow button; drop it on every other
-         * channel.
-         */
-        flowId?: string;
-
-        location?: Button.Location;
-
-        /**
-         * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-         * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-         * the page in a browser or inside the chat; where a channel opens a browser only,
-         * a good candidate to remove.
-         */
-        open?: 'browser' | 'webview';
-
-        /**
-         * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-         * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-         * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-         * label only, a good candidate to remove.
-         */
-        payload?: string;
-
-        /**
-         * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-         * number a call button dials (WhatsApp 20 characters). Start a phone call;
-         * required for call.
-         */
-        phone?: string;
-
-        /**
-         * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-         * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-         */
-        size?: 'full' | 'half' | 'tall';
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-         * the end; Viber 1,000). Open the page; required for url.
-         */
-        url?: unknown;
-      }
-
-      export namespace Button {
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        export interface Event {
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's end time. Place the event in the calendar; never remove it.
-           */
-          end: string;
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's start time. Place the event in the calendar; never remove it.
-           */
-          start: string;
-
-          /**
-           * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-           * event title (RCS up to 100 characters). Name the event; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-           * to the event description (RCS up to 500 characters). Describe the event; a good
-           * candidate to remove when space is short.
-           */
-          body?: string;
-        }
-
-        export interface Location {
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          latitude: number | string;
-
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          longitude: number | string;
-
-          /**
-           * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-           * place's address (a Telegram venue's address). Describe where the place is; drop
-           * it where a channel shows the pin only.
-           */
-          address?: string;
-
-          /**
-           * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-           * the place's name (a Telegram venue's title). Name the place; drop it where a
-           * channel shows the pin only.
-           */
-          name?: string;
-        }
-      }
-
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        layout?: Card.Layout;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        /**
-         * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-         * card's orientation and media height. Arrange the card; drop it on every other
-         * channel.
-         */
-        export interface Layout {
-          /**
-           * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-           * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-           */
-          mediaHeight?: 'short' | 'medium' | 'tall';
-
-          /**
-           * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-           * orientation. Put the media above or beside the text; drop it elsewhere.
-           */
-          orientation?: 'vertical' | 'horizontal';
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
-
-      /**
-       * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-       * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-       * carousel or a Telegram media group or slideshow. Show several cards to swipe
-       * through; where a channel has no carousel, a good candidate to cut to its first
-       * card or to turn into a list.
-       */
-      export interface Carousel {
-        /**
-         * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-         * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-         * drop the last cards.
-         */
-        cards: Array<Carousel.Card>;
-
-        /**
-         * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-         * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-         * channel.
-         */
-        width?: 'small' | 'medium';
-      }
-
-      export namespace Carousel {
-        export interface Card {
-          /**
-           * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-           * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-           * recommended). Describe the card; shorten it to the channel's limit.
-           */
-          body?: string;
-
-          /**
-           * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-           * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-           * on this card; past the limit, drop the last items.
-           */
-          buttons?: Array<Card.Button>;
-
-          media?: Card.Media;
-
-          /**
-           * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-           * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-           * card text where a channel has no card title (WhatsApp).
-           */
-          title?: string;
-        }
-
-        export namespace Card {
-          export interface Button {
-            /**
-             * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-             * the button's text. Name the action; never remove it, and shorten it to the
-             * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-             */
-            label: string;
-
-            /**
-             * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-             * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-             * code (copyCode); Share location, Request location (shareLocation); View location
-             * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-             * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-             * Do the right thing on tap; drop the button where a channel lacks the kind.
-             */
-            type:
-              | 'reply'
-              | 'url'
-              | 'call'
-              | 'copyCode'
-              | 'shareLocation'
-              | 'viewLocation'
-              | 'calendar'
-              | 'flow';
-
-            /**
-             * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-             * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-             * clipboard; required for copyCode.
-             */
-            code?: string;
-
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            event?: Button.Event;
-
-            /**
-             * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-             * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-             * published on the WhatsApp account that sends the template. Open the Flow;
-             * required for flow. Only WhatsApp shows a flow button; drop it on every other
-             * channel.
-             */
-            flowId?: string;
-
-            location?: Button.Location;
-
-            /**
-             * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-             * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-             * the page in a browser or inside the chat; where a channel opens a browser only,
-             * a good candidate to remove.
-             */
-            open?: 'browser' | 'webview';
-
-            /**
-             * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-             * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-             * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-             * label only, a good candidate to remove.
-             */
-            payload?: string;
-
-            /**
-             * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-             * number a call button dials (WhatsApp 20 characters). Start a phone call;
-             * required for call.
-             */
-            phone?: string;
-
-            /**
-             * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-             * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-             */
-            size?: 'full' | 'half' | 'tall';
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-             * the end; Viber 1,000). Open the page; required for url.
-             */
-            url?: unknown;
-          }
-
-          export namespace Button {
-            /**
-             * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-             * the event an RCS create-calendar-event action adds. Save the event to the
-             * recipient's calendar; required for calendar.
-             */
-            export interface Event {
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's end time. Place the event in the calendar; never remove it.
-               */
-              end: string;
-
-              /**
-               * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-               * event's start time. Place the event in the calendar; never remove it.
-               */
-              start: string;
-
-              /**
-               * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-               * event title (RCS up to 100 characters). Name the event; never remove it.
-               */
-              title: string;
-
-              /**
-               * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-               * to the event description (RCS up to 500 characters). Describe the event; a good
-               * candidate to remove when space is short.
-               */
-              body?: string;
-            }
-
-            export interface Location {
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              latitude: number | string;
-
-              /**
-               * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-               * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-               * with a number per send.
-               */
-              longitude: number | string;
-
-              /**
-               * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-               * place's address (a Telegram venue's address). Describe where the place is; drop
-               * it where a channel shows the pin only.
-               */
-              address?: string;
-
-              /**
-               * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-               * the place's name (a Telegram venue's title). Name the place; drop it where a
-               * channel shows the pin only.
-               */
-              name?: string;
-            }
-          }
-
-          export interface Media {
-            /**
-             * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-             * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-             * kind. Show the file the right way; where a channel lacks the kind, fall back
-             * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-             * or drop the item.
-             */
-            type:
-              | 'image'
-              | 'video'
-              | 'audio'
-              | 'document'
-              | 'animation'
-              | 'sticker'
-              | 'voice'
-              | 'videoNote'
-              | 'livePhoto';
-
-            /**
-             * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-             * the file for the channel. Point to the file; never remove it. May be a variable
-             * alone ({{name}}) or contain variables, filled per send, so an approved template
-             * can send a different file each time.
-             */
-            url: unknown | string;
-
-            /**
-             * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-             * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-             * a channel makes its own.
-             */
-            thumbnail?: string;
-          }
-        }
-      }
-
-      export interface Contact {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * name. Name the contact; never remove it.
-         */
-        name: string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-         * phone number. Let the recipient save or call the number; keep it where the
-         * channel's card takes one.
-         */
-        phone?: string;
-      }
-
-      /**
-       * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-       * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-       * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-       * into the URL in the body.
-       */
-      export interface Link {
-        /**
-         * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-         * address. Open the page; never remove it.
-         */
-        url: string;
-      }
-
-      /**
-       * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-       * the Viber list message or the Apple list picker; the body is the list's prompt.
-       * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-       * reply buttons or numbered lines in the body.
-       */
-      export interface List {
-        /**
-         * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-         * list picker section; Viber takes one section. Group the options; merge them into
-         * one section where a channel has no sections.
-         */
-        sections: Array<List.Section>;
-      }
-
-      export namespace List {
-        export interface Section {
-          /**
-           * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-           * item to one list option. Show the options to pick from; past a channel's count
-           * (Viber 2–5), drop the last items.
-           */
-          items: Array<Section.Item>;
-
-          /**
-           * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-           * per-section multi-select flag. Let the recipient pick more than one option;
-           * where a channel allows one pick only, a good candidate to remove.
-           */
-          multiple?: boolean;
-
-          /**
-           * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-           * list picker section title. Name a group of options; drop it where a channel has
-           * no sections.
-           */
-          title?: string;
-        }
-
-        export namespace Section {
-          export interface Item {
-            /**
-             * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-             * the option is picked. Keep it on every channel that has lists.
-             */
-            id: string;
-
-            /**
-             * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-             * text. Name the option; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-             * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-             * it on Viber.
-             */
-            image?: string;
-
-            /**
-             * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-             * list row description (72 characters) or the Apple list picker item subtitle. Add
-             * a second line to the option; drop it on Viber.
-             */
-            subtitle?: string;
-          }
-        }
-      }
-
-      export interface Location {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        latitude: number | string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        longitude: number | string;
-
-        /**
-         * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-         * place's address (a Telegram venue's address). Describe where the place is; drop
-         * it where a channel shows the pin only.
-         */
-        address?: string;
-
-        /**
-         * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-         * the place's name (a Telegram venue's title). Name the place; drop it where a
-         * channel shows the pin only.
-         */
-        name?: string;
-      }
-
-      export interface Media {
-        /**
-         * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-         * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-         * kind. Show the file the right way; where a channel lacks the kind, fall back
-         * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-         * or drop the item.
-         */
-        type:
-          | 'image'
-          | 'video'
-          | 'audio'
-          | 'document'
-          | 'animation'
-          | 'sticker'
-          | 'voice'
-          | 'videoNote'
-          | 'livePhoto';
-
-        /**
-         * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-         * the file for the channel. Point to the file; never remove it. May be a variable
-         * alone ({{name}}) or contain variables, filled per send, so an approved template
-         * can send a different file each time.
-         */
-        url: unknown | string;
-
-        /**
-         * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-         * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-         * a channel makes its own.
-         */
-        thumbnail?: string;
-      }
-
-      /**
-       * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-       * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-       * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-       * candidate to simplify into a date in the body.
-       */
-      export interface Offer {
-        /**
-         * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-         * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-         * shows no expiry, and an offer without a countdown may leave out expiry.
-         */
-        countdown?: boolean;
-
-        /**
-         * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-         * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-         * an ISO 8601 date-time per send. Required unless countdown is false.
-         */
-        expiry?: unknown | string;
-      }
-
-      /**
-       * Aliases: Message template, Templates. Group: Approved templates and free-form
-       * messages. Usage: Map it to the channel's template object where one exists
-       * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-       * free-form channels read only its variables. Leave it out for a free-form
-       * message.
-       */
-      export interface Template {
-        /**
-         * Aliases: Template category. Group: Approved templates and free-form messages.
-         * Usage: Map it to the template category for review, and check category-only
-         * features against it (a carousel is marketing only; a location header is utility
-         * and marketing only). Drop it on free-form channels.
-         */
-        category?: 'marketing' | 'utility' | 'authentication';
-
-        /**
-         * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-         * Map it to the template name when submitting for approval. Not used on free-form
-         * channels; drop it there.
-         */
-        name?: string;
-
-        /**
-         * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-         * Read it to find each {{name}} in the text and its example value; send the
-         * examples for template review and fill the real values at send time. Keep it on
-         * every channel that sends personalized text.
-         */
-        variables?: { [key: string]: Template.Variables };
-      }
-
-      export namespace Template {
-        export interface Variables {
-          /**
-           * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-           * Send it as the variable's sample for template review, and show it in previews.
-           * Not needed on free-form channels.
-           */
-          example: string;
-
-          /**
-           * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-           * messages. Usage: Fill the variable with it when a send gives no value, so the
-           * variable is optional; a send that gives one overrides it. Leave it out to make
-           * every send give a value.
-           */
-          default?: string;
-
-          /**
-           * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-           * messages. Usage: Refuse a send whose value for the variable does not match this
-           * regular expression, which is not anchored: write ^ and $ to match the whole
-           * value. The example and the default must match it. Only for a variable standing
-           * for text; a file's address, a coordinate or a date-time has its own format.
-           */
-          pattern?: string;
-        }
-      }
-    }
-  }
+  templates?: Array<TemplateListItem>;
 }
 
 export interface TemplateCreateParams {
@@ -5471,9 +2298,51 @@ export interface TemplateCreateParams {
   auto_create_for_sp?: boolean;
 
   /**
+   * Body param: Makes this template an auto-reply: the category of keyword it
+   * answers. `OPT_OUT` (STOP), `OPT_IN` (START), `HELP`, or `OTHER` for keywords of
+   * your own. Leave it out for an ordinary template, which never answers a keyword.
+   * Set at creation only. An auto-reply is written as a legacy `definition`, not an
+   * STL document, and its text cannot use variables: a keyword supplies no values.
+   */
+  auto_reply_action?: string | null;
+
+  /**
+   * Body param: Where the auto-reply applies: `sms`, `whatsapp` or `rcs`. Left out,
+   * it answers on the whole account. Set at creation only. Only with
+   * `auto_reply_action`.
+   */
+  auto_reply_channel?: string | null;
+
+  /**
+   * Body param: The words that trigger the auto-reply (for example
+   * `["HOURS", "OPEN"]`), matched on the whole message in any case. Required unless
+   * `auto_reply_channel` is given with `OPT_OUT`, `OPT_IN` or `HELP`, which then
+   * default to their standard words. On the whole account those standard words
+   * belong to Sent's default replies, which are added first when the account has
+   * none yet: edit the default with `PUT /v3/templates/{id}` to change what it says,
+   * or give words of your own here. Letters, digits, spaces, hyphens and
+   * underscores, up to 50 characters each and 500 together. Only with
+   * `auto_reply_action`.
+   */
+  auto_reply_keywords?: Array<string> | null;
+
+  /**
+   * Body param: Narrows an `sms` auto-reply to one type of number: `SHORT_CODE`,
+   * `SHORT_CODE_SHARED`, `TOLL_FREE`, `TEN_DLC`, `LOCAL`, `NATIONAL` or `MOBILE`.
+   * Only with `auto_reply_channel` `sms`.
+   */
+  auto_reply_number_type?: string | null;
+
+  /**
+   * Body param: Narrows an `sms` auto-reply to one number or short code the account
+   * holds (for example `+15550100200`). Only with `auto_reply_channel` `sms`.
+   */
+  auto_reply_sender?: string | null;
+
+  /**
    * Body param: Template category: MARKETING, UTILITY, AUTHENTICATION (optional,
-   * auto-detected if not provided) When nonblank, use MARKETING, UTILITY or
-   * AUTHENTICATION.
+   * auto-detected if not provided; an auto-reply is UTILITY) When nonblank, use
+   * MARKETING, UTILITY or AUTHENTICATION.
    */
   category?: string | null;
 
@@ -5491,12 +2360,10 @@ export interface TemplateCreateParams {
   creation_source?: string | null;
 
   /**
-   * Body param: A legacy definition, or an STL document (an object with
-   * `stlVersion`, see stl.schema.json). Legacy definitions are deprecated and stop
-   * being accepted on 1 March 2027; write templates as STL (an object with
-   * `stlVersion`).
+   * Body param: What a template sends: a legacy definition, or an STL document (an
+   * object with `stlVersion`).
    */
-  definition?: TemplateDefinition | TemplateCreateParams.StlMessage;
+  definition?: AnyTemplateDefinition;
 
   /**
    * Body param: Template language code (e.g., en_US) (optional, auto-detected if not
@@ -5506,8 +2373,9 @@ export interface TemplateCreateParams {
 
   /**
    * Body param: Template display name (optional). When omitted or blank, a name is
-   * generated from the template's content. It can be changed afterwards with PUT
-   * /v3/templates/{id}. Up to 255 characters after trimming.
+   * generated from the template's content, and an auto-reply is called
+   * `Auto-Reply (ACTION)`, for example `Auto-Reply (HELP)`. It can be changed
+   * afterwards with PUT /v3/templates/{id}. Up to 255 characters after trimming.
    */
   name?: string | null;
 
@@ -5536,1074 +2404,6 @@ export interface TemplateCreateParams {
    * UUID leaves scope unchanged. A profile key cannot select another account.
    */
   'x-profile-id'?: string;
-}
-
-export namespace TemplateCreateParams {
-  /**
-   * One message written in STL. Shared properties work on every channel that has the
-   * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-   * live in the descriptions, not in the shared properties, because they differ per
-   * channel. Extension blocks do encode their channel's limits.
-   */
-  export interface StlMessage {
-    /**
-     * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-     * Group: Text and length limits. Usage: Map it to the channel's main text field
-     * (body, text, caption, card description or list prompt). Show the main message
-     * text; every channel supports it, so never remove it.
-     */
-    body: string;
-
-    /**
-     * Aliases: none. Group: none (document). Usage: Read it first to choose the
-     * parsing rules for the rest of the message. Never remove it.
-     */
-    stlVersion: '1.0';
-
-    /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
-     */
-    auth?: StlMessage.Auth;
-
-    /**
-     * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-     * and suggested replies. Usage: Map each item to the channel's buttons,
-     * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-     * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-     * type, put its link, number or code in the body, or drop it.
-     */
-    buttons?: Array<StlMessage.Button>;
-
-    card?: StlMessage.Card;
-
-    /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
-     */
-    carousel?: StlMessage.Carousel;
-
-    contact?: StlMessage.Contact;
-
-    /**
-     * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-     * short static note under the body; a good candidate for removal, or for folding
-     * into the body, elsewhere.
-     */
-    footer?: string;
-
-    /**
-     * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-     * to turn STL marks in the text into the channel's markup. Where a channel has no
-     * formatting, strip the marks and keep the words; a good candidate to simplify to
-     * plain.
-     */
-    format?: 'plain' | 'markdown';
-
-    /**
-     * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-     * header, the RCS card title, or the Apple bubble title (on a text message, its
-     * bold subject). Show a short title above the body; a good candidate to fold into
-     * the first line of the body where a channel has no header.
-     */
-    header?: string;
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    link?: StlMessage.Link;
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    list?: StlMessage.List;
-
-    location?: StlMessage.Location;
-
-    /**
-     * Aliases: Media, Attachments, Header media, Media group. Group: Media
-     * attachments. Usage: Map each item to the channel's media field (header media,
-     * attachment, picture, file, or a Telegram media group). Show files with the
-     * message; where a channel takes fewer items, send the rest as messages of their
-     * own or drop them.
-     */
-    media?: Array<StlMessage.Media>;
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    offer?: StlMessage.Offer;
-
-    /**
-     * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-     * line. Show a short line above the message where the channel has a subject;
-     * channels without one ignore it, so never fold it into the body.
-     */
-    subject?: string;
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    template?: StlMessage.Template;
-  }
-
-  export namespace StlMessage {
-    /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
-     */
-    export interface Auth {
-      /**
-       * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-       * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-       * never remove it.
-       */
-      code: string;
-
-      /**
-       * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-       * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
-       */
-      method: 'otp';
-
-      /**
-       * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-       * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-       * one-tap; other channels ignore it today.
-       */
-      apps?: Array<Auth.App>;
-
-      /**
-       * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-       * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-       * the recipient copy or autofill the code in one tap; drop it on channels without
-       * code buttons.
-       */
-      delivery?: 'copyCode' | 'oneTap';
-
-      /**
-       * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-       * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-       * minutes."). Say how long the code lasts; other channels ignore it, since their
-       * text is the body.
-       */
-      expiryMinutes?: number;
-
-      /**
-       * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-       * label of the code button. Name the action; channels that set their own label
-       * ignore it.
-       */
-      label?: string;
-
-      /**
-       * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-       * it to the security line WhatsApp adds after the code ("For your security, do not
-       * share this code."). Warn the recipient not to share the code; other channels
-       * ignore it, since their text is the body.
-       */
-      securityNote?: boolean;
-    }
-
-    export namespace Auth {
-      export interface App {
-        /**
-         * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-         * Android package name of the app that fills in the code. Name the app; never
-         * remove it.
-         */
-        packageName: string;
-
-        /**
-         * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-         * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-         * uses. Prove the app is the one named; never remove it.
-         */
-        signatureHash: string;
-      }
-    }
-
-    export interface Button {
-      /**
-       * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-       * the button's text. Name the action; never remove it, and shorten it to the
-       * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-       */
-      label: string;
-
-      /**
-       * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-       * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-       * code (copyCode); Share location, Request location (shareLocation); View location
-       * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-       * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-       * Do the right thing on tap; drop the button where a channel lacks the kind.
-       */
-      type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-      /**
-       * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-       * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-       * clipboard; required for copyCode.
-       */
-      code?: string;
-
-      /**
-       * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-       * the event an RCS create-calendar-event action adds. Save the event to the
-       * recipient's calendar; required for calendar.
-       */
-      event?: Button.Event;
-
-      /**
-       * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-       * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-       * published on the WhatsApp account that sends the template. Open the Flow;
-       * required for flow. Only WhatsApp shows a flow button; drop it on every other
-       * channel.
-       */
-      flowId?: string;
-
-      location?: Button.Location;
-
-      /**
-       * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-       * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-       * the page in a browser or inside the chat; where a channel opens a browser only,
-       * a good candidate to remove.
-       */
-      open?: 'browser' | 'webview';
-
-      /**
-       * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-       * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-       * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-       * label only, a good candidate to remove.
-       */
-      payload?: string;
-
-      /**
-       * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-       * number a call button dials (WhatsApp 20 characters). Start a phone call;
-       * required for call.
-       */
-      phone?: string;
-
-      /**
-       * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-       * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-       */
-      size?: 'full' | 'half' | 'tall';
-
-      /**
-       * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-       * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-       * the end; Viber 1,000). Open the page; required for url.
-       */
-      url?: unknown;
-    }
-
-    export namespace Button {
-      /**
-       * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-       * the event an RCS create-calendar-event action adds. Save the event to the
-       * recipient's calendar; required for calendar.
-       */
-      export interface Event {
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * event's end time. Place the event in the calendar; never remove it.
-         */
-        end: string;
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * event's start time. Place the event in the calendar; never remove it.
-         */
-        start: string;
-
-        /**
-         * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-         * event title (RCS up to 100 characters). Name the event; never remove it.
-         */
-        title: string;
-
-        /**
-         * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-         * to the event description (RCS up to 500 characters). Describe the event; a good
-         * candidate to remove when space is short.
-         */
-        body?: string;
-      }
-
-      export interface Location {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        latitude: number | string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        longitude: number | string;
-
-        /**
-         * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-         * place's address (a Telegram venue's address). Describe where the place is; drop
-         * it where a channel shows the pin only.
-         */
-        address?: string;
-
-        /**
-         * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-         * the place's name (a Telegram venue's title). Name the place; drop it where a
-         * channel shows the pin only.
-         */
-        name?: string;
-      }
-    }
-
-    export interface Card {
-      /**
-       * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-       * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-       * recommended). Describe the card; shorten it to the channel's limit.
-       */
-      body?: string;
-
-      /**
-       * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-       * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-       * on this card; past the limit, drop the last items.
-       */
-      buttons?: Array<Card.Button>;
-
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      layout?: Card.Layout;
-
-      media?: Card.Media;
-
-      /**
-       * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-       * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-       * card text where a channel has no card title (WhatsApp).
-       */
-      title?: string;
-    }
-
-    export namespace Card {
-      export interface Button {
-        /**
-         * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-         * the button's text. Name the action; never remove it, and shorten it to the
-         * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-         */
-        label: string;
-
-        /**
-         * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-         * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-         * code (copyCode); Share location, Request location (shareLocation); View location
-         * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-         * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-         * Do the right thing on tap; drop the button where a channel lacks the kind.
-         */
-        type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-        /**
-         * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-         * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-         * clipboard; required for copyCode.
-         */
-        code?: string;
-
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        event?: Button.Event;
-
-        /**
-         * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-         * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-         * published on the WhatsApp account that sends the template. Open the Flow;
-         * required for flow. Only WhatsApp shows a flow button; drop it on every other
-         * channel.
-         */
-        flowId?: string;
-
-        location?: Button.Location;
-
-        /**
-         * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-         * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-         * the page in a browser or inside the chat; where a channel opens a browser only,
-         * a good candidate to remove.
-         */
-        open?: 'browser' | 'webview';
-
-        /**
-         * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-         * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-         * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-         * label only, a good candidate to remove.
-         */
-        payload?: string;
-
-        /**
-         * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-         * number a call button dials (WhatsApp 20 characters). Start a phone call;
-         * required for call.
-         */
-        phone?: string;
-
-        /**
-         * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-         * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-         */
-        size?: 'full' | 'half' | 'tall';
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-         * the end; Viber 1,000). Open the page; required for url.
-         */
-        url?: unknown;
-      }
-
-      export namespace Button {
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        export interface Event {
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's end time. Place the event in the calendar; never remove it.
-           */
-          end: string;
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's start time. Place the event in the calendar; never remove it.
-           */
-          start: string;
-
-          /**
-           * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-           * event title (RCS up to 100 characters). Name the event; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-           * to the event description (RCS up to 500 characters). Describe the event; a good
-           * candidate to remove when space is short.
-           */
-          body?: string;
-        }
-
-        export interface Location {
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          latitude: number | string;
-
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          longitude: number | string;
-
-          /**
-           * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-           * place's address (a Telegram venue's address). Describe where the place is; drop
-           * it where a channel shows the pin only.
-           */
-          address?: string;
-
-          /**
-           * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-           * the place's name (a Telegram venue's title). Name the place; drop it where a
-           * channel shows the pin only.
-           */
-          name?: string;
-        }
-      }
-
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      export interface Layout {
-        /**
-         * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-         * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-         */
-        mediaHeight?: 'short' | 'medium' | 'tall';
-
-        /**
-         * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-         * orientation. Put the media above or beside the text; drop it elsewhere.
-         */
-        orientation?: 'vertical' | 'horizontal';
-      }
-
-      export interface Media {
-        /**
-         * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-         * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-         * kind. Show the file the right way; where a channel lacks the kind, fall back
-         * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-         * or drop the item.
-         */
-        type:
-          | 'image'
-          | 'video'
-          | 'audio'
-          | 'document'
-          | 'animation'
-          | 'sticker'
-          | 'voice'
-          | 'videoNote'
-          | 'livePhoto';
-
-        /**
-         * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-         * the file for the channel. Point to the file; never remove it. May be a variable
-         * alone ({{name}}) or contain variables, filled per send, so an approved template
-         * can send a different file each time.
-         */
-        url: unknown | string;
-
-        /**
-         * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-         * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-         * a channel makes its own.
-         */
-        thumbnail?: string;
-      }
-    }
-
-    /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
-     */
-    export interface Carousel {
-      /**
-       * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-       * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-       * drop the last cards.
-       */
-      cards: Array<Carousel.Card>;
-
-      /**
-       * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-       * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-       * channel.
-       */
-      width?: 'small' | 'medium';
-    }
-
-    export namespace Carousel {
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
-    }
-
-    export interface Contact {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * name. Name the contact; never remove it.
-       */
-      name: string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * phone number. Let the recipient save or call the number; keep it where the
-       * channel's card takes one.
-       */
-      phone?: string;
-    }
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    export interface Link {
-      /**
-       * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-       * address. Open the page; never remove it.
-       */
-      url: string;
-    }
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    export interface List {
-      /**
-       * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-       * list picker section; Viber takes one section. Group the options; merge them into
-       * one section where a channel has no sections.
-       */
-      sections: Array<List.Section>;
-    }
-
-    export namespace List {
-      export interface Section {
-        /**
-         * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-         * item to one list option. Show the options to pick from; past a channel's count
-         * (Viber 2–5), drop the last items.
-         */
-        items: Array<Section.Item>;
-
-        /**
-         * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-         * per-section multi-select flag. Let the recipient pick more than one option;
-         * where a channel allows one pick only, a good candidate to remove.
-         */
-        multiple?: boolean;
-
-        /**
-         * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-         * list picker section title. Name a group of options; drop it where a channel has
-         * no sections.
-         */
-        title?: string;
-      }
-
-      export namespace Section {
-        export interface Item {
-          /**
-           * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-           * the option is picked. Keep it on every channel that has lists.
-           */
-          id: string;
-
-          /**
-           * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-           * text. Name the option; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-           * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-           * it on Viber.
-           */
-          image?: string;
-
-          /**
-           * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-           * list row description (72 characters) or the Apple list picker item subtitle. Add
-           * a second line to the option; drop it on Viber.
-           */
-          subtitle?: string;
-        }
-      }
-    }
-
-    export interface Location {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      latitude: number | string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      longitude: number | string;
-
-      /**
-       * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-       * place's address (a Telegram venue's address). Describe where the place is; drop
-       * it where a channel shows the pin only.
-       */
-      address?: string;
-
-      /**
-       * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-       * the place's name (a Telegram venue's title). Name the place; drop it where a
-       * channel shows the pin only.
-       */
-      name?: string;
-    }
-
-    export interface Media {
-      /**
-       * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-       * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-       * kind. Show the file the right way; where a channel lacks the kind, fall back
-       * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-       * or drop the item.
-       */
-      type:
-        | 'image'
-        | 'video'
-        | 'audio'
-        | 'document'
-        | 'animation'
-        | 'sticker'
-        | 'voice'
-        | 'videoNote'
-        | 'livePhoto';
-
-      /**
-       * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-       * the file for the channel. Point to the file; never remove it. May be a variable
-       * alone ({{name}}) or contain variables, filled per send, so an approved template
-       * can send a different file each time.
-       */
-      url: unknown | string;
-
-      /**
-       * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-       * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-       * a channel makes its own.
-       */
-      thumbnail?: string;
-    }
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    export interface Offer {
-      /**
-       * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-       * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-       * shows no expiry, and an offer without a countdown may leave out expiry.
-       */
-      countdown?: boolean;
-
-      /**
-       * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-       * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-       * an ISO 8601 date-time per send. Required unless countdown is false.
-       */
-      expiry?: unknown | string;
-    }
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    export interface Template {
-      /**
-       * Aliases: Template category. Group: Approved templates and free-form messages.
-       * Usage: Map it to the template category for review, and check category-only
-       * features against it (a carousel is marketing only; a location header is utility
-       * and marketing only). Drop it on free-form channels.
-       */
-      category?: 'marketing' | 'utility' | 'authentication';
-
-      /**
-       * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-       * Map it to the template name when submitting for approval. Not used on free-form
-       * channels; drop it there.
-       */
-      name?: string;
-
-      /**
-       * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-       * Read it to find each {{name}} in the text and its example value; send the
-       * examples for template review and fill the real values at send time. Keep it on
-       * every channel that sends personalized text.
-       */
-      variables?: { [key: string]: Template.Variables };
-    }
-
-    export namespace Template {
-      export interface Variables {
-        /**
-         * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-         * Send it as the variable's sample for template review, and show it in previews.
-         * Not needed on free-form channels.
-         */
-        example: string;
-
-        /**
-         * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-         * messages. Usage: Fill the variable with it when a send gives no value, so the
-         * variable is optional; a send that gives one overrides it. Leave it out to make
-         * every send give a value.
-         */
-        default?: string;
-
-        /**
-         * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-         * messages. Usage: Refuse a send whose value for the variable does not match this
-         * regular expression, which is not anchored: write ^ and $ to match the whole
-         * value. The example and the default must match it. Only for a variable standing
-         * for text; a file's address, a coordinate or a date-time has its own format.
-         */
-        pattern?: string;
-      }
-    }
-  }
 }
 
 export interface TemplateRetrieveParams {
@@ -6636,13 +2436,10 @@ export interface TemplateUpdateParams {
   channel_definitions?: { [key: string]: unknown } | null;
 
   /**
-   * Body param: A legacy definition (header, body, footer, buttons), or an STL
-   * document (an object with `stlVersion`, see stl.schema.json). An STL document is
-   * accepted on an STL template only. Legacy definitions are deprecated and stop
-   * being accepted on 1 March 2027; write templates as STL (an object with
-   * `stlVersion`).
+   * Body param: What a template sends: a legacy definition, or an STL document (an
+   * object with `stlVersion`).
    */
-  definition?: TemplateDefinition | TemplateUpdateParams.StlMessage | unknown | null;
+  definition?: AnyTemplateDefinition | null;
 
   /**
    * Body param: Template language code (e.g., en_US)
@@ -6682,1079 +2479,18 @@ export interface TemplateUpdateParams {
   'x-profile-id'?: string;
 }
 
-export namespace TemplateUpdateParams {
-  /**
-   * One message written in STL. Shared properties work on every channel that has the
-   * feature; x\_<channel> blocks hold features only one channel has. Channel limits
-   * live in the descriptions, not in the shared properties, because they differ per
-   * channel. Extension blocks do encode their channel's limits.
-   */
-  export interface StlMessage {
-    /**
-     * Aliases: Body, SMS body, Text, Caption, Content, Description, Prompt, Paragraph.
-     * Group: Text and length limits. Usage: Map it to the channel's main text field
-     * (body, text, caption, card description or list prompt). Show the main message
-     * text; every channel supports it, so never remove it.
-     */
-    body: string;
-
-    /**
-     * Aliases: none. Group: none (document). Usage: Read it first to choose the
-     * parsing rules for the rest of the message. Never remove it.
-     */
-    stlVersion: '1.0';
-
-    /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
-     */
-    auth?: StlMessage.Auth;
-
-    /**
-     * Aliases: Buttons, Suggestions, Suggested actions, Keyboards, CTA. Group: Buttons
-     * and suggested replies. Usage: Map each item to the channel's buttons,
-     * suggestions, keyboard or quick replies. Let the recipient reply or act in one
-     * tap; past a channel's limit, drop the last items first. Where a channel lacks a
-     * type, put its link, number or code in the body, or drop it.
-     */
-    buttons?: Array<StlMessage.Button>;
-
-    card?: StlMessage.Card;
-
-    /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
-     */
-    carousel?: StlMessage.Carousel;
-
-    contact?: StlMessage.Contact;
-
-    /**
-     * Aliases: Footer. Group: Footer. Usage: Map it to the WhatsApp footer. Show a
-     * short static note under the body; a good candidate for removal, or for folding
-     * into the body, elsewhere.
-     */
-    footer?: string;
-
-    /**
-     * Aliases: Formatting; Markdown (markdown). Group: Text formatting. Usage: Read it
-     * to turn STL marks in the text into the channel's markup. Where a channel has no
-     * formatting, strip the marks and keep the words; a good candidate to simplify to
-     * plain.
-     */
-    format?: 'plain' | 'markdown';
-
-    /**
-     * Aliases: Header, Bubble title. Group: Header. Usage: Map it to the WhatsApp text
-     * header, the RCS card title, or the Apple bubble title (on a text message, its
-     * bold subject). Show a short title above the body; a good candidate to fold into
-     * the first line of the body where a channel has no header.
-     */
-    header?: string;
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    link?: StlMessage.Link;
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    list?: StlMessage.List;
-
-    location?: StlMessage.Location;
-
-    /**
-     * Aliases: Media, Attachments, Header media, Media group. Group: Media
-     * attachments. Usage: Map each item to the channel's media field (header media,
-     * attachment, picture, file, or a Telegram media group). Show files with the
-     * message; where a channel takes fewer items, send the rest as messages of their
-     * own or drop them.
-     */
-    media?: Array<StlMessage.Media>;
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    offer?: StlMessage.Offer;
-
-    /**
-     * Aliases: Subject, MMS subject. Group: Header. Usage: Map it to the MMS subject
-     * line. Show a short line above the message where the channel has a subject;
-     * channels without one ignore it, so never fold it into the body.
-     */
-    subject?: string;
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    template?: StlMessage.Template;
-  }
-
-  export namespace StlMessage {
-    /**
-     * Aliases: Authentication template. Group: Payments and authentication. Usage: Map
-     * it to the WhatsApp authentication template or an RCS one-time code read by the
-     * SMS Retriever API. Give the recipient a one-time code; where a channel has no
-     * code feature, a good candidate to fall back to a code in the body.
-     */
-    export interface Auth {
-      /**
-       * Aliases: OTP code. Group: Payments and authentication. Usage: Map it to the
-       * one-time code (on WhatsApp, the only variable). Give the recipient the code;
-       * never remove it.
-       */
-      code: string;
-
-      /**
-       * Aliases: OTP (otp). Group: Payments and authentication. Usage: Read it to choose
-       * the kind of authentication; STL 1.0 has one-time codes only. Never remove it.
-       */
-      method: 'otp';
-
-      /**
-       * Aliases: Supported apps, Autofill apps. Group: Payments and authentication.
-       * Usage: Map it to WhatsApp's supported apps for a one-tap button. Needed for
-       * one-tap; other channels ignore it today.
-       */
-      apps?: Array<Auth.App>;
-
-      /**
-       * Aliases: OTP button; Copy code (copyCode); One-tap (oneTap). Group: Payments and
-       * authentication. Usage: Map it to the WhatsApp authentication button type. Let
-       * the recipient copy or autofill the code in one tap; drop it on channels without
-       * code buttons.
-       */
-      delivery?: 'copyCode' | 'oneTap';
-
-      /**
-       * Aliases: Code expiration, Expiry note. Group: Payments and authentication.
-       * Usage: Map it to the expiry footer WhatsApp adds ("This code expires in 10
-       * minutes."). Say how long the code lasts; other channels ignore it, since their
-       * text is the body.
-       */
-      expiryMinutes?: number;
-
-      /**
-       * Aliases: Button label. Group: Payments and authentication. Usage: Map it to the
-       * label of the code button. Name the action; channels that set their own label
-       * ignore it.
-       */
-      label?: string;
-
-      /**
-       * Aliases: Security recommendation. Group: Payments and authentication. Usage: Map
-       * it to the security line WhatsApp adds after the code ("For your security, do not
-       * share this code."). Warn the recipient not to share the code; other channels
-       * ignore it, since their text is the body.
-       */
-      securityNote?: boolean;
-    }
-
-    export namespace Auth {
-      export interface App {
-        /**
-         * Aliases: Package name. Group: Payments and authentication. Usage: Map it to the
-         * Android package name of the app that fills in the code. Name the app; never
-         * remove it.
-         */
-        packageName: string;
-
-        /**
-         * Aliases: App signature hash. Group: Payments and authentication. Usage: Map it
-         * to the app's 11-character signing-key hash, the one Android's SMS Retriever
-         * uses. Prove the app is the one named; never remove it.
-         */
-        signatureHash: string;
-      }
-    }
-
-    export interface Button {
-      /**
-       * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-       * the button's text. Name the action; never remove it, and shorten it to the
-       * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-       */
-      label: string;
-
-      /**
-       * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-       * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-       * code (copyCode); Share location, Request location (shareLocation); View location
-       * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-       * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-       * Do the right thing on tap; drop the button where a channel lacks the kind.
-       */
-      type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-      /**
-       * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-       * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-       * clipboard; required for copyCode.
-       */
-      code?: string;
-
-      /**
-       * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-       * the event an RCS create-calendar-event action adds. Save the event to the
-       * recipient's calendar; required for calendar.
-       */
-      event?: Button.Event;
-
-      /**
-       * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-       * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-       * published on the WhatsApp account that sends the template. Open the Flow;
-       * required for flow. Only WhatsApp shows a flow button; drop it on every other
-       * channel.
-       */
-      flowId?: string;
-
-      location?: Button.Location;
-
-      /**
-       * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-       * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-       * the page in a browser or inside the chat; where a channel opens a browser only,
-       * a good candidate to remove.
-       */
-      open?: 'browser' | 'webview';
-
-      /**
-       * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-       * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-       * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-       * label only, a good candidate to remove.
-       */
-      payload?: string;
-
-      /**
-       * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-       * number a call button dials (WhatsApp 20 characters). Start a phone call;
-       * required for call.
-       */
-      phone?: string;
-
-      /**
-       * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-       * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-       */
-      size?: 'full' | 'half' | 'tall';
-
-      /**
-       * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-       * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-       * the end; Viber 1,000). Open the page; required for url.
-       */
-      url?: unknown;
-    }
-
-    export namespace Button {
-      /**
-       * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-       * the event an RCS create-calendar-event action adds. Save the event to the
-       * recipient's calendar; required for calendar.
-       */
-      export interface Event {
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * event's end time. Place the event in the calendar; never remove it.
-         */
-        end: string;
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * event's start time. Place the event in the calendar; never remove it.
-         */
-        start: string;
-
-        /**
-         * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-         * event title (RCS up to 100 characters). Name the event; never remove it.
-         */
-        title: string;
-
-        /**
-         * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-         * to the event description (RCS up to 500 characters). Describe the event; a good
-         * candidate to remove when space is short.
-         */
-        body?: string;
-      }
-
-      export interface Location {
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        latitude: number | string;
-
-        /**
-         * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-         * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-         * with a number per send.
-         */
-        longitude: number | string;
-
-        /**
-         * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-         * place's address (a Telegram venue's address). Describe where the place is; drop
-         * it where a channel shows the pin only.
-         */
-        address?: string;
-
-        /**
-         * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-         * the place's name (a Telegram venue's title). Name the place; drop it where a
-         * channel shows the pin only.
-         */
-        name?: string;
-      }
-    }
-
-    export interface Card {
-      /**
-       * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-       * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-       * recommended). Describe the card; shorten it to the channel's limit.
-       */
-      body?: string;
-
-      /**
-       * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-       * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-       * on this card; past the limit, drop the last items.
-       */
-      buttons?: Array<Card.Button>;
-
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      layout?: Card.Layout;
-
-      media?: Card.Media;
-
-      /**
-       * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-       * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-       * card text where a channel has no card title (WhatsApp).
-       */
-      title?: string;
-    }
-
-    export namespace Card {
-      export interface Button {
-        /**
-         * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-         * the button's text. Name the action; never remove it, and shorten it to the
-         * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-         */
-        label: string;
-
-        /**
-         * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-         * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-         * code (copyCode); Share location, Request location (shareLocation); View location
-         * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-         * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-         * Do the right thing on tap; drop the button where a channel lacks the kind.
-         */
-        type: 'reply' | 'url' | 'call' | 'copyCode' | 'shareLocation' | 'viewLocation' | 'calendar' | 'flow';
-
-        /**
-         * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-         * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-         * clipboard; required for copyCode.
-         */
-        code?: string;
-
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        event?: Button.Event;
-
-        /**
-         * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-         * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-         * published on the WhatsApp account that sends the template. Open the Flow;
-         * required for flow. Only WhatsApp shows a flow button; drop it on every other
-         * channel.
-         */
-        flowId?: string;
-
-        location?: Button.Location;
-
-        /**
-         * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-         * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-         * the page in a browser or inside the chat; where a channel opens a browser only,
-         * a good candidate to remove.
-         */
-        open?: 'browser' | 'webview';
-
-        /**
-         * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-         * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-         * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-         * label only, a good candidate to remove.
-         */
-        payload?: string;
-
-        /**
-         * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-         * number a call button dials (WhatsApp 20 characters). Start a phone call;
-         * required for call.
-         */
-        phone?: string;
-
-        /**
-         * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-         * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-         */
-        size?: 'full' | 'half' | 'tall';
-
-        /**
-         * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-         * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-         * the end; Viber 1,000). Open the page; required for url.
-         */
-        url?: unknown;
-      }
-
-      export namespace Button {
-        /**
-         * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-         * the event an RCS create-calendar-event action adds. Save the event to the
-         * recipient's calendar; required for calendar.
-         */
-        export interface Event {
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's end time. Place the event in the calendar; never remove it.
-           */
-          end: string;
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * event's start time. Place the event in the calendar; never remove it.
-           */
-          start: string;
-
-          /**
-           * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-           * event title (RCS up to 100 characters). Name the event; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-           * to the event description (RCS up to 500 characters). Describe the event; a good
-           * candidate to remove when space is short.
-           */
-          body?: string;
-        }
-
-        export interface Location {
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          latitude: number | string;
-
-          /**
-           * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-           * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-           * with a number per send.
-           */
-          longitude: number | string;
-
-          /**
-           * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-           * place's address (a Telegram venue's address). Describe where the place is; drop
-           * it where a channel shows the pin only.
-           */
-          address?: string;
-
-          /**
-           * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-           * the place's name (a Telegram venue's title). Name the place; drop it where a
-           * channel shows the pin only.
-           */
-          name?: string;
-        }
-      }
-
-      /**
-       * Aliases: Card layout. Group: Rich card. Usage: Map it to the RCS standalone
-       * card's orientation and media height. Arrange the card; drop it on every other
-       * channel.
-       */
-      export interface Layout {
-        /**
-         * Aliases: Media height. Group: Rich card. Usage: Map it to the RCS media height
-         * (short 112, medium 168, tall 264 DP). Size the card's media; drop it elsewhere.
-         */
-        mediaHeight?: 'short' | 'medium' | 'tall';
-
-        /**
-         * Aliases: Card orientation. Group: Rich card. Usage: Map it to the RCS card
-         * orientation. Put the media above or beside the text; drop it elsewhere.
-         */
-        orientation?: 'vertical' | 'horizontal';
-      }
-
-      export interface Media {
-        /**
-         * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-         * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-         * kind. Show the file the right way; where a channel lacks the kind, fall back
-         * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-         * or drop the item.
-         */
-        type:
-          | 'image'
-          | 'video'
-          | 'audio'
-          | 'document'
-          | 'animation'
-          | 'sticker'
-          | 'voice'
-          | 'videoNote'
-          | 'livePhoto';
-
-        /**
-         * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-         * the file for the channel. Point to the file; never remove it. May be a variable
-         * alone ({{name}}) or contain variables, filled per send, so an approved template
-         * can send a different file each time.
-         */
-        url: unknown | string;
-
-        /**
-         * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-         * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-         * a channel makes its own.
-         */
-        thumbnail?: string;
-      }
-    }
-
-    /**
-     * Aliases: Carousel, Media card carousel, Rich media, Slideshow. Group: Carousel.
-     * Usage: Map it to the WhatsApp media card carousel, the RCS carousel, the Viber
-     * carousel or a Telegram media group or slideshow. Show several cards to swipe
-     * through; where a channel has no carousel, a good candidate to cut to its first
-     * card or to turn into a list.
-     */
-    export interface Carousel {
-      /**
-       * Aliases: Cards. Group: Carousel. Usage: Map each item to one carousel card, in
-       * order. Show one swipeable card per item; past a channel's count (Viber 2–5),
-       * drop the last cards.
-       */
-      cards: Array<Carousel.Card>;
-
-      /**
-       * Aliases: Card width. Group: Carousel. Usage: Map it to the RCS carousel card
-       * width (small 180 DP, medium 296 DP). Size the cards; drop it on every other
-       * channel.
-       */
-      width?: 'small' | 'medium';
-    }
-
-    export namespace Carousel {
-      export interface Card {
-        /**
-         * Aliases: Card body. Group: Rich card. Usage: Map it to the card text (RCS
-         * description 2,000; WhatsApp card body 160; Viber content 1,000, 200
-         * recommended). Describe the card; shorten it to the channel's limit.
-         */
-        body?: string;
-
-        /**
-         * Aliases: Card buttons, Card suggestions. Group: Rich card. Usage: Map each item
-         * to a card button (RCS up to 4, WhatsApp carousel up to 2). Let the recipient act
-         * on this card; past the limit, drop the last items.
-         */
-        buttons?: Array<Card.Button>;
-
-        media?: Card.Media;
-
-        /**
-         * Aliases: Title, Card title. Group: Rich card. Usage: Map it to the card title
-         * (RCS 200 characters; Viber 38). Name the card; a good candidate to fold into the
-         * card text where a channel has no card title (WhatsApp).
-         */
-        title?: string;
-      }
-
-      export namespace Card {
-        export interface Button {
-          /**
-           * Aliases: Button label. Group: Buttons and suggested replies. Usage: Map it to
-           * the button's text. Name the action; never remove it, and shorten it to the
-           * channel's limit (25 on WhatsApp and RCS, 30 on Viber).
-           */
-          label: string;
-
-          /**
-           * Aliases: Quick reply, Suggested reply, Callback (reply); URL button, Open URL,
-           * Mini App, Web app (url); Phone number, Dial (call); Copy code, Copy-text, Coupon
-           * code (copyCode); Share location, Request location (shareLocation); View location
-           * (viewLocation); Create calendar event (calendar); WhatsApp Flow (flow). Group:
-           * Buttons and suggested replies. Usage: Read it to pick the channel's button kind.
-           * Do the right thing on tap; drop the button where a channel lacks the kind.
-           */
-          type:
-            | 'reply'
-            | 'url'
-            | 'call'
-            | 'copyCode'
-            | 'shareLocation'
-            | 'viewLocation'
-            | 'calendar'
-            | 'flow';
-
-          /**
-           * Aliases: Code. Group: Buttons and suggested replies. Usage: Map it to the code a
-           * copyCode button copies (WhatsApp up to 20 characters). Put the code on the
-           * clipboard; required for copyCode.
-           */
-          code?: string;
-
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          event?: Button.Event;
-
-          /**
-           * Aliases: Flow ID. Group: Buttons and suggested replies. Usage: Map it to the
-           * flow_id of a WhatsApp FLOW button: the id WhatsApp Manager shows for a Flow
-           * published on the WhatsApp account that sends the template. Open the Flow;
-           * required for flow. Only WhatsApp shows a flow button; drop it on every other
-           * channel.
-           */
-          flowId?: string;
-
-          location?: Button.Location;
-
-          /**
-           * Aliases: Webview (webview). Group: Buttons and suggested replies. Usage: Map it
-           * to the RCS browser or webview choice, or a Telegram Mini App for webview. Open
-           * the page in a browser or inside the chat; where a channel opens a browser only,
-           * a good candidate to remove.
-           */
-          open?: 'browser' | 'webview';
-
-          /**
-           * Aliases: Postback data, Callback data. Group: Buttons and suggested replies.
-           * Usage: Send it back when a reply button is tapped (RCS up to 2,048 characters;
-           * Telegram 1–64 bytes). Tell the replies apart; where a channel sends back the
-           * label only, a good candidate to remove.
-           */
-          payload?: string;
-
-          /**
-           * Aliases: Number. Group: Buttons and suggested replies. Usage: Map it to the
-           * number a call button dials (WhatsApp 20 characters). Start a phone call;
-           * required for call.
-           */
-          phone?: string;
-
-          /**
-           * Aliases: Webview mode. Group: Buttons and suggested replies. Usage: Map it to
-           * the RCS webview mode. Size the in-chat page; drop it on every other channel.
-           */
-          size?: 'full' | 'half' | 'tall';
-
-          /**
-           * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-           * address a url button opens (WhatsApp up to 2,000 characters with 1 variable at
-           * the end; Viber 1,000). Open the page; required for url.
-           */
-          url?: unknown;
-        }
-
-        export namespace Button {
-          /**
-           * Aliases: Calendar event. Group: Buttons and suggested replies. Usage: Map it to
-           * the event an RCS create-calendar-event action adds. Save the event to the
-           * recipient's calendar; required for calendar.
-           */
-          export interface Event {
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's end time. Place the event in the calendar; never remove it.
-             */
-            end: string;
-
-            /**
-             * Aliases: none. Group: Buttons and suggested replies. Usage: Map it to the
-             * event's start time. Place the event in the calendar; never remove it.
-             */
-            start: string;
-
-            /**
-             * Aliases: Event title. Group: Buttons and suggested replies. Usage: Map it to the
-             * event title (RCS up to 100 characters). Name the event; never remove it.
-             */
-            title: string;
-
-            /**
-             * Aliases: Event description. Group: Buttons and suggested replies. Usage: Map it
-             * to the event description (RCS up to 500 characters). Describe the event; a good
-             * candidate to remove when space is short.
-             */
-            body?: string;
-          }
-
-          export interface Location {
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            latitude: number | string;
-
-            /**
-             * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-             * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-             * with a number per send.
-             */
-            longitude: number | string;
-
-            /**
-             * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-             * place's address (a Telegram venue's address). Describe where the place is; drop
-             * it where a channel shows the pin only.
-             */
-            address?: string;
-
-            /**
-             * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-             * the place's name (a Telegram venue's title). Name the place; drop it where a
-             * channel shows the pin only.
-             */
-            name?: string;
-          }
-        }
-
-        export interface Media {
-          /**
-           * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-           * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-           * kind. Show the file the right way; where a channel lacks the kind, fall back
-           * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-           * or drop the item.
-           */
-          type:
-            | 'image'
-            | 'video'
-            | 'audio'
-            | 'document'
-            | 'animation'
-            | 'sticker'
-            | 'voice'
-            | 'videoNote'
-            | 'livePhoto';
-
-          /**
-           * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-           * the file for the channel. Point to the file; never remove it. May be a variable
-           * alone ({{name}}) or contain variables, filled per send, so an approved template
-           * can send a different file each time.
-           */
-          url: unknown | string;
-
-          /**
-           * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-           * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-           * a channel makes its own.
-           */
-          thumbnail?: string;
-        }
-      }
-    }
-
-    export interface Contact {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * name. Name the contact; never remove it.
-       */
-      name: string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the contact card's
-       * phone number. Let the recipient save or call the number; keep it where the
-       * channel's card takes one.
-       */
-      phone?: string;
-    }
-
-    /**
-     * Aliases: Link preview, Rich link, URL message. Group: Other message types.
-     * Usage: Map it to an RCS link preview, an Apple rich link or a Viber URL message.
-     * Show a web page as a tappable preview; elsewhere a good candidate to simplify
-     * into the URL in the body.
-     */
-    export interface Link {
-      /**
-       * Aliases: none. Group: Other message types. Usage: Map it to the previewed page's
-       * address. Open the page; never remove it.
-       */
-      url: string;
-    }
-
-    /**
-     * Aliases: List message, List picker. Group: Lists and pickers. Usage: Map it to
-     * the Viber list message or the Apple list picker; the body is the list's prompt.
-     * Let the recipient pick from a menu; elsewhere a good candidate to simplify into
-     * reply buttons or numbered lines in the body.
-     */
-    export interface List {
-      /**
-       * Aliases: Sections. Group: Lists and pickers. Usage: Map each item to an Apple
-       * list picker section; Viber takes one section. Group the options; merge them into
-       * one section where a channel has no sections.
-       */
-      sections: Array<List.Section>;
-    }
-
-    export namespace List {
-      export interface Section {
-        /**
-         * Aliases: Selectable replies, Items. Group: Lists and pickers. Usage: Map each
-         * item to one list option. Show the options to pick from; past a channel's count
-         * (Viber 2–5), drop the last items.
-         */
-        items: Array<Section.Item>;
-
-        /**
-         * Aliases: Multi-select. Group: Lists and pickers. Usage: Map it to the Apple
-         * per-section multi-select flag. Let the recipient pick more than one option;
-         * where a channel allows one pick only, a good candidate to remove.
-         */
-        multiple?: boolean;
-
-        /**
-         * Aliases: Section title. Group: Lists and pickers. Usage: Map it to the Apple
-         * list picker section title. Name a group of options; drop it where a channel has
-         * no sections.
-         */
-        title?: string;
-      }
-
-      export namespace Section {
-        export interface Item {
-          /**
-           * Aliases: none. Group: Lists and pickers. Usage: Send it back as the answer when
-           * the option is picked. Keep it on every channel that has lists.
-           */
-          id: string;
-
-          /**
-           * Aliases: Item title. Group: Lists and pickers. Usage: Map it to the option's
-           * text. Name the option; never remove it.
-           */
-          title: string;
-
-          /**
-           * Aliases: Item image. Group: Lists and pickers. Usage: Map it to the Apple list
-           * picker item image (60×60 pt, 180 px @3x). Show a picture beside the option; drop
-           * it on Viber.
-           */
-          image?: string;
-
-          /**
-           * Aliases: Item subtitle. Group: Lists and pickers. Usage: Map it to the WhatsApp
-           * list row description (72 characters) or the Apple list picker item subtitle. Add
-           * a second line to the option; drop it on Viber.
-           */
-          subtitle?: string;
-        }
-      }
-    }
-
-    export interface Location {
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * latitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      latitude: number | string;
-
-      /**
-       * Aliases: none. Group: Location and contact. Usage: Map it to the location's
-       * longitude. Place the pin; never remove it. May be a variable ({{name}}) filled
-       * with a number per send.
-       */
-      longitude: number | string;
-
-      /**
-       * Aliases: Venue address. Group: Location and contact. Usage: Map it to the
-       * place's address (a Telegram venue's address). Describe where the place is; drop
-       * it where a channel shows the pin only.
-       */
-      address?: string;
-
-      /**
-       * Aliases: Place name, Venue title. Group: Location and contact. Usage: Map it to
-       * the place's name (a Telegram venue's title). Name the place; drop it where a
-       * channel shows the pin only.
-       */
-      name?: string;
-    }
-
-    export interface Media {
-      /**
-       * Aliases: Picture, Photos (image); File (document); GIF (animation); Voice note
-       * (voice). Group: Media attachments. Usage: Read it to pick the channel's media
-       * kind. Show the file the right way; where a channel lacks the kind, fall back
-       * (voice and videoNote to audio and video, livePhoto to image, animation to video)
-       * or drop the item.
-       */
-      type:
-        | 'image'
-        | 'video'
-        | 'audio'
-        | 'document'
-        | 'animation'
-        | 'sticker'
-        | 'voice'
-        | 'videoNote'
-        | 'livePhoto';
-
-      /**
-       * Aliases: Media URL. Group: Media attachments. Usage: Read it to fetch or upload
-       * the file for the channel. Point to the file; never remove it. May be a variable
-       * alone ({{name}}) or contain variables, filled per send, so an approved template
-       * can send a different file each time.
-       */
-      url: unknown | string;
-
-      /**
-       * Aliases: Thumbnail. Group: Media attachments. Usage: Map it to the RCS thumbnail
-       * or the Viber video thumbnail. Show a preview while the file loads; drop it where
-       * a channel makes its own.
-       */
-      thumbnail?: string;
-    }
-
-    /**
-     * Aliases: Limited-time offer. Group: Commerce and offers. Usage: Map it to the
-     * WhatsApp limited-time offer's expiry date and countdown timer; elsewhere write
-     * the expiry as a date in the body. Show how long an offer lasts; elsewhere a good
-     * candidate to simplify into a date in the body.
-     */
-    export interface Offer {
-      /**
-       * Aliases: Countdown timer. Group: Commerce and offers. Usage: Map it to the
-       * offer's countdown timer (WhatsApp's has_expiration). Show the time left; false
-       * shows no expiry, and an offer without a countdown may leave out expiry.
-       */
-      countdown?: boolean;
-
-      /**
-       * Aliases: Expiry date. Group: Commerce and offers. Usage: Map it to the offer's
-       * expiry date. Say when the offer ends. May be a variable ({{name}}) filled with
-       * an ISO 8601 date-time per send. Required unless countdown is false.
-       */
-      expiry?: unknown | string;
-    }
-
-    /**
-     * Aliases: Message template, Templates. Group: Approved templates and free-form
-     * messages. Usage: Map it to the channel's template object where one exists
-     * (WhatsApp; Viber in Russia, Ukraine and Belarus) to submit for approval;
-     * free-form channels read only its variables. Leave it out for a free-form
-     * message.
-     */
-    export interface Template {
-      /**
-       * Aliases: Template category. Group: Approved templates and free-form messages.
-       * Usage: Map it to the template category for review, and check category-only
-       * features against it (a carousel is marketing only; a location header is utility
-       * and marketing only). Drop it on free-form channels.
-       */
-      category?: 'marketing' | 'utility' | 'authentication';
-
-      /**
-       * Aliases: Template name. Group: Approved templates and free-form messages. Usage:
-       * Map it to the template name when submitting for approval. Not used on free-form
-       * channels; drop it there.
-       */
-      name?: string;
-
-      /**
-       * Aliases: Variables. Group: Approved templates and free-form messages. Usage:
-       * Read it to find each {{name}} in the text and its example value; send the
-       * examples for template review and fill the real values at send time. Keep it on
-       * every channel that sends personalized text.
-       */
-      variables?: { [key: string]: Template.Variables };
-    }
-
-    export namespace Template {
-      export interface Variables {
-        /**
-         * Aliases: Sample value. Group: Approved templates and free-form messages. Usage:
-         * Send it as the variable's sample for template review, and show it in previews.
-         * Not needed on free-form channels.
-         */
-        example: string;
-
-        /**
-         * Aliases: Fallback value, Saved value. Group: Approved templates and free-form
-         * messages. Usage: Fill the variable with it when a send gives no value, so the
-         * variable is optional; a send that gives one overrides it. Leave it out to make
-         * every send give a value.
-         */
-        default?: string;
-
-        /**
-         * Aliases: Format, Validation, Regex. Group: Approved templates and free-form
-         * messages. Usage: Refuse a send whose value for the variable does not match this
-         * regular expression, which is not anchored: write ^ and $ to match the whole
-         * value. The example and the default must match it. Only for a variable standing
-         * for text; a file's address, a coordinate or a date-time has its own format.
-         */
-        pattern?: string;
-      }
-    }
-  }
-}
-
 export interface TemplateListParams extends TemplatesPageParams {
   /**
    * Query param: Optional category filter: MARKETING, UTILITY, AUTHENTICATION
    */
   category?: string | null;
+
+  /**
+   * Query param: Optional creator filter: an agent id lists the templates that agent
+   * created; `none` lists the templates no agent created, which every agent of the
+   * account can use.
+   */
+  created_by_agent_id?: string | null;
 
   /**
    * Query param: Accepted and ignored. It used to filter on the welcome-playground
@@ -7804,25 +2540,33 @@ export interface TemplateDeleteParams {
 
 export declare namespace Templates {
   export {
+    type AnyTemplateDefinition as AnyTemplateDefinition,
     type APIResponseOfTemplatesList as APIResponseOfTemplatesList,
     type APIResponseTemplate as APIResponseTemplate,
     type AuthenticationConfig as AuthenticationConfig,
+    type StlDocument as StlDocument,
+    type StlList as StlList,
+    type StlTemplate as StlTemplate,
     type Template as Template,
     type TemplateBody as TemplateBody,
     type TemplateBodyContent as TemplateBodyContent,
     type TemplateButton as TemplateButton,
     type TemplateButtonProps as TemplateButtonProps,
+    type TemplateChannelStatus as TemplateChannelStatus,
     type TemplateDefinition as TemplateDefinition,
     type TemplateFooter as TemplateFooter,
     type TemplateHeader as TemplateHeader,
     type TemplateHeaderLocation as TemplateHeaderLocation,
+    type TemplateListItem as TemplateListItem,
     type TemplateMediaItem as TemplateMediaItem,
     type TemplateMmsBodyContent as TemplateMmsBodyContent,
     type TemplateRef as TemplateRef,
     type TemplateVariable as TemplateVariable,
     type TemplateVariableProps as TemplateVariableProps,
+    type TemplateVersion as TemplateVersion,
+    type TemplateVersionChannel as TemplateVersionChannel,
     type TemplatesList as TemplatesList,
-    type TemplatesListTemplatesTemplatesPage as TemplatesListTemplatesTemplatesPage,
+    type TemplateListItemsTemplatesPage as TemplateListItemsTemplatesPage,
     type TemplateCreateParams as TemplateCreateParams,
     type TemplateRetrieveParams as TemplateRetrieveParams,
     type TemplateUpdateParams as TemplateUpdateParams,

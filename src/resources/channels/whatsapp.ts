@@ -132,6 +132,12 @@ export interface WhatsappChannel {
   reason_code?: string | null;
 
   /**
+   * The WhatsApp sender's UUID, usable in agent channels.sender_ids. Omitted where
+   * nothing is stored yet, as in a sandbox answer.
+   */
+  sender_id?: string | null;
+
+  /**
    * The organization's recorded solution for a shared account. Null for its own
    * account.
    */

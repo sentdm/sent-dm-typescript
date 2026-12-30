@@ -287,8 +287,8 @@ export interface Call {
 
   /**
    * The caller id shown on the phone leg, in E.164 format: the one your answer
-   * chose, or the owning number when it chose none. Null for a call with no phone
-   * leg
+   * chose, which may be the number that called, or the owning number when it chose
+   * none. Null for a call with no phone leg
    */
   caller_id_used?: string | null;
 
@@ -319,7 +319,8 @@ export interface Call {
    * Why the call did not complete: callback_timeout, invalid_answer,
    * insufficient_balance, payment_method_missing, destination_blocked,
    * callback_not_configured, concurrent_call_limit, rejected, no_answer, or for an
-   * agent call agent_busy or agent_unreachable. Null while the call is live, when it
+   * agent call agent_busy, agent_unreachable or caller_excluded (every agent on the
+   * number excludes the caller's country). Null while the call is live, when it
    * completed, and when it failed without a recorded reason.
    */
   failure_reason?: string | null;

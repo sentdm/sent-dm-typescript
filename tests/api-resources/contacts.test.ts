@@ -85,6 +85,7 @@ describe('resource contacts', () => {
       client.contacts.list(
         {
           channel: 'channel',
+          created_by_agent_id: 'created_by_agent_id',
           page: 1,
           page_size: 1,
           phone: 'phone',

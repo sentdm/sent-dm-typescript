@@ -75,6 +75,7 @@ describe('resource webhooks', () => {
       client.webhooks.list(
         {
           agent_id: '182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e',
+          created_by_agent_id: 'created_by_agent_id',
           is_active: true,
           page: 1,
           page_size: 1,

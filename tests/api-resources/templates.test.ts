@@ -75,6 +75,7 @@ describe('resource templates', () => {
       client.templates.list(
         {
           category: 'category',
+          created_by_agent_id: 'created_by_agent_id',
           is_welcome_playground: true,
           page: 1,
           page_size: 1,

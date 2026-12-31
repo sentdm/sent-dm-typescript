@@ -207,13 +207,15 @@ export class SenderProfiles extends APIResource {
    *
    * `201` when the profile is complete on return. `202` when something is still
    * provisioning. Check the channel status before sending. `409` when the WhatsApp
-   * account supplied is already recorded. `400` covers a wrong value as well as a
-   * missing one: a missing brand under `TEN_DLC`, a brand or campaign inherited
-   * under `TEN_DLC` that your organization does not have yet, an unknown compliance
-   * key, a bad type, a sender id the market does not allow, a `waba_id` that is not
-   * one of the accounts shared into your organization, or a WhatsApp account Meta
-   * rejects. `502` when Meta could not be reached to verify the WhatsApp account;
-   * nothing was created, so retry.
+   * account supplied is already recorded (`RESOURCE_007`), or when the numbers asked
+   * for would take your organization and its sender profiles past the most phone
+   * numbers they may hold (`BUSINESS_038`); nothing is created either way. `400`
+   * covers a wrong value as well as a missing one: a missing brand under `TEN_DLC`,
+   * a brand or campaign inherited under `TEN_DLC` that your organization does not
+   * have yet, an unknown compliance key, a bad type, a sender id the market does not
+   * allow, a `waba_id` that is not one of the accounts shared into your
+   * organization, or a WhatsApp account Meta rejects. `502` when Meta could not be
+   * reached to verify the WhatsApp account; nothing was created, so retry.
    *
    * @example
    * ```ts
@@ -501,7 +503,8 @@ export interface SenderProfile {
    *
    * Returned by create and by nothing else. It is shown once; a read that repeated
    * it would turn every profile list into a credential dump and put the key into any
-   * log or cache that keeps a response body.
+   * log or cache that keeps a response body. The idempotency store keeps the
+   * create's answer without it, so a replay omits it.
    *
    * Omitted rather than null on a read. A key field that is always present and
    * always empty suggests it could be populated, which is an invitation to populate
@@ -826,8 +829,9 @@ export interface SenderProfileSMS {
 
   /**
    * The sender's identity, where the caller chooses it rather than the carrier
-   * assigning it. Required when number_type is ALPHANUMERIC; omit for
-   * carrier-assigned types and one is provisioned.
+   * assigning it. Required when number_type is ALPHANUMERIC, with at least one
+   * letter; omit for carrier-assigned types and one is provisioned. A number is
+   * refused: a new profile holds none.
    */
   sender_value?: string | null;
 }

@@ -50,8 +50,7 @@
     "typescript-eslint": "8.31.1"
   },
   "overrides": {
-    "minimatch": "^11.0.25",
-    "glob": "^15.0.5"
+    "minimatch": "^9.0.5"
   },
   "pnpm": {
     "overrides": {
@@ -60,8 +59,7 @@
     }
   },
   "resolutions": {
-    "minimatch": "^11.0.25",
-    "glob": "^15.0.5"
+    "minimatch": "^9.0.5"
   },
   "exports": {
     ".": {

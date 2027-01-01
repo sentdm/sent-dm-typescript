@@ -2027,6 +2027,13 @@ export interface WebhookResponse {
   created_at?: string;
 
   /**
+   * The agent that created this webhook, or null when no agent did, which includes
+   * every webhook from before this was recorded. Read-only, and only a label: it
+   * does not limit the events the webhook receives.
+   */
+  created_by_agent_id?: string | null;
+
+  /**
    * Customer that owns the webhook. An inherited webhook belongs to the
    * organization, even when a sender profile reads it.
    */
@@ -2287,6 +2294,12 @@ export interface WebhookListParams extends WebhooksPageParams {
    * Query param: Only the webhooks of this Sent agent.
    */
   agent_id?: string | null;
+
+  /**
+   * Query param: Only webhooks this agent created. Use `none` for webhooks no agent
+   * created.
+   */
+  created_by_agent_id?: string | null;
 
   /**
    * Query param
